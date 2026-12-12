@@ -311,7 +311,9 @@ test("a console reads one language's strings, never a locked key, and asks again
     const lockedInTable = locked.filter((k) => k in table);
     assert.ok(lockedInTable.length > 0, "the table translates some locked keys");
     assert.ok(lockedInTable.every((k) => !(k in body.strings)), "locked keys are never sent");
-    assert.equal(Object.keys(body.strings).length, Object.keys(table).length - lockedInTable.length);
+    // A Switch is not sent the Vita-only keys (vita.*).
+    const forSwitch = Object.keys(table).filter((k) => !k.startsWith("vita."));
+    assert.equal(Object.keys(body.strings).length, forSwitch.length - lockedInTable.filter((k) => forSwitch.includes(k)).length);
 
     const again = await fetch(`${BASE}/api/client/strings?lang=ko`, { headers: { ...AUTH, "If-None-Match": res.headers.get("etag"), "Cache-Control": "max-age=0" } });
     assert.equal(again.status, 304);

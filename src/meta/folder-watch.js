@@ -7,7 +7,8 @@
  * item is reported QUIET_MS after its last event, so a copy that is still
  * writing (events keep coming) is never read half done. A copy that pauses
  * longer than that is read early and read again when it goes on. Names that
- * start with a dot are ignored (work folders, editor files).
+ * start with a dot are ignored (work folders, editor files), but an app's
+ * own .cookingfoil.json, which says how it installs.
  *
  * Only the item folders and what sits right in them are watched, not the whole
  * tree: a ported game holds thousands of files, and watching each one walked the
@@ -36,6 +37,9 @@ import chokidar from "chokidar";
 import debug from "../debug.js";
 
 export const QUIET_MS = 30_000;
+// The one dot name that is part of an item: editing it changes what the item is, so it is watched like any file.
+const MANIFEST_NAME = ".cookingfoil.json";
+const ignoredName = (name) => name.startsWith(".") && name !== MANIFEST_NAME;
 // An item is read again at most this often: a folder that keeps changing (a log, a big copy
 // pausing now and then) is not read over and over.
 export const COOLDOWN_MS = 2 * 60_000;
@@ -99,7 +103,7 @@ function watchFolders(root, onPath, label) {
     let w;
     try {
       w = fs.watch(dir, { persistent: false }, (event, name) => {
-        if (!name || String(name).startsWith(".")) return;
+        if (!name || ignoredName(String(name))) return;
         const p = path.join(dir, String(name));
         onPath(p);
         // Only a "rename" makes, moves or deletes a name. Whatever watched that name before
@@ -196,7 +200,7 @@ export function watchItems(root, { depth, deep = false, onItem, quietMs = QUIET_
     ignoreInitial: true,
     // The item folders and the files right in them: `depth` levels below the root.
     depth,
-    ignored: (p) => path.basename(p).startsWith("."),
+    ignored: (p) => ignoredName(path.basename(p)),
   });
   watcher
     .on("all", (_event, p) => touch(p))

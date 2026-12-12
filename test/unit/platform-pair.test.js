@@ -87,11 +87,13 @@ test("a Vita is refused on the Switch library's addresses, and a Switch is not",
   const vita = await approve("D1".repeat(32), "vita");
   const nx = await approve("D2".repeat(32));
   for (const url of ["/api/library/sections", "/api/patches", "/api/saves", "/api/title/0100000000010000",
-    "/api/device/sends", "/api/firmware", "/api/retro/achievements/x", "/games.json", "/Test%20Game%20%5B0100000000010000%5D%5Bv0%5D.nsp"]) {
+    "/api/firmware", "/games.json", "/Test%20Game%20%5B0100000000010000%5D%5Bv0%5D.nsp"]) {
     const r = await fetch(base + url, { headers: vita });
     assert.equal(r.status, 404, url);
     assert.deepEqual(await r.json(), { error: "not for this platform", code: "platform" }, url);
   }
+  // The queue of sends and RetroAchievements are for both platforms: each console reads only its own platform's items.
+  for (const url of ["/api/device/sends", "/api/retro/achievements/account"]) assert.notEqual((await (await fetch(base + url, { headers: vita })).json().catch(() => ({}))).code, "platform", url);
   assert.equal((await fetch(`${base}/api/library/sections`, { headers: nx })).status, 200);
   assert.equal((await fetch(`${base}/api/homebrew`, { headers: nx })).status, 200);
   assert.equal((await fetch(`${base}/Test%20Game%20%5B0100000000010000%5D%5Bv0%5D.nsp`, { headers: nx })).status, 200, "a Switch takes the game file");

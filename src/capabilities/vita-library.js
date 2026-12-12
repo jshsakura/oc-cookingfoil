@@ -23,6 +23,16 @@ const GAME = obj({
   size: int("all its files, in bytes"),
   icon_url: nullable(str("its icon0.png, null when the .vpk has none")),
   dlc_count: int("DLC folders in its DLC zip"),
+  added_at: nullable(int("unix seconds the app file came to this server")),
+  release_date: nullable(int("YYYYMMDD, null when unknown")),
+  publisher: nullable(str()),
+  developer: nullable(str()),
+  genres: nullable(arr(str(), "genre names")),
+  score: nullable(int("0 to 100")),
+  players: nullable(int("the most players")),
+  languages: nullable(arr(str(), "language codes the game supports, such as ko, en, ja")),
+  downloads: int("consoles that finished a download of it in the last 30 days"),
+  banner_url: nullable(str("a wide picture for the top of a home, null without one")),
   files: arr(FILE, "app first, then patch and DLC"),
 });
 

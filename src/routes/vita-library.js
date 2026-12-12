@@ -2,8 +2,15 @@
  * The PS Vita library (library/vita-library.js) for a Vita and the web page:
  *
  *   GET /api/vita/library                  { success, data: { games }, error, meta: { total } }
+ *   GET /api/vita/library/:id              the row, with description and screenshots (kept out of the list to keep it small)
  *   GET /api/vita/library/:id/icon         the app's icon0.png
+ *   GET /api/vita/library/:id/banner       the wide picture for the top of a home, when there is one
+ *   GET /api/vita/library/:id/screenshot/:n  the n-th screenshot (from 1)
  *   GET /api/vita/library/:id/:kind        the app (.vpk), patch or DLC zip, with Range; ETag "<crc32>" once read
+ *
+ * A row's added_at (unix seconds the app file came here) and downloads (consoles that finished it in the last 30 days)
+ * come from this server; release_date (YYYYMMDD), publisher, developer, genres, score (0-100), players, languages and
+ * banner_url come from meta/vita-meta.js and are null where nothing is known.
  *
  * A Switch is refused: the Vita's files are not for it. A file changed since the list was read is 503,
  * and the list is read again.
@@ -18,14 +25,20 @@ import { vitaLibrary, VITA_KINDS } from "../library/vita-library.js";
 import { directUrl, forRequest } from "../security/download-links.js";
 import { requestPlatform } from "../platforms/switch-only.js";
 import { iconVariant } from "../meta/icon-variant.js";
+import { bannerOf, readMeta, screenshotsOf } from "../meta/vita-meta.js";
+import { completedCounts } from "../meta/own-popularity.js";
 
 const wrap = (fn) => (req, res, next) => fn(req, res).catch(next);
 const TITLE_ID_RE = /^[A-Z]{4}\d{5}$/;
 
 export { vitaLibrary };
 
-/** A game as the list gives it. Pure but for `crcOf`. */
-export function gameRow(g, link, crcOf, hasIcon = g.files.app.icon) {
+export const DOWNLOAD_DAYS = 30;
+const EMPTY_META = { release_date: null, publisher: null, developer: null, genres: null, score: null, players: null, languages: null, description: null };
+
+/** A game as the list gives it. `extra` = { meta, downloads, banner }: what this server knows besides the .vpk. Pure but for `crcOf`. */
+export function gameRow(g, link, crcOf, hasIcon = g.files.app.icon, extra = {}) {
+  const { description: _description, ...meta } = extra.meta ?? EMPTY_META;
   const app = g.files.app;
   const base = `/api/vita/library/${g.id}`;
   return {
@@ -37,6 +50,10 @@ export function gameRow(g, link, crcOf, hasIcon = g.files.app.icon) {
     size: VITA_KINDS.reduce((n, k) => n + (g.files[k]?.size ?? 0), 0),
     icon_url: hasIcon ? `${base}/icon` : null,
     dlc_count: g.files.dlc?.count ?? 0,
+    added_at: Math.floor((g.files.app.added ?? 0) / 1000) || null,
+    ...meta,
+    downloads: extra.downloads ?? 0,
+    banner_url: extra.banner ? `${base}/banner` : null,
     files: VITA_KINDS.filter((k) => g.files[k]).map((k) => ({
       kind: k,
       name: g.files[k].name,
@@ -62,7 +79,9 @@ export function vitaLibraryRouter({ library = vitaLibrary, platformOf = requestP
     const link = forRequest(req);
     const all = await lib.list();
     const icons = await Promise.all(all.map((g) => lib.hasIcon(g)));
-    const games = all.map((g, i) => gameRow(g, link, lib.crcOf, icons[i]));
+    const counts = completedCounts({ days: DOWNLOAD_DAYS });
+    const extras = await Promise.all(all.map(async (g) => ({ meta: await readMeta(g.id), downloads: counts.get(g.id) ?? 0, banner: Boolean(await bannerOf(g.id)) })));
+    const games = all.map((g, i) => gameRow(g, link, lib.crcOf, icons[i], extras[i]));
     const body = JSON.stringify({ success: true, data: { games }, error: null, meta: { total: games.length } });
     res.set({
       "Content-Type": "application/json",
@@ -77,6 +96,31 @@ export function vitaLibraryRouter({ library = vitaLibrary, platformOf = requestP
     if (!TITLE_ID_RE.test(id)) return res.status(400).json({ success: false, data: null, error: "invalid title id" });
     next();
   });
+
+  router.get("/:id", wrap(async (req, res) => {
+    const lib = library();
+    const g = (await lib.list()).find((x) => x.id === req.params.id);
+    if (!g) return res.status(404).json({ success: false, data: null, error: "no such game" });
+    const [meta, shots, banner] = await Promise.all([readMeta(g.id), screenshotsOf(g.id), bannerOf(g.id)]);
+    const row = gameRow(g, forRequest(req), lib.crcOf, await lib.hasIcon(g), { meta, downloads: completedCounts({ days: DOWNLOAD_DAYS }).get(g.id) ?? 0, banner: Boolean(banner) });
+    const base = `/api/vita/library/${g.id}`;
+    res.set("Cache-Control", "private, max-age=0, must-revalidate");
+    res.json({ success: true, data: { game: { ...row, description: meta.description, screenshots: shots.map((_, i) => `${base}/screenshot/${i + 1}`) } }, error: null });
+  }));
+
+  router.get("/:id/banner", wrap(async (req, res) => {
+    const file = await bannerOf(req.params.id);
+    if (!file) return res.status(404).json({ success: false, data: null, error: "no banner" });
+    res.set("Cache-Control", "private, max-age=0, must-revalidate");
+    res.sendFile(file, { dotfiles: "allow" });
+  }));
+
+  router.get("/:id/screenshot/:n", wrap(async (req, res) => {
+    const file = (await screenshotsOf(req.params.id))[Number(req.params.n) - 1];
+    if (!/^[1-9]\d{0,2}$/.test(req.params.n) || !file) return res.status(404).json({ success: false, data: null, error: "no such screenshot" });
+    res.set("Cache-Control", "private, max-age=0, must-revalidate");
+    res.sendFile(file, { dotfiles: "allow" });
+  }));
 
   router.get("/:id/icon", wrap(async (req, res) => {
     const icon = await library().icon(req.params.id);

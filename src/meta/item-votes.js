@@ -12,7 +12,7 @@ import { jsonFile } from "../helpers/json-file.js";
 import { dataDir } from "../helpers/envs.js";
 
 const FILE = path.join(dataDir, "item-votes.json");
-export const KINDS = ["homebrew", "retro", "patch", "save"];
+export const KINDS = ["homebrew", "retro", "patch", "save", "vita"];
 export const VALUES = ["up", "down"];
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const VOTER_RE = /^(acct|google|dev):.{1,128}$/;

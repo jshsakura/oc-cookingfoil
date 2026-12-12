@@ -181,7 +181,7 @@ export function zipScore(entries, repo) {
 }
 
 /** Streams one entry of `zip` into `dest` (never to a path the zip names), cut off past `maxBytes`. Returns the bytes written. */
-function extractEntry(zip, entry, dest, maxBytes) {
+export function extractEntry(zip, entry, dest, maxBytes) {
   return new Promise((resolve, reject) => {
     const child = spawn("unzip", ["-p", zip, literal(entry)], { stdio: ["ignore", "pipe", "ignore"] });
     const out = fs.createWriteStream(dest);

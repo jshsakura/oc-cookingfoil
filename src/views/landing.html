@@ -308,6 +308,8 @@
       .mp-group .mp-note { margin: 4px 0 0; font-size: 12px; color: var(--secondary); }
       .mp-group .xitem:first-of-type { border-top: none; margin-top: 4px; }
       .stats-panel, .vita-stats { margin-bottom: 30px; }
+      /* The placeholder and the number take the same height, so the card does not change size when the count arrives. */
+      .vita-stats .stat .value { min-height: 28px; }
       [data-tab-panel][hidden] { display: none; }
 
       /* HERO: the newest arrival on the dark band the client opens with */
@@ -367,7 +369,7 @@
 
       /* STATUS + INFO PANELS */
       /* Beside the list/preview switch: how many games this server has, like the console app shows it. */
-      .subtab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; }
+      .subtab-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 22px; min-height: 40px; }
       .subtab-row .subtabs { margin-bottom: 0; }
       .subtab-row .badge { margin-left: auto; }
       .badge[hidden] { display: none; }
@@ -1227,10 +1229,6 @@
         .client-icon { width: 52px; height: 52px; border-radius: 12px; }
         .client-get { width: 100%; }
       }
-      /* The menu before the server says which views it has: pills in the real ones' places. */
-      .menu-skel { display: inline-block; height: 30px; width: 68px; border-radius: 100px; vertical-align: middle; }
-      .tabs .menu-skel { height: 34px; width: 84px; }
-      .menu-skel + .menu-skel { margin-left: 2px; }
       .toast-rack { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200; pointer-events: none; }
       .toast {
         display: flex; align-items: center; gap: 9px; width: max-content; max-width: calc(100vw - 32px); margin-inline: auto;
@@ -1337,10 +1335,9 @@
           <span class="wordmark">cookingfoil<span class="dot">.</span></span>
         </a>
         <nav class="tabs" role="tablist" aria-label="views">
-          <span class="sk menu-skel" id="tabs-skel" aria-hidden="true"></span><span class="sk menu-skel" id="tabs-skel2" aria-hidden="true"></span>
           <button type="button" role="tab" data-tab="games"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="5" height="12" rx="2.5"/><rect x="17" y="6" width="5" height="12" rx="2.5"/><rect x="7" y="6" width="10" height="12"/></svg><span data-i18n="tab.switch"></span></button>
-          <button type="button" role="tab" data-tab="vita" id="vita-tab" hidden><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><rect x="7.5" y="9" width="9" height="6" rx="1"/></svg><span data-i18n="tab.vita"></span></button>
-          <button type="button" role="tab" data-tab="retro" id="retro-tab" hidden><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6.5 12h4M8.5 10v4"/><circle cx="15" cy="12.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg><span data-i18n="tab.retro"></span></button>
+          <button type="button" role="tab" data-tab="vita" id="vita-tab"__TAB_VITA__><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><rect x="7.5" y="9" width="9" height="6" rx="1"/></svg><span data-i18n="tab.vita"></span></button>
+          <button type="button" role="tab" data-tab="retro" id="retro-tab"__TAB_RETRO__><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6.5 12h4M8.5 10v4"/><circle cx="15" cy="12.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg><span data-i18n="tab.retro"></span></button>
         </nav>
         <div class="lang-menu" id="lang-menu">
           <button class="lang-btn" id="lang-btn" type="button" aria-haspopup="menu" aria-expanded="false">
@@ -1533,6 +1530,7 @@
               <div class="stat"><div class="label" data-i18n="tab.saves"></div><div class="value sk" id="vita-stat-saves">—</div></div>
               <div class="stat"><div class="label" data-i18n="tab.homebrew"></div><div class="value sk" id="vita-stat-homebrew">—</div></div>
               <div class="stat"><div class="label" data-i18n="tab.plugins"></div><div class="value sk" id="vita-stat-plugins">—</div></div>
+              <div class="stat"><div class="label" data-i18n="tab.retro"></div><div class="value sk" id="vita-stat-retro">—</div></div>
             </div>
           </section>
         </div>
@@ -3545,7 +3543,7 @@
             if (consoles === null) {
               try {
                 const r = await pageFetch("/pair/api/mine", { credentials: "same-origin" });
-                consoles = r.ok ? (await r.json()).devices : [];
+                consoles = r.ok ? (await r.json()).devices.filter((d) => d.platform !== "vita") : [];
               } catch { consoles = []; }
             }
             if (!consoles.length || currentModal?.item?.url !== url) return;
@@ -4475,6 +4473,7 @@
         return rows;
       }
 
+      let portsAsked = false;
       function renderShowcase() {
         const bases = oneCardPerTitle(renderedItems.filter((r) => r.kind === "base"));
         heroSlides = buildHeroSlides(bases);
@@ -4485,23 +4484,34 @@
         if (heroSlides.length) showHero(heroIndex, false);
         const box = $("home-rows"); box.innerHTML = "";
         if (!bases.length) box.innerHTML = `<div class="empty">${t("empty.library")}</div>`;
-        for (const row of buildRows(bases, heroSlides[0]?.r)) {
+        const rows = buildRows(bases, heroSlides[0]?.r);
+        // Homebrew ports shelf, drawn from what /api/homebrew lists; read once, then the preview is drawn again with it.
+        try {
+          const ports = homebrew.portsNewestFirst();
+          if (ports.length) rows.push({ title: t("tab.ports"), items: ports, make: homebrew.shelfCard });
+          else if (!portsAsked) {
+            portsAsked = true;
+            homebrew.load().then(() => { if (homebrew.portsNewestFirst().length) renderShowcase(); }).catch(() => {});
+          }
+        } catch { /* the homebrew module is not up yet: no ports shelf this time */ }
+        for (const row of rows) {
+          const mk = row.make || makeCard;
           const block = document.createElement("div"); block.className = "home-row";
           const h = document.createElement("h2"); h.textContent = row.title;
           const list = document.createElement("div"); list.className = "recent";
           const shelf = row.items.slice(0, SHELF_MAX);
-          list.append(...shelf.map(makeCard));
+          list.append(...shelf.map(mk));
           // "See all" opens the shelf out into every game of the row, a chunk at a time.
           let all = null, drawn = 0, sync = () => {};
           const chip = row.items.length > 0 ? iconButton("", "arrowright", "", t("row.seeAll")) : null;
           const expand = (on) => {
             list.classList.toggle("expanded", on);
             list.replaceChildren();
-            if (!on) { list.append(...shelf.map(makeCard), seeAllCard(() => expand(true))); chip.lastChild.textContent = t("row.seeAll"); list.scrollLeft = 0; sync(); return; }
+            if (!on) { list.append(...shelf.map(mk), seeAllCard(() => expand(true))); chip.lastChild.textContent = t("row.seeAll"); list.scrollLeft = 0; sync(); return; }
             drawn = 0; chip.lastChild.textContent = t("row.collapse");
             const more = () => {
               list.querySelector(":scope > .more")?.remove();
-              for (const r of row.items.slice(drawn, drawn + SHELF_CHUNK)) list.appendChild(makeCard(r));
+              for (const r of row.items.slice(drawn, drawn + SHELF_CHUNK)) list.appendChild(mk(r));
               drawn = Math.min(row.items.length, drawn + SHELF_CHUNK);
               if (drawn < row.items.length) {
                 const b = document.createElement("button"); b.type = "button"; b.className = "game see-all more";
@@ -5825,8 +5835,28 @@
           if (current === view) render(view);
         }
         for (const view of ["tools", "ports"]) $(view + "-search").addEventListener("input", debounce(() => render(view), 120));
+        // The preview's shelf of ports: newest first, as the ports list opens, and a card that opens the app's detail.
+        const portsNewestFirst = () => (apps ?? []).filter((a) => a.kind === "port").sort((x, y) => timeOf(y.released_at) - timeOf(x.released_at) || String(x.name || x.app).localeCompare(String(y.name || y.app), lang, { numeric: true }));
+        function shelfCard(a) {
+          const c = document.createElement("div"); c.className = "game"; c.tabIndex = 0;
+          const open = () => xmodal.show(detail(a));
+          c.addEventListener("click", open);
+          c.addEventListener("keypress", (e) => { if (e.key === "Enter") open(); });
+          const cover = document.createElement("img"); cover.className = "cover"; cover.loading = "lazy"; cover.decoding = "async"; cover.alt = "";
+          cover.src = a.icon_url || coverPlaceholder();
+          cover.onerror = () => { cover.onerror = null; cover.src = coverPlaceholder(); };
+          const poster = document.createElement("div"); poster.className = "poster"; poster.appendChild(cover);
+          if (a.size) { const size = document.createElement("span"); size.className = "poster-badge size-badge"; size.textContent = fmtBytes(a.size); poster.appendChild(size); }
+          const meta = document.createElement("div"); meta.className = "meta";
+          const name = document.createElement("div"); name.className = "name"; name.textContent = a.name || a.app; name.title = name.textContent;
+          const sub = document.createElement("div"); sub.className = "sub";
+          const pill = document.createElement("span"); pill.className = "pill base"; pill.textContent = t("tab.ports"); sub.appendChild(pill);
+          meta.append(name, sub);
+          c.append(poster, meta);
+          return c;
+        }
         return {
-          load, open,
+          load, open, portsNewestFirst, shelfCard,
           resort(view) { if (apps) render(view); },
           nameOf: (app) => byApp(app)?.name || app,
           hasApp: (app) => apps === null || loadFailed ? null : Boolean(byApp(app)),
@@ -5923,9 +5953,9 @@
         }
         // The dashboard: the Vita client's download and what the account's Vita can get.
         async function dashboard() {
-          const [, a, b] = await Promise.all([loadGames(), loadApps(), getJson("/api/client/latest?platform=vita")]);
+          const [, a, b, r] = await Promise.all([loadGames(), loadApps(), getJson("/api/client/latest?platform=vita"), getJson("/api/retro/games?platform=vita&pageSize=1")]);
           const mine = (kind) => ROWS[kind]().length;
-          for (const [id, n] of [["games", mine("vita-games")], ["saves", mine("vita-saves")], ["homebrew", mine("vita-homebrew")], ["plugins", mine("vita-plugins")]]) {
+          for (const [id, n] of [["games", mine("vita-games")], ["saves", mine("vita-saves")], ["homebrew", mine("vita-homebrew")], ["plugins", mine("vita-plugins")], ["retro", r?.total ?? 0]]) {
             const el = $("vita-stat-" + id); el.classList.remove("sk"); animateCount(el, n);
           }
           if (b?.version) {
@@ -5936,19 +5966,8 @@
           }
         }
         $("vita-client-get").addEventListener("click", () => { location.href = "/api/client/cookingfoil.vpk"; });
-        // Which views this account has: its backups when the server keeps them, the Vita apps when there are any.
-        async function probe() {
-          const [g, a] = await Promise.all([loadGames(), loadApps()]);
-          if (g) { available.add("vita-games"); available.add("vita-saves"); }
-          if (library?.length) available.add("vita-games");
-          if (a.some((x) => x.install_type === "vpk")) available.add("vita-homebrew");
-          if (a.some((x) => x.install_type === "plugin")) available.add("vita-plugins");
-          if (["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"].some((v) => available.has(v))) available.add("vita-home");
-          $("vita-tab").hidden = !GROUPS.vita.some((v) => available.has(v));
-          if (requestedTab && requestedTab !== current && available.has(requestedTab)) showTab(requestedTab);
-        }
         for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => render(view), 120));
-        return { open, probe, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
+        return { open, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
       })();
 
       // All games or the client preview: one at a time, remembered and linkable (#all, #preview).
@@ -5965,16 +5984,11 @@
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" ? "vita-games" : h);
       // Views this server offers; the rest arrive with /api/library/info's features.
-      const available = new Set(["games", "preview"]);
+      // The views the server offers, as it drew the menu: the same from the first paint to the last.
+      const available = new Set(__VIEWS__);
       let current = null;
-      // Until the server has said which views it has (the features and the Vita's lists), the menu is placeholders.
-      let menuPending = true;
       function renderSubtabs(name) {
         const box = $("subtabs");
-        if (menuPending) {
-          box.replaceChildren(...[0, 1, 2].map(() => { const i = document.createElement("span"); i.className = "sk menu-skel"; i.setAttribute("aria-hidden", "true"); return i; }));
-          return;
-        }
         const views = GROUPS[groupOf(name)].filter((v) => available.has(v));
         box.replaceChildren(...(views.length > 1 ? views : []).map((v) => {
           const b = document.createElement("button");
@@ -6023,11 +6037,6 @@
       for (const id of ["genre-chips", "steam-chips", "retro-systems", "modal-screens", "xm-screens"]) scrollRow($(id));
       const requestedTab = tabFromHash(location.hash.slice(1)) || (() => { try { return localStorage.getItem(TAB_KEY); } catch { return null; } })();
       showTab(requestedTab);
-      Promise.allSettled([libraryInfo, vita.probe()]).then(() => {
-        menuPending = false;
-        for (const id of ["tabs-skel", "tabs-skel2"]) $(id)?.remove();
-        renderSubtabs(current);
-      });
 
       // Turns on its own every six seconds unless the pointer or focus is on it.
       setInterval(() => {

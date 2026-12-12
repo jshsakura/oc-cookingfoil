@@ -32,7 +32,7 @@ import pkg from "../app-info.js";
 import { CLIENT_NRO, clientBuildStatus } from "./client-update.js";
 import * as libraryCache from "../meta/library-cache.js";
 import * as contentMeta from "../meta/content-meta.js";
-import { devicePairing, downloadMaxConnections, enrollPerHour, firmwareRepo, retroDir } from "../helpers/envs.js";
+import { devicePairing, downloadMaxConnections, enrollPerHour, firmwareRepo, retroDir, vitaDir } from "../helpers/envs.js";
 import { isSource } from "../firmware/versions.js";
 import * as integrations from "../security/integrations.js";
 import * as retroCatalog from "../retro/catalog.js";
@@ -129,6 +129,27 @@ export async function withPlugins(info, lang, variantsOf = async () => (await im
     if (key in info) debug.log("library info: a plugin tried to set %s, which is already taken; dropped", key);
     else info[key] = value;
   }
+}
+
+/**
+ * The web page's views, in its own ids, as the server offers them now: the Switch's by what is on hand to give out, the Vita's
+ * all five while the server keeps a Vita library (an empty one says so inside the view), retro's while it holds a ROM.
+ * The page is drawn with them, so its menu is the same from the first paint to the last.
+ */
+export async function webViews() {
+  const [retro, saves, patches] = await Promise.all([
+    hasRetroGames(),
+    savesEnabled() ? savesCatalog().list().then((l) => l.length > 0, () => false) : false,
+    userPatches.list().then((l) => l.length > 0, () => false),
+  ]);
+  return [
+    "games", "preview",
+    ...(patches ? ["patches"] : []),
+    ...(saves ? ["saves"] : []),
+    ...(homebrewEnabled() ? ["tools", "ports"] : []),
+    ...(vitaDir ? ["vita-home", "vita-games", "vita-saves", "vita-homebrew", "vita-plugins"] : []),
+    ...(retro ? ["retro", "retro-home"] : []),
+  ];
 }
 
 export default async function libraryInfoRoute(req, res) {

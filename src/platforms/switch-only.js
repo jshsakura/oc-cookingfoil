@@ -4,8 +4,7 @@ import * as store from "../security/store.js";
 import { DEFAULT_PLATFORM } from "./index.js";
 
 export const SWITCH_ONLY_PATHS = [
-  "/api/library", "/api/patches", "/api/saves", "/api/title", "/api/device/sends", "/api/firmware",
-  "/api/retro/achievements", "/games.json",
+  "/api/library", "/api/patches", "/api/saves", "/api/title", "/api/firmware", "/games.json",
 ];
 
 /** The platform of the console a request came from, or null for the web, the admin and tokens without a console. */

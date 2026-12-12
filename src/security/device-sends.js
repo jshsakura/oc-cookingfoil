@@ -2,9 +2,10 @@
  * Downloads a signed-in user queued for one of their consoles ("send to my console").
  * The web page adds an item, the console reads its own list, downloads, and acks it.
  *
- *   item   { id, path, name, titleId, size, sentAt, sentBy }
+ *   item   { id, path, name, titleId, size, sentAt, sentBy, platform?, kind? }
  *   id     12 hex characters, stable until the item is acked, cancelled or expired
- *   path   the file's library-relative path (what the catalog calls its `rel`)
+ *   path   the file's library-relative path (what the catalog calls its `rel`); a Vita item's
+ *          is "vita:<title id>" or "vita:<title id>:<kind>", with platform "vita" and kind app | patch | dlc (none for the whole game)
  *   sentAt ISO time the server stamped; a console registered with several servers
  *          merges their lists by it
  *
@@ -90,6 +91,7 @@ export function add(deviceKey, file, sentBy, now = Date.now()) {
     name: file.name ?? "",
     titleId: file.titleId ?? null,
     size: Number.isFinite(file.size) ? file.size : 0,
+    ...(file.platform ? { platform: file.platform, kind: file.kind ?? null } : {}),
     sentAt: new Date(now).toISOString(),
     sentBy,
   };
