@@ -4,7 +4,7 @@
  *   GET  /api/votes/:kind/:id                        { up, down, mine }
  *   POST /api/votes/:kind/:id  { vote: "up" | "down" | null }   { up, down, mine } after it
  *
- * kind  homebrew | retro | patch | save, id as its list gives it.
+ * kind  homebrew | retro | patch | save | vita, id as its list gives it (a Vita game's id is its title id).
  * mine  this voter's vote ("up" | "down" | null). A voter is a signed-in account
  * or an approved console; anybody else gets 401 (GET too, as there is no `mine`).
  * One vote per voter per item: a new one replaces it, null takes it back.

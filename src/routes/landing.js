@@ -28,6 +28,7 @@ import { ROW_ICON_NAMES } from "../retro/menu.js";
 import { CHUNK_CLIENT } from "./chunk-client.js";
 import { PASSKEY_CLIENT_JS } from "../views/passkey-client.js";
 import { PASSKEY_WORDS } from "./admin/passkey-words.js";
+import { webViews } from "./library-info.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // The names the page's buttons may use (landing.html, BTN_ICON_FOR and data-icon), and the retro preview's row icons.
@@ -102,20 +103,28 @@ export function pageForOrigin(html, origin) {
   return html.replaceAll("__ORIGIN__", SAFE_ORIGIN.test(origin ?? "") ? origin : "");
 }
 
+/** The page drawn with the views the server offers: the Vita and retro tabs are there or not from the first paint. Pure. */
+export function pageForViews(html, views) {
+  return html
+    .replace("__TAB_VITA__", views.includes("vita-home") ? "" : " hidden")
+    .replace("__TAB_RETRO__", views.includes("retro") ? "" : " hidden")
+    .replace("__VIEWS__", () => JSON.stringify(views));
+}
+
 /** The encoded page for `origin`. Requests that arrive while it is encoded share the one promise. */
-function prepare(origin) {
-  const key = SAFE_ORIGIN.test(origin ?? "") ? origin : "";
+function prepare(origin, views) {
+  const key = `${SAFE_ORIGIN.test(origin ?? "") ? origin : ""}\n${views.join(",")}`;
   const hit = encodedByOrigin.get(key);
   if (hit) return hit;
-  const encoding = encode(key);
+  const encoding = encode(key.split("\n")[0], views);
   if (encodedByOrigin.size >= MAX_ORIGINS) encodedByOrigin.delete(encodedByOrigin.keys().next().value);
   encodedByOrigin.set(key, encoding);
   encoding.catch(() => { if (encodedByOrigin.get(key) === encoding) encodedByOrigin.delete(key); });
   return encoding;
 }
 
-async function encode(key) {
-  const identity = Buffer.from(pageForOrigin(await loadTemplate(), key));
+async function encode(key, views) {
+  const identity = Buffer.from(pageForViews(pageForOrigin(await loadTemplate(), key), views));
   const etag = `"${crypto.createHash("sha1").update(identity).digest("base64url")}"`;
   // brotli at quality 5 hits a sweet spot for 30–80 KB HTML: ~10ms to
   // compress, ~25% smaller than gzip. gzip kept as the universal fallback.
@@ -144,7 +153,7 @@ function pickEncoding(req, e) {
 export default async function landingRoute(req, res) {
   let e;
   try {
-    e = await prepare(resolveOrigin(req, publicBaseUrl));
+    e = await prepare(resolveOrigin(req, publicBaseUrl), await webViews().catch(() => ["games", "preview"]));
   } catch (err) {
     debug.error("landing: template load failed: %s", err.message);
     return res.type("html").send(

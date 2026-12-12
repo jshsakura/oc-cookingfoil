@@ -33,6 +33,7 @@ export const DIRECT_DELETES = Object.freeze({
   "src/meta/inbox.js": { count: 3, why: "the upload staging folder, work folders and an entry's done mark" },
   "src/meta/library-organize.js": { count: 1, why: "a move's source after its copy verified" },
   "src/meta/library-upload.js": { count: 3, why: "half-written uploads" },
+  "src/meta/vita-plugin-sources.js": { count: 4, why: "a followed plugin's work folder, the file a renamed release replaced, and what a forgotten source placed; all made again from its GitHub release" },
   "src/meta/upload-chunks.js": { count: 5, why: "partial chunked uploads and their info, handed on (a claimed part once read or moved) or swept after a day" },
   "src/meta/nacp-extractor.js": { count: 1, why: "temporary extraction folders" },
   "src/meta/nsz-queue.js": { count: 5, why: "work folders; the original of a verified NSZ conversion (owner's decision: the NSZ is the copy, freeing disk is the point)" },

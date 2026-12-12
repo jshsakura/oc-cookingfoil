@@ -971,3 +971,31 @@ test('a game kept as two base files shows one card everywhere, and its detail li
   await expect(bases.nth(1).locator('.mini')).toHaveText(['v0', 'XCI']);
   await expect(page.locator('#modal-download')).toHaveAttribute('href', 'dup-v65536.nsp');
 });
+
+test('the preview ends with a ports shelf from the homebrew list: newest first, icon, name and size, and a card opens the port', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  const app = (id: string, name: string, kind: string, released_at: string, size: number) => ({ id, app: id, name, kind, released_at, size, version: '1.0', icon_url: '', description: `${name} port` });
+  await page.route('**/api/homebrew?*', (route) => route.fulfill({ json: { homebrew: [
+    app('old-port', 'Old Port', 'port', '2026-01-01T00:00:00Z', 1.1e9),
+    app('a-tool', 'A Tool', 'tool', '2026-12-01T00:00:00Z', 2e6),
+    app('new-port', 'New Port', 'port', '2026-12-10T00:00:00Z', 6.8e9),
+  ] } }));
+  await page.goto('/#preview');
+  const shelf = page.locator('#home-rows .home-row').filter({ has: page.locator('h2', { hasText: '포트' }) });
+  await expect(shelf).toHaveCount(1);
+  await expect(shelf.locator('.game:not(.see-all) .name')).toHaveText(['New Port', 'Old Port']);
+  await expect(shelf.locator('.game').first().locator('.size-badge')).toHaveText(/6\.\d+ GB/);
+  await shelf.locator('.game').first().click();
+  await expect(page.locator('.modal-backdrop.open')).toContainText('New Port');
+  await page.keyboard.press('Escape');
+  await pickLang(page, 'en');
+  await expect(page.locator('#home-rows .home-row h2', { hasText: 'Ports' })).toHaveCount(1);
+});
+
+test('the preview has no ports shelf when the homebrew list holds no port', async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await page.route('**/api/homebrew?*', (route) => route.fulfill({ json: { homebrew: [{ id: 't', app: 't', name: 'Only Tool', kind: 'tool', size: 1, released_at: '2026-01-01T00:00:00Z' }] } }));
+  await page.goto('/#preview');
+  await expect(page.locator('#home-rows')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('#home-rows .home-row h2', { hasText: '포트' })).toHaveCount(0);
+});

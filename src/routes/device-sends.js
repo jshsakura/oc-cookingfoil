@@ -41,6 +41,8 @@ import * as downloadLinks from "../security/download-links.js";
 import { normalizeDeviceKey } from "../security/pairing.js";
 import { serverId } from "../security/server-id.js";
 import { fileByRel } from "../meta/library-cache.js";
+import { vitaLibrary, VITA_KINDS } from "../library/vita-library.js";
+import { directUrl } from "../security/download-links.js";
 import { encodeRelPath } from "../create-index-content.js";
 import { resolveOrigin } from "../helpers/origin.js";
 import { publicBaseUrl } from "../helpers/envs.js";
@@ -62,6 +64,7 @@ export function queueFile(deviceKey, rawPath, sentBy) {
   const fail = (status, message) => Object.assign(new Error(message), { status });
   const rel = cleanRelPath(rawPath);
   if (!rel) throw fail(400, "bad path");
+  if (store.devicePlatform(deviceKey) === "vita") throw fail(400, "a Vita takes Vita games");
   const file = fileByRel(rel);
   if (!file) throw fail(404, "not in the library");
   const out = sends.add(deviceKey, { path: rel, name: file.name, titleId: file.titleId, size: file.size }, sentBy);
@@ -74,11 +77,45 @@ export function queueFile(deviceKey, rawPath, sentBy) {
   return { item: out.item, existing: out.existing };
 }
 
+const VITA_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Queues a Vita library game for a Vita: one file (`kind` app, patch or dlc) or, with no kind, the whole
+ * game, which the Vita lists and installs as it does when its player presses download. { item, existing }.
+ * Throws an Error with .status 400 (bad id or kind, or not a Vita), 404 (no such game or file) or 409 (queue full).
+ */
+export async function queueVita(deviceKey, id, kind, sentBy) {
+  const fail = (status, message) => Object.assign(new Error(message), { status });
+  if (typeof id !== "string" || !VITA_ID_RE.test(id)) throw fail(400, "bad id");
+  if (kind != null && !VITA_KINDS.includes(kind)) throw fail(400, "bad kind");
+  if (store.devicePlatform(deviceKey) !== "vita") throw fail(400, "Vita games go to a Vita");
+  const game = (await vitaLibrary().list()).find((g) => g.id === id);
+  const file = kind ? game?.files[kind] : game?.files.app;
+  if (!file) throw fail(404, "not in the library");
+  const files = VITA_KINDS.map((k) => game.files[k]).filter(Boolean);
+  const out = sends.add(deviceKey, {
+    path: kind ? `vita:${id}:${kind}` : `vita:${id}`,
+    name: kind ? file.name : game.files.app.name ?? id,
+    titleId: id,
+    size: kind ? file.size : files.reduce((n, f) => n + (f.size ?? 0), 0),
+    platform: "vita",
+    kind: kind ?? null,
+  }, sentBy);
+  if (out.refused) throw fail(409, "that console already has the most it can hold");
+  return { item: out.item, existing: out.existing };
+}
+
 /** The queue as the console reads it, with each item's download address. */
 function consoleItems(req) {
   const origin = resolveOrigin(req, publicBaseUrl);
   const link = downloadLinks.forRequest(req);
-  return sends.list(req.pairedDevice ?? req.sessionDevice).map((item) => {
+  const device = req.pairedDevice ?? req.sessionDevice;
+  const vita = store.devicePlatform(device) === "vita";
+  return sends.list(device).filter((item) => (item.platform === "vita") === vita).map((item) => {
+    if (item.platform === "vita") {
+      const { path: _path, kind, ...rest } = item;
+      return kind ? { ...rest, kind, url: directUrl(`/api/vita/library/${item.titleId}/${kind}`, link) } : rest;
+    }
     const rest = encodeRelPath(item.path).slice(3);
     return { ...item, url: link ? `${link.base}/${rest}` : origin ? `${origin}/${rest}` : `../${rest}` };
   });
@@ -128,14 +165,15 @@ export function mountWebSends(router, { guardWrite, approverOf }) {
     return approver === "admin" && !req.auth?.user ? !users.SYSTEM_APPROVERS.has(by) : holds(approver, by);
   };
 
-  router.post("/api/sends", json, (req, res) => {
+  router.post("/api/sends", json, async (req, res) => {
     const approver = guardWrite(req, res);
     if (!approver) return;
     const deviceKey = normalizeDeviceKey(req.body?.deviceKey);
     if (!deviceKey || !ownDevice(req, approver, deviceKey)) return res.status(404).json({ error: "no such device" });
     try {
-      const out = queueFile(deviceKey, req.body?.path, approver);
-      debug.log("sends: %s queued a file for a console", approver);
+      const vita = req.body?.platform === "vita";
+      const out = vita ? await queueVita(deviceKey, req.body?.id, req.body?.kind ?? null, approver) : queueFile(deviceKey, req.body?.path, approver);
+      debug.log("sends: %s queued a %sfile for a console", approver, vita ? "Vita " : "");
       res.json({ ok: true, ...out });
     } catch (err) {
       res.status(err.status ?? 500).json({ error: err.message });

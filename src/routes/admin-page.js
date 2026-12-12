@@ -55,6 +55,7 @@ import { mountClientLogsApi } from "./admin/client-logs-api.js";
 import { mountClientReleaseApi } from "./admin/client-release-api.js";
 import { mountFirmwareApi } from "./admin/firmware-api.js";
 import { mountHomebrewApi } from "./admin/homebrew-api.js";
+import { mountVitaPluginsApi } from "./admin/vita-plugins-api.js";
 import { mountHomebrewAppsApi } from "./admin/homebrew-apps-api.js";
 import { mountPatchesApi } from "./admin/patches-api.js";
 import { mountDescriptionsApi } from "./admin/descriptions-api.js";
@@ -669,6 +670,7 @@ export default function adminPageRouter() {
   mountClientReleaseApi(router, requireSession);
   mountFirmwareApi(router, requireSession);
   mountHomebrewApi(router, requireSession);
+  mountVitaPluginsApi(router, requireSession);
   mountHomebrewAppsApi(router, requireSession);
   mountPatchesApi(router, requireSession);
   mountDescriptionsApi(router, requireSession);

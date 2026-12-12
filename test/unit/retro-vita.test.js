@@ -67,11 +67,16 @@ test("a Vita sees only the systems with a Vita core, and their games and home ro
   assert.equal(vita.systems.find((s) => s.id === "psp").core.id, "psp", "PSP runs on the Vita's own emulator, named psp");
   assert.equal(vita.systems.find((s) => s.id === "snes").core.id, "snes9x2005");
   assert.ok(vita.systems.every((s) => !("coreName" in s)), "no Switch core name on a Vita's rows");
+  // The names RetroArch's playlists and thumbnails go by: null where the server has none, never missing.
+  assert.ok(vita.systems.every((s) => "libretro" in s && "vitaCoreName" in s));
+  assert.equal(vita.systems.find((s) => s.id === "snes").libretro, "Nintendo - Super Nintendo Entertainment System");
+  assert.equal(vita.systems.find((s) => s.id === "snes").vitaCoreName, null, "a core the Switch does not use has no name here, the client falls back to its id");
   assert.equal(vita.retroarch, undefined, "the Switch's RetroArch pack is not the Vita's");
   const sw = await json(SWITCH, "/api/retro/systems");
   assert.ok(sw.systems.some((s) => s.id === "n64"), "a Switch still sees every system");
   assert.equal(sw.systems.find((s) => s.id === "snes").core.id, "snes9x");
   assert.equal(sw.systems.find((s) => s.id === "snes").coreName, "Snes9x");
+  assert.ok(sw.systems.every((s) => !("vitaCoreName" in s)), "the Vita's names are for a Vita");
 
   const games = await json(VITA, "/api/retro/games");
   assert.equal(games.total, 13);

@@ -1261,5 +1261,9 @@
   "The server lists no firmware yet.": "서버에 등록된 펌웨어가 아직 없습니다.",
   "This firmware cannot be downloaded right now.": "지금은 이 펌웨어를 받을 수 없습니다.",
   "The server is out of space for this firmware.": "서버에 이 펌웨어를 받아 둘 공간이 부족합니다.",
-  "The server is still getting this firmware. Try again shortly.": "서버가 아직 이 펌웨어를 준비하고 있습니다. 잠시 후 다시 시도해 주세요."
+  "The server is still getting this firmware. Try again shortly.": "서버가 아직 이 펌웨어를 준비하고 있습니다. 잠시 후 다시 시도해 주세요.",
+  "vita.retroarch.none": "이 서버에는 RetroArch 가 없습니다.",
+  "vita.retroarch.missing": "게임을 하려면 RetroArch 를 설치합니다.",
+  "vita.retroarch.older": "RetroArch 새 버전 v{version} 이 있습니다.",
+  "vita.retroarch.queued": "RetroArch 가 받을 차례를 기다리고 있습니다."
 }

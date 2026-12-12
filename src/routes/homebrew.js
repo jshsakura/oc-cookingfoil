@@ -109,6 +109,7 @@ import { appDb } from "../db/database.js";
 import { catalogStore, hashStore } from "../db/stores.js";
 import { watchItems } from "../meta/folder-watch.js";
 import * as sources from "../meta/homebrew-sources.js";
+import { start as startVitaPlugins } from "../meta/vita-plugins-follow.js";
 import { parseAssets } from "../meta/extract-providers/nro.js";
 import * as nroIcon from "../meta/homebrew-nro-icon.js";
 import { iconVariant } from "../meta/icon-variant.js";
@@ -453,6 +454,7 @@ export function start() {
     .catch((err) => debug.error("homebrew: check failed: %s", err.message));
   run();
   setInterval(run, POLL_MS).unref();
+  startVitaPlugins();
 }
 
 /** The app's icon address: an uploaded one's version first, else the build's. */

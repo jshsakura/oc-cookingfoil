@@ -165,7 +165,8 @@ export function createVitaLibrary({ dir, crcs, now = Date.now, fallbackIcon = as
       if (!fact.read) continue;
       const game = byId.get(fact.read.id) ?? { id: fact.read.id, files: {} };
       // Two files of one kind for a game: the first by name is listed, as the scan reads them.
-      if (!game.files[kind]) game.files[kind] = { kind, abs, rel, name: path.basename(rel), size: st.size, key, ...fact.read };
+      // added: when the file came to this server (its birth time, else its last change), for a console's "new" row.
+      if (!game.files[kind]) game.files[kind] = { kind, abs, rel, name: path.basename(rel), size: st.size, added: Math.round(st.birthtimeMs > 0 ? st.birthtimeMs : st.mtimeMs), key, ...fact.read };
       byId.set(fact.read.id, game);
     }
     for (const abs of [...facts.keys()]) if (!seen.has(abs)) facts.delete(abs);

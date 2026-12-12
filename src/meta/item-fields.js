@@ -28,6 +28,7 @@ import * as retroCatalog from "../retro/catalog.js";
 import * as userPatches from "./user-patches.js";
 import { githubTracker, manualApps, refreshHomebrewIcon } from "../routes/homebrew.js";
 import { savesCatalog, savesEnabled } from "../routes/saves.js";
+import { vitaLibrary } from "../library/vita-library.js";
 
 /** A refusal with the HTTP status it answers with (404 no such kind or item, 400 bad key or value). */
 export class FieldError extends Error {
@@ -93,12 +94,17 @@ async function findSave(id) {
   return savesEnabled() && (await savesCatalog().locate(id)) ? { id } : null;
 }
 
+async function findVita(id) {
+  return (await vitaLibrary().list()).some((g) => g.id === id) ? { id } : null;
+}
+
 const ITEMS = {
   homebrew: { find: findHomebrew, fields: HOMEBREW },
   retro: { find: findRetro, fields: [verifiedItem("retro")] },
   game: { find: findGame, fields: [verifiedItem("game")] },
   patch: { find: findPatch, fields: [verifiedItem("patch")] },
   save: { find: findSave, fields: [verifiedItem("save")] },
+  vita: { find: findVita, fields: [] },
 };
 
 /** The item when the server has it ({ id, … }); throws FieldError 404 otherwise. Votes check items with it too. */

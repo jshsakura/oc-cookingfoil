@@ -93,7 +93,7 @@ function mountMineApi(router) {
     if (!approver) return res.status(401).json({ error: "sign in first" });
     const devices = store.devicesSnapshot().approved
       .filter((d) => holds(approver, d.addedBy))
-      .map(({ deviceKey, label, addedAt, lastSeenAt }) => ({ deviceKey, code: deviceCode(deviceKey), label, addedAt, lastSeenAt: lastSeenAt ?? null, sends: deviceSends.canReceive(deviceKey) }));
+      .map(({ deviceKey, label, addedAt, lastSeenAt, platform }) => ({ deviceKey, code: deviceCode(deviceKey), label, platform: platform ?? "switch", addedAt, lastSeenAt: lastSeenAt ?? null, sends: deviceSends.canReceive(deviceKey) }));
     res.json({ devices, clients: clientRows({ owner: approver }) });
   });
 

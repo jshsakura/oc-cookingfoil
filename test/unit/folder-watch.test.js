@@ -153,3 +153,22 @@ test("with deep on, a folder deleted and made again under the same name is watch
   await w.close();
   fs.rmSync(root, { recursive: true, force: true });
 });
+
+for (const deep of [false, true]) {
+  test(`an app's own .cookingfoil.json being edited reports the app, any other dot name does not (deep: ${deep})`, async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "cf-watch-"));
+    fs.mkdirSync(path.join(root, "app"));
+    fs.writeFileSync(path.join(root, "app", ".cookingfoil.json"), '{"mode":"nro"}');
+    const seen = [];
+    const w = watchItems(root, { depth: 1, deep, quietMs: 200, onItem: (i) => seen.push(i) });
+    await w.ready;
+    fs.writeFileSync(path.join(root, "app", ".editor-swap"), "x");
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepEqual(seen, [], "another dot name says nothing");
+    fs.writeFileSync(path.join(root, "app", ".cookingfoil.json"), '{"mode":"folder"}');
+    for (let i = 0; i < 40 && !seen.length; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.deepEqual(seen, ["app"]);
+    await w.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+}

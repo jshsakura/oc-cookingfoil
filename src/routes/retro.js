@@ -632,7 +632,8 @@ export default function retroRouter() {
 
   // A Vita is shown the systems it has a core for, and only their games; the files are the same as the Switch's.
   // Its systems name the Vita core only: coreName is the Switch core's, so a Vita's rows leave it out.
-  const onVita = (req) => requestPlatform(req) === "vita";
+  // The web, which is no console, may ask for the Vita's list (?platform=vita); a console never chooses.
+  const onVita = (req) => requestPlatform(req) === "vita" || (!requestPlatform(req) && req.query?.platform === "vita");
   const forPlatform = (req, cat, games) => (onVita(req) ? games.filter((g) => cat.systems[g.system]?.cores?.vita) : games);
 
   router.get("/systems", wrap(async (req, res) => {
@@ -642,6 +643,9 @@ export default function retroRouter() {
       return res.json({
         systems: catalog.visibleSystems(cat, forPlatform(req, cat, listedGames(cat))).map((s) => ({
           ...s, coreName: undefined, ...systemIconUrls(s.id, cat.systems[s.id]), defaultCore: cat.systems[s.id].cores.vita, core: { id: cat.systems[s.id].cores.vita },
+          // The libretro database name RetroArch's playlists and thumbnails go by, and the Vita core's own name (the Switch's when it is the same core).
+          libretro: cat.systems[s.id].libretro ?? null,
+          vitaCoreName: cat.systems[s.id].cores.vita === cat.systems[s.id].core ? cat.systems[s.id].coreName ?? null : null,
         })),
       });
     }

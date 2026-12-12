@@ -372,7 +372,7 @@ export function createTransferLog({
 /** The server's own recorder. */
 const transferLog = createTransferLog({
   onFinished: (rec) => {
-    import("../meta/own-popularity.js").then((m) => m.recordCompleted(rec)).catch((err) => debug.error("popularity: %s", err.message));
+    import("../meta/own-popularity.js").then(async (m) => { if (!m.recordCompleted(rec)) await m.recordVitaCompleted(rec); }).catch((err) => debug.error("popularity: %s", err.message));
   },
 });
 export default transferLog;

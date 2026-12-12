@@ -58,3 +58,18 @@ export function fillRanks(items, counts) {
   for (const i of bases) if (!i.rank) i.rank = rankOf.get(i.title_id);
   return items;
 }
+
+/**
+ * Notes a finished transfer of a PS Vita library file under the game's title id (PCSE00123), which no Switch title id
+ * can equal, so one table counts both. `library` is the Vita library, injected for tests.
+ */
+export async function recordVitaCompleted(rec, { db = appDb(), now = Date.now, library = null } = {}) {
+  if (!rec?.complete || !rec.who?.id || !rec.file?.path) return false;
+  const lib = library ?? (await import("../library/vita-library.js")).vitaLibrary();
+  const game = (await lib.list()).find((g) => Object.values(g.files).some((f) => f?.abs === rec.file.path));
+  if (!game) return false;
+  const at = Number.isFinite(rec.endedAt) ? rec.endedAt : now();
+  db.prepare("INSERT INTO title_downloads (title_id, who, at) VALUES (?, ?, ?) ON CONFLICT (title_id, who) DO UPDATE SET at = MAX(at, excluded.at)")
+    .run(game.id, `${rec.who.kind}:${rec.who.id}`, at);
+  return true;
+}
