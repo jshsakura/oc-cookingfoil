@@ -96,6 +96,25 @@ test("a region that shrinks to under half is refused, a smaller one is kept", as
   assert.equal(rejectReason(50, 0), null, "a first download only needs games in it");
 });
 
+test("a game the source stops listing stays in the slim index, with the fields it had", async () => {
+  const dest = path.join(dir, "kept");
+  const ids = Object.values(regionWith(40)).map((e) => e.id);
+  const first = regionWith(40);
+  for (const entry of Object.values(first)) entry.iconUrl = `https://img.example.com/${entry.id}.jpg`;
+  await withMirrorFetch(first, () => fetchRegion("JP.ja", dest));
+
+  const later = regionWith(30);
+  for (const entry of Object.values(later)) entry.name = `${entry.name} renamed`;
+  assert.equal((await withMirrorFetch(later, () => fetchRegion("JP.ja", dest))).ok, true);
+
+  const slim = JSON.parse(readFileSync(path.join(dest, "JP.ja.slim.json"), "utf8"));
+  assert.equal(Object.keys(slim).length - 1, 40, "the ten games the source dropped are still here");
+  assert.equal(slim[ids[35]].name, "Game 35", "a dropped game keeps its name");
+  assert.equal(slim[ids[35]].iconUrl, `https://img.example.com/${ids[35]}.jpg`);
+  assert.equal(slim[ids[0]].name, "Game 0 renamed", "a game still listed takes the new value");
+  assert.equal(slim[ids[0]].iconUrl, `https://img.example.com/${ids[0]}.jpg`, "a field the source stopped sending is kept");
+});
+
 const versionsWith = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [
   (0x0100000000010000 + i * 0x2000).toString(16).padStart(16, "0"), { "65536": "2024-01-01" },
 ]));
