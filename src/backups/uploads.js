@@ -38,26 +38,22 @@ async function readMeta(accountId, platform, id) {
 
 const writeMeta = (accountId, meta) => fsp.writeFile(metaFile(accountId, meta.id), JSON.stringify(meta));
 
-async function activeUploadFor(accountId, platform, key) {
+/**
+ * The account's uploads under way, from one read of each: `busy` when one is of this unit, and `pending`, the
+ * bytes they were promised (the bodies each asked for, and its secrets).
+ */
+async function uploadsUnderWay(accountId, platform, key) {
   const dir = store.uploadsDir(accountId);
-  for (const id of await fsp.readdir(dir).catch(() => [])) {
-    const meta = await fsp.readFile(path.join(dir, id, "upload.json"), "utf8").then(JSON.parse).catch(() => null);
-    if (meta?.platform === platform && meta.key === key && Date.now() - meta.touchedAt <= UPLOAD_MAX_AGE_MS) return meta;
-  }
-  return null;
-}
-
-/** The bytes the account's uploads under way may still add: the bodies each one asked for, and its secrets. */
-async function pendingBytes(accountId) {
-  const dir = store.uploadsDir(accountId);
-  let total = 0;
+  let busy = false;
+  let pending = 0;
   for (const id of await fsp.readdir(dir).catch(() => [])) {
     const meta = await fsp.readFile(path.join(dir, id, "upload.json"), "utf8").then(JSON.parse).catch(() => null);
     if (!meta || Date.now() - meta.touchedAt > UPLOAD_MAX_AGE_MS) continue;
-    for (const f of meta.need ?? []) total += f.size;
-    for (const f of meta.manifest?.secrets ?? []) total += f.size;
+    if (meta.platform === platform && meta.key === key) busy = true;
+    for (const f of meta.need ?? []) pending += f.size;
+    for (const f of meta.manifest?.secrets ?? []) pending += f.size;
   }
-  return total;
+  return { busy, pending };
 }
 
 /**
@@ -70,7 +66,8 @@ export async function begin({ accountId, platform, key, manifest: raw, by, check
   const manifest = normalizeManifest(platform, key, raw);
   if (!manifest) throw new BackupError(400, "manifest");
   return store.serial(`upload\0${accountId}`, async () => {
-    if (await activeUploadFor(accountId, platform, key)) throw new BackupError(409, "busy");
+    const underWay = await uploadsUnderWay(accountId, platform, key);
+    if (underWay.busy) throw new BackupError(409, "busy");
     const need = [];
     const wanted = new Set();
     for (const f of manifest.files) {
@@ -81,7 +78,7 @@ export async function begin({ accountId, platform, key, manifest: raw, by, check
     const quota = envs.consoleBackupQuotaBytes;
     if (checkQuota && quota > 0) {
       const adding = need.reduce((n, f) => n + f.size, 0) + manifest.secrets.reduce((n, f) => n + f.size, 0);
-      if ((await store.usedBytes(accountId)) + (await pendingBytes(accountId)) + adding > quota) throw new BackupError(507, "quota");
+      if ((await store.usedBytes(accountId)) + underWay.pending + adding > quota) throw new BackupError(507, "quota");
     }
     const version = await store.takeVersion(accountId, platform, key);
     const id = crypto.randomBytes(16).toString("hex");

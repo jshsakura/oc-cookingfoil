@@ -28,7 +28,7 @@ import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:f
 import * as env from "./envs.js";
 import debug from "../debug.js";
 import { pathOf, requesterOf, routeOf } from "./transfer-track.js";
-import { isLoopbackSocket, socketIp } from "../security/net.js";
+import { socketIp, trustedHere } from "../security/net.js";
 
 export const MAX_BYTES = 4 * 1024 * 1024;
 export const SLOW_MS = 5_000;
@@ -40,12 +40,9 @@ export function shouldLog(e, slowMs = SLOW_MS) {
   return e.route === "direct" || e.status >= 400 || e.aborted || e.ms >= slowMs;
 }
 
-const FORWARDED = ["cf-connecting-ip", "x-forwarded-for", "forwarded", "x-real-ip"];
-
 /** The health probe (Dockerfile): this machine itself asking for the root, turned away as any stranger is. */
 export function isOwnProbe(req, e) {
-  return e.m === "GET" && e.path === "/" && e.status >= 400 && e.status < 500 && !e.aborted
-    && isLoopbackSocket(req) && !FORWARDED.some((h) => req.headers[h]);
+  return e.m === "GET" && e.path === "/" && e.status >= 400 && e.status < 500 && !e.aborted && trustedHere(req);
 }
 
 /** The entry for a request whose response has closed after `ms`. */
