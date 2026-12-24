@@ -7,6 +7,8 @@
  * 5xx), was cut off before the answer finished, or took SLOW_MS or longer.
  * Quick successful requests elsewhere are left out; a console install is
  * hundreds of them.
+ * So is the container's own health probe: it asks the guarded root every 30
+ * seconds and is refused (401) by design, which filled the file within days.
  *
  *   { t, route, dev, m, path, status, ms, aborted }
  *
@@ -26,7 +28,7 @@ import { appendFile, mkdir, readFile, rename, rm, stat, writeFile } from "node:f
 import * as env from "./envs.js";
 import debug from "../debug.js";
 import { pathOf, requesterOf, routeOf } from "./transfer-track.js";
-import { socketIp } from "../security/net.js";
+import { socketIp, trustedHere } from "../security/net.js";
 
 export const MAX_BYTES = 4 * 1024 * 1024;
 export const SLOW_MS = 5_000;
@@ -36,6 +38,11 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** Whether an entry is worth a line. Pure. */
 export function shouldLog(e, slowMs = SLOW_MS) {
   return e.route === "direct" || e.status >= 400 || e.aborted || e.ms >= slowMs;
+}
+
+/** The health probe (Dockerfile): this machine itself asking for the root, turned away as any stranger is. */
+export function isOwnProbe(req, e) {
+  return e.m === "GET" && e.path === "/" && e.status >= 400 && e.status < 500 && !e.aborted && trustedHere(req);
 }
 
 /** The entry for a request whose response has closed after `ms`. */
@@ -137,7 +144,7 @@ export function accessLog({ log = accessLogger, slowMs = SLOW_MS } = {}) {
     res.on("close", () => {
       try {
         const e = entryOf(req, res, Number((process.hrtime.bigint() - start) / 1_000_000n));
-        if (shouldLog(e, slowMs)) log.record(e);
+        if (shouldLog(e, slowMs) && !isOwnProbe(req, e)) log.record(e);
       } catch (err) {
         debug.error("access log: %s", err.message);
       }

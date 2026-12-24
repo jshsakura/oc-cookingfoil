@@ -59,8 +59,9 @@ export function mountHomebrewApi(router, requireSession) {
     }
   };
 
+  // From the last scan: the folder watch and the scheduled sync keep it current, and a scan
+  // stats every file of every folder install (seconds per page load on a large folder).
   router.get("/api/homebrew", write(async (req, res) => {
-    await refreshManual().catch((err) => debug.error("homebrew: manual rescan failed: %s", err.message));
     const followed = new Set(sources.list().map((s) => s.repo.toLowerCase()));
     const manual = (await manualApps()).map(({ id, name, version, author, file_name, ...e }) => ({
       id, name, version, author, size: totalSize(e), file_name, kind: kinds.kindOf(id), description: { custom: descriptions.get(id), github: null },

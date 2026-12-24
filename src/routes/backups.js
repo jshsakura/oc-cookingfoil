@@ -183,7 +183,7 @@ export default function backupsRouter() {
     res.set("Cache-Control", "private, no-cache").json({ key, versions });
   }));
 
-  router.post("/begin", json, handle(async (req, res) => {
+  router.post("/begin", consoleFirst, json, handle(async (req, res) => {
     const c = who(req);
     const key = parseUnitKey(c.platform, req.body?.key)?.key;
     if (!key) throw new BackupError(400, "manifest");
@@ -213,7 +213,7 @@ export default function backupsRouter() {
     res.set("Cache-Control", "no-store").json({ received });
   }));
 
-  router.post("/finish", json, handle(async (req, res) => {
+  router.post("/finish", consoleFirst, json, handle(async (req, res) => {
     const c = who(req);
     const out = await uploads.finish({ accountId: c.accountId, platform: c.platform, id: req.body?.upload });
     debug.log("backups: %s made version %d", shown(c.deviceKey), out.version);
@@ -264,7 +264,7 @@ export default function backupsRouter() {
     }
   });
 
-  router.post("/remove", json, handle(async (req, res) => {
+  router.post("/remove", consoleFirst, json, handle(async (req, res) => {
     const c = who(req);
     const key = unitKey(c.platform, req.body?.key);
     const version = req.body?.version == null ? null : versionOf(req.body.version);

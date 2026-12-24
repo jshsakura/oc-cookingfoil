@@ -86,6 +86,23 @@ test("a quick, successful request off the direct lane is not logged; an error an
   assert.deepEqual(lines(file).map((e) => [e.path, e.status]), [["/missing", 404], ["/slow", 200]]);
 });
 
+test("the health probe's refused root is left out; the same refusal through a proxy is logged", async () => {
+  const file = logFile();
+  const log = createAccessLog({ file });
+  const app = express();
+  app.use(accessLog({ log }));
+  app.get("/", (_req, res) => res.status(401).end());
+  const server = await new Promise((resolve) => { const s = app.listen(0, "127.0.0.1", () => resolve(s)); });
+  servers.push(server);
+  const base = `http://127.0.0.1:${server.address().port}`;
+  await (await fetch(`${base}/`)).text();
+  await (await fetch(`${base}/`, { headers: { "x-forwarded-for": "203.0.113.7" } })).text();
+  await (await fetch(`${base}/missing`)).text();
+  await tick(30);
+  await log.flush();
+  assert.deepEqual(lines(file).map((e) => [e.path, e.status]), [["/", 401], ["/missing", 404]]);
+});
+
 test("a request cut off before any answer is logged as aborted with status 0", async () => {
   const file = logFile();
   const log = createAccessLog({ file });

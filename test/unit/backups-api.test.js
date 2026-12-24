@@ -252,6 +252,20 @@ test("an account past its backup quota is refused at begin", async () => {
   }
 });
 
+test("uploads under way count toward the quota: two units cannot each take the room that is left", async () => {
+  const unitManifest = (unit, files) => ({ ...manifest(files), unit, root: `app/${unit}` });
+  const begin = (unit) => call(BOB_VITA, "POST", "/api/backups/begin", { key: `app:${unit}`, manifest: unitManifest(unit, [file("big.bin", unit.repeat(12))]) });
+  settings.save({ consoleBackupQuotaBytes: 150 });
+  try {
+    assert.equal((await begin("PCSE00008")).status, 200, "108 bytes fit in 150");
+    const second = await begin("PCSE00009");
+    assert.equal(second.status, 507, "108 more do not, though nothing is kept yet");
+    assert.equal((await second.json()).code, "quota");
+  } finally {
+    settings.save({ consoleBackupQuotaBytes: null });
+  }
+});
+
 test("with the backups folder gone, every address says backups are off", async () => {
   renameSync(backups, `${backups}-away`);
   try {
