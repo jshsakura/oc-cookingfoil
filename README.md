@@ -69,7 +69,7 @@ The web page, first-run setup, sign-in and device approval pages are in English,
 - **Accounts and Google sign-in.** ID and password accounts with admin and user roles, and optional Google sign-in where new Google accounts wait for approval.
 - **Admin page with a second factor.** The admin page asks again for an authenticator (TOTP) code or a separate admin password. Automation tokens let a script use the same API.
 - **Share inbox.** Signed-in users can leave files, a memo and links for the operator to sort later.
-- **Telegram alerts.** Device and account approval requests (with approve and reject buttons), lockouts, blocked attack probes, share inbox uploads and server starts.
+- **Telegram alerts.** Device and account approval requests (with approve and reject buttons), lockouts, blocked attack probes, share inbox uploads, games newly added to the library and server starts.
 - **Downloads that hold up.** On a restart, the server answers new requests with `503` and `Retry-After` and lets running downloads finish first. An optional direct download address carries downloads only, opened by short-lived download tokens instead of a sign-in.
 
 ## Quick start

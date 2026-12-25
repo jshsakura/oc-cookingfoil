@@ -15,6 +15,8 @@
  *     ends, so a flood of strangers can neither bury the chat nor use up the
  *     buttons a real console needs. A chat request (`burst`) is held the same
  *     way, without buttons.
+ *   - an event told in one message however its items trickle in (new games) is
+ *     held by gather() for DIGEST_MS from the first item.
  * Every alert, sent or not, lands in a short history the alerts tab shows.
  *
  * Alerts carry no passwords, keys, addresses or e-mail: only enough to know
@@ -51,6 +53,7 @@ export const EVENTS = {
   plugin: { label: translator("ko")("event.plugin"), desc: translator("ko")("eventDesc.plugin"), on: true },
   damaged: { label: translator("ko")("event.damaged"), desc: translator("ko")("eventDesc.damaged"), on: true },
   chat: { label: translator("ko")("event.chat"), desc: translator("ko")("eventDesc.chat"), on: true },
+  added: { label: translator("ko")("event.added"), desc: translator("ko")("eventDesc.added"), on: true },
 };
 export const DEDUPE_MS = 30 * 60 * 1000;
 export const DIGEST_MS = 10 * 60 * 1000;
@@ -60,6 +63,7 @@ export const APPROVAL_WINDOW_MS = 10 * 60 * 1000;
 export const DEDUPE_MAX = 1000;
 const SEND_TIMEOUT_MS = 10_000;
 const HISTORY_MAX = 50;
+const CAPTION_MAX = 1024;
 const API = "https://api.telegram.org";
 const HISTORY_FILE = path.join(dataDir, "security", "alerts-history.json");
 
@@ -180,13 +184,16 @@ export async function recentChats(botToken) {
 
 const link = () => (publicBaseUrl ? `\n\n🔗 ${publicBaseUrl.replace(/\/$/, "")}/admin` : "");
 // Each kind of alert leads with its own emoji, so the chat reads at a glance.
-const EVENT_ICON = { device: "💌", account: "🙋", lockout: "🔒", security: "🛡️", probe: "🚨", inbox: "📥", direct: "🌐", nsz: "🗜️", server: "🚀", plugin: "🧩", damaged: "🩹", chat: "💬", test: "🔔" };
+const EVENT_ICON = { device: "💌", account: "🙋", lockout: "🔒", security: "🛡️", probe: "🚨", inbox: "📥", direct: "🌐", nsz: "🗜️", server: "🚀", plugin: "🧩", damaged: "🩹", chat: "💬", added: "🎮", test: "🔔" };
 
 /** Sends now and records how it went. Resolves to the history entry. */
-async function deliver(event, text, now, title = translator(alertLang())(`event.${event}`), extra = {}, texts = null) {
+async function deliver(event, text, now, title = translator(alertLang())(`event.${event}`), extra = {}, texts = null, photo = null) {
   const conf = integrations.get("telegram");
   try {
-    const d = await sendTelegram(conf, `${EVENT_ICON[event] ?? "🔔"} ${title} · CookingFoil\n\n${text}${link()}`, extra);
+    const body = `${EVENT_ICON[event] ?? "🔔"} ${title} · CookingFoil\n\n${text}${link()}`;
+    let d = photo && body.length <= CAPTION_MAX ? await callTelegram(conf.botToken, "sendPhoto", { chat_id: conf.chatId, photo, caption: body }) : null;
+    // No picture, too long for a caption, or Telegram could not take the picture: the words alone.
+    if (!d?.ok) d = await sendTelegram(conf, body, extra);
     if (!d.ok) debug.log("alerts: telegram refused: %s", d.description ?? "unknown");
     return remember({ at: now, event, text, ...(texts ? { texts } : {}), status: d.ok ? "sent" : "failed", ...(d.ok ? {} : { detail: d.description ?? "" }) });
   } catch (err) {
@@ -198,10 +205,27 @@ async function deliver(event, text, now, title = translator(alertLang())(`event.
 function flushDigest(event) {
   const d = digests.get(event);
   digests.delete(event);
-  if (!d || !d.count) return;
+  clearTimeout(d?.timer);
+  if (d?.done) return d.done([...d.items]);
+  if (!d?.count) return;
   const top = [...d.paths].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([p, n]) => `${p} (${n})`).join(", ");
   const mins = Math.round(DIGEST_MS / 60000);
   deliver(event, render((t) => t("probeDigest", { mins, count: d.count, addresses: d.subjects.size, top }), alertLang()), Date.now());
+}
+
+/**
+ * Holds `items` for DIGEST_MS from the first of them, then hands all of them, each once, to
+ * `done`, which raises the one alert.
+ */
+export function gather(event, items, done) {
+  let d = digests.get(event);
+  if (!d) {
+    const timer = setTimeout(() => flushDigest(event), DIGEST_MS);
+    timer.unref?.();
+    d = { items: new Set(), done, timer };
+    digests.set(event, d);
+  }
+  for (const item of items) d.items.add(item);
 }
 
 /** Forgets subjects told longer ago than DEDUPE_MS, then the oldest beyond DEDUPE_MAX. */
@@ -246,9 +270,10 @@ function burstAllows(event, now) {
  * is never sent. `digest: { path }` gathers the event as described at the top.
  * `approval: { kind, ref }` names the request the buttons approve or refuse.
  * `burst` holds the alert like an approval alert, without buttons.
+ * `photo` is a public picture URL; the message goes as its caption when it fits.
  * Fire and forget; returns whether a message is on its way.
  */
-export function alert(event, message, { subject = "", now = Date.now(), digest = null, approval = null, burst = false } = {}) {
+export function alert(event, message, { subject = "", now = Date.now(), digest = null, approval = null, burst = false, photo = null } = {}) {
   if (!(event in EVENTS)) return false;
   const text = render(message, alertLang());
   // The history page reads in its viewer's language, whichever one Telegram is written in.
@@ -284,7 +309,7 @@ export function alert(event, message, { subject = "", now = Date.now(), digest =
     return false;
   }
   const extra = approval && buttonsOn() ? { reply_markup: approvalKeyboard(approvalTokens.issue(approval.kind, approval.ref, now)) } : {};
-  deliver(event, text, now, undefined, extra, texts);
+  deliver(event, text, now, undefined, extra, texts, photo);
   return true;
 }
 

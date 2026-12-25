@@ -94,6 +94,7 @@ import * as backups from "./db/backup.js";
 import * as userPatches from "./meta/user-patches.js";
 import nszQueue, { start as startNszQueue } from "./meta/nsz-service.js";
 import verifyQueue, { start as startVerifyQueue } from "./meta/verify-service.js";
+import { start as startAddedWatch } from "./meta/added-service.js";
 import * as ratingSync from "./meta/rating-sync.js";
 import { artFiller } from "./meta/art-filler.js";
 import * as securityStore from "./security/store.js";
@@ -515,6 +516,8 @@ trashService.tidy().catch((err) => debug.error("trash: start tidy failed: %s", e
 startNszQueue();
 // The file check: signatures of every game file, the whole-file hash of new ones; it only informs.
 startVerifyQueue();
+// The "new game" alert: what appears in the library after its first look.
+startAddedWatch();
 // The drop box (helpers/storage-layout.js): sorted into the library every minute.
 defaultOrganizer.start();
 // Consoles' backups: uploads left a day, removed versions past a month and unused bodies go, hourly.
