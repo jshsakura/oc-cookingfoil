@@ -44,6 +44,7 @@ import { prewarmIcons, baseTitleIdOf } from "./image-cache.js";
 import * as contentMeta from "./content-meta.js";
 import * as featured from "./featured.js";
 import * as diskCache from "./library-cache-disk.js";
+import * as extractedMeta from "./extracted-meta-store.js";
 import * as nacpExtractor from "./nacp-extractor.js";
 import { romsDirPath, customEntriesPath, dataDir } from "../helpers/envs.js";
 import { rewriteArtworkOrigin, rewriteDownloadOrigin } from "../helpers/origin.js";
@@ -634,6 +635,9 @@ export async function init() {
   nacpExtractor.onExtracted(({ baseTitleId }) => {
     scheduleRebuild(`nacp-extracted ${baseTitleId}`, { background: true });
   });
+  // Names and icons read from the files by earlier runs: without them the first build takes every
+  // such title for unread and reads its file again (minutes of work on each start).
+  await extractedMeta.load();
   // Install facts (size, firmware, update display versions) arrive in batches
   // from a background read; load what earlier runs found before the first build.
   await contentMeta.load();

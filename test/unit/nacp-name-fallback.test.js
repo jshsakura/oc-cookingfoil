@@ -218,3 +218,36 @@ test("composeResponse: a game read before with an older icon mapping goes back t
     rmSync(dd, { recursive: true, force: true });
   }
 });
+
+const START_PROBE = `
+  import * as nacpExtractor from "../../src/meta/nacp-extractor.js";
+  import * as libraryCache from "../../src/meta/library-cache.js";
+  const calls = [];
+  nacpExtractor.setProvider({ name: "probe", async extract(job) { calls.push(job); return null; } });
+  await libraryCache.init();
+  await nacpExtractor.whenDrained();
+  await libraryCache.stop();
+  process.stdout.write("CALLS" + JSON.stringify(calls.map((c) => ({ id: c.baseTitleId, iconsOnly: c.langIconsOnly }))));
+  process.exit(0);
+`;
+
+test("the library's first build after a start knows the records earlier runs stored: a finished title's file is not read again", () => {
+  const dd = mkdtempSync(path.join(tmpdir(), "cook-nacp-"));
+  try {
+    mkdirSync(path.join(dd, "extracted-meta"), { recursive: true });
+    writeFileSync(path.join(dd, "extracted-meta", "0100000000ABC000.json"), JSON.stringify({ name: "Cool Homebrew", iconLangs: [], iconMap: 2 }));
+    mkdirSync(path.join(dd, "icons"), { recursive: true });
+    writeFileSync(path.join(dd, "icons", "0100000000ABC000.jpg"), "icon");
+    mkdirSync(path.join(dd, "games"));
+    writeFileSync(path.join(dd, "games", "Cool Homebrew [0100000000ABC000][v0].nsp"), "x");
+    writeFileSync(path.join(dd, "games", "Never Read [0100000000DEF000][v0].nsp"), "x");
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", START_PROBE], {
+      cwd: import.meta.dirname,
+      env: { ...process.env, COOK_DATA_DIR: dd, COOK_GAMES_DIR: path.join(dd, "games"), COOK_EXTRACT_ICONS: "missing", COOK_TITLEDB_AUTO_FETCH: "false" },
+      encoding: "utf-8",
+    });
+    assert.deepEqual(JSON.parse(out.slice(out.lastIndexOf("CALLS") + 5)), [{ id: "0100000000DEF000", iconsOnly: false }]);
+  } finally {
+    rmSync(dd, { recursive: true, force: true });
+  }
+});

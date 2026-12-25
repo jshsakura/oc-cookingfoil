@@ -30,6 +30,7 @@ import { extractedMetaDir } from "../helpers/envs.js";
 import { garbled } from "./nacp-decode.js";
 
 const FILE_RE = /^([0-9A-F]{16})\.json$/;
+const READ_AT_ONCE = 64;
 
 const memory = new Map(); // titleId(upper) → record
 let loaded = false;
@@ -57,18 +58,18 @@ export async function load() {
     return;
   }
   let count = 0;
-  for (const name of entries) {
-    const m = name.match(FILE_RE);
-    if (!m) continue;
-    try {
-      const text = await fs.readFile(path.join(extractedMetaDir, name), "utf-8");
-      const obj = JSON.parse(text);
-      const tid = normTid(obj.id) ?? m[1];
-      memory.set(tid, obj);
-      count++;
-    } catch (err) {
-      debug.error("extracted-meta: parse %s: %s", name, err.message);
-    }
+  const files = entries.filter((name) => FILE_RE.test(name));
+  // The library's first build waits for this (library-cache.js), so the files are read side by side.
+  for (let at = 0; at < files.length; at += READ_AT_ONCE) {
+    await Promise.all(files.slice(at, at + READ_AT_ONCE).map(async (name) => {
+      try {
+        const obj = JSON.parse(await fs.readFile(path.join(extractedMetaDir, name), "utf-8"));
+        memory.set(normTid(obj.id) ?? name.match(FILE_RE)[1], obj);
+        count++;
+      } catch (err) {
+        debug.error("extracted-meta: parse %s: %s", name, err.message);
+      }
+    }));
   }
   loaded = true;
   debug.log("extracted-meta: loaded %d records", count);

@@ -105,7 +105,6 @@ import * as libraryCache from "./meta/library-cache.js";
 import { removeOldVariants } from "./meta/image-cache.js";
 import * as customArt from "./meta/custom-art.js";
 import * as gameMeta from "./meta/game-meta.js";
-import * as extractedMeta from "./meta/extracted-meta-store.js";
 import { attach as attachWs } from "./realtime/ws-server.js";
 import debug from "./debug.js";
 import { romsDirPath, appPort, dataDir, retroDir, layout, incomingDir } from "./helpers/envs.js";
@@ -465,12 +464,6 @@ securityStore.load().then(() => {
   debug.error("security store load failed, stopping: %s", err.message);
   process.exit(1);
 });
-
-// Hydrate any previously-extracted NACP metadata before the library cache
-// runs its first compose, so the fallback layer is already populated.
-extractedMeta
-  .load()
-  .catch((err) => debug.error("extracted-meta load failed:", err.message));
 
 bootstrapTitledb()
   .catch((err) => debug.error("titledb bootstrap failed:", err.message))
