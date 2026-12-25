@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import http from "node:http";
 // this server made (let in, or refused for a session or download that was
 // ours): handed to anyone, it would tie the tunnel to the home address.
 // Runs against a real server process.
-const PORT = 19700 + (process.pid % 200);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ROOT = path.join(import.meta.dirname, "../..");
 const KEY = "D4".repeat(32);

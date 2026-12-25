@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -44,7 +45,7 @@ test("POST /api/pair/request answers 429 with Retry-After once an address asks f
   const data = mkdtempSync(path.join(tmpdir(), "cook-pending-server-"));
   const games = path.join(data, "games");
   mkdirSync(games, { recursive: true });
-  const port = 18900 + (process.pid % 400);
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, ["./src/index.js"], {
     cwd: path.join(import.meta.dirname, "../.."),

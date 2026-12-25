@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import { spawn } from "node:child_process";
@@ -8,7 +9,7 @@ import path from "node:path";
 import { NONCE, NONCE_SLOT, policy, scriptHashes, withNonce } from "../../src/security/csp.js";
 import { webSession } from "../support/web-session.js";
 
-const PORT = 19900 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 
 let data;

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { adminSession } from "../support/web-session.js";
 
 // The admin follows Vita plugins from GitHub; a rule a console could not take is refused before anything is saved.
 // A followed repository is never added here: it would start a real request to GitHub.
-const PORT = 21000 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 
 async function boot() {

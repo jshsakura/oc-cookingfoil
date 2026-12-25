@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { adminSession, webSession } from "../support/web-session.js";
 // access key and session token, and none may turn another away. Drives a real
 // server the way the client does (refresh: enroll, pair status, library info,
 // session, then the lists), all consoles at once.
-const PORT = 20100 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (user, pass) => "Basic " + Buffer.from(`${user}:${pass}`).toString("base64");
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };

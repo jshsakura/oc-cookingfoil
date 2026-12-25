@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -12,7 +13,7 @@ import { hashAccessKey } from "../../src/security/pairing.js";
 // download token header and its download URLs on the direct address; the
 // direct address's proxy (from loopback, Host fixed, X-Forwarded-For set)
 // forwards downloads with that token as a Bearer header.
-const PORT = 15900 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const DL_HOST = "dl.example.org:38443";
 const AUTH = "Basic " + Buffer.from("alice:alice-password").toString("base64");

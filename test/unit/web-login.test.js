@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import http from "node:http";
@@ -23,7 +24,7 @@ const oauth = await import("../../src/security/google-oauth.js");
 const session = await import("../../src/security/user-session.js");
 const accounts = await import("../../src/security/google-accounts.js");
 
-const PORT = 18400 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ALICE = "Basic " + Buffer.from("alice:alice-password").toString("base64");
 const SECRET = "GOCSPX-test-secret-value";

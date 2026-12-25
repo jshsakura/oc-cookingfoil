@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { records } from "../support/security-db.js";
 // once, to approve it (COOK_DEVICE_AUTO_APPROVE). Everywhere else a Basic
 // header authenticates nothing: with keys the keys decide, alone it is the
 // same as sending nothing (no Basic challenge either).
-const PORT = 19300 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (user, pass) => "Basic " + Buffer.from(`${user}:${pass}`).toString("base64");
 const ALICE = basic("alice", "alice-password");

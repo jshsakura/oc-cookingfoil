@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import { adminSession, webSession } from "../support/web-session.js";
 // console that came with the account's download, or the account approving by QR. 0 is no limit,
 // and the admin page changes it while the server runs. Also: a pair request the pending limit
 // refuses keeps no pairSecret.
-const PORT = 20500 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };
 const basic = (user) => "Basic " + Buffer.from(`${user}:${ACCOUNTS[user]}`).toString("base64");

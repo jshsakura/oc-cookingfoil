@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { webSession } from "../support/web-session.js";
 
 // "찜" over HTTP: a signed-in account keeps its own wishlist by title id, and a console reads the list
 // of the account that approved it, with whether this server holds each game.
-const PORT = 27900 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };
 const key = (c) => c.repeat(64);

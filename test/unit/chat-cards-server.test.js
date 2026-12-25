@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ const { deviceCode } = await import("../../src/security/pairing-link.js");
 
 // The real server with two accounts, each with a console, and the chat on with a stand-in model.
 // Game cards, "add to my console" and the consoles list must reach the signed-in person's own consoles only.
-const PORT = 19500 + (process.pid % 90);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };
 const TITLE = "0100000000010000";

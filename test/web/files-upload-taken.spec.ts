@@ -10,7 +10,8 @@ const put = (rel: string, body = 'x') => {
   fs.mkdirSync(path.dirname(path.join(base, rel)), { recursive: true });
   fs.writeFileSync(path.join(base, rel), body);
 };
-const read = (rel: string) => fs.readFileSync(path.join(base, rel), 'utf8');
+// null while the file is not there: a replace takes the old file away before the new one lands, and a poll that threw would end the test.
+const read = (rel: string) => { try { return fs.readFileSync(path.join(base, rel), 'utf8'); } catch { return null; } };
 const has = (rel: string) => fs.existsSync(path.join(base, rel));
 const row = (page: import('@playwright/test').Page, name: string) => page.locator('#fb-rows tr', { has: page.getByText(name, { exact: true }) });
 const pickFile = (page: import('@playwright/test').Page, name: string, body: string) =>

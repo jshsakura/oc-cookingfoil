@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -432,7 +433,7 @@ test("the background loop does nothing while its setting is off, and no screensh
   }
 });
 
-const PORT = 21100 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // An approved console: the library takes its keys, never a password.
 const AUTH = CONSOLE;

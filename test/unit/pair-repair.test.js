@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -13,7 +14,7 @@ import { adminSession, webSession } from "../support/web-session.js";
 // that asked, the old key stops, and the approving account owns it within its
 // device limit. A waiting console that asks again with a new secret takes its
 // request over.
-const PORT = 25900 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };
 const key = (c) => c.repeat(64);

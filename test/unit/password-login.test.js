@@ -1,4 +1,5 @@
 import { test, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import http from "node:http";
@@ -18,7 +19,7 @@ const session = await import("../../src/security/user-session.js");
 await users.load?.();
 const { seedRecords } = await import("../support/security-db.js");
 
-const PORT = 18900 + (process.pid % 90);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (u, p) => "Basic " + Buffer.from(`${u}:${p}`).toString("base64");
 let nextKey = 0;

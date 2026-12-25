@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -11,7 +12,7 @@ import { seedConsole } from "../support/console.js";
 // /games.json is the automation catalog: only an API token made on the admin
 // page reads it. A console, a browser and a password get nothing there, and
 // the retired addresses are gone.
-const PORT = 18500 + (process.pid % 400);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const TOKEN_ID = "0a1b2c3d";
 const TOKEN_SECRET = "s".repeat(40);

@@ -1,11 +1,12 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const PORT = 17400 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ALICE = "Basic " + Buffer.from("alice:alice-password").toString("base64");
 const SIGNED_IN = "B1".repeat(32);

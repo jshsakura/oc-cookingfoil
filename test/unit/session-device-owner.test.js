@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -9,7 +10,7 @@ import { webSession } from "../support/web-session.js";
 // A console's device key travels in the clear on every request, so it names a console without proving
 // anything. Signed in on the web, an account gets a session on a console only when it holds that console:
 // another account's console key earns nothing, and the console's own account keeps its session.
-const PORT = 19600 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (user, pass) => "Basic " + Buffer.from(`${user}:${pass}`).toString("base64");
 const ALICE_CONSOLE = "A1".repeat(32);

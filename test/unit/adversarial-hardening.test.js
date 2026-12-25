@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { resolveOrigin } from "../../src/helpers/origin.js";
 import { isPrivateCaller } from "../../src/security/net.js";
@@ -60,7 +61,7 @@ test("a user-role account reads the library but cannot change artwork or see upl
   const user = (role, password) => ({ hash: hashPassword(password), enabled: true, role, createdAt: now, updatedAt: now });
   const { seedRecords } = await import("../support/security-db.js");
   await seedRecords(data, "user", { alice: user("admin", "alice-password"), bob: user("user", "bob-password-1") });
-  const port = 19400 + (process.pid % 400);
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const child = spawn(process.execPath, ["./src/index.js"], {
     cwd: path.join(import.meta.dirname, "../.."),

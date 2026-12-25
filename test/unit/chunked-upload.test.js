@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -7,7 +8,7 @@ import path from "node:path";
 import { CONSOLE, seedConsole } from "../support/console.js";
 import { adminSession } from "../support/web-session.js";
 
-const PORT = 17000 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const API = `${BASE}/admin/api/upload`;
 // A cap far below the file sizes used here: the chunked path must not apply it.

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -22,7 +23,7 @@ test("five wrong codes in fifteen minutes stop code checks; a correct one starts
   assert.equal(guard.lockedFor("admin", "203.0.113.5", t0 + 2), 0, "a correct code cleared the count");
 });
 
-const PORT = 13200 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 

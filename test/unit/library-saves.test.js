@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { openDatabase } from "../../src/db/database.js";
 import { CONSOLE, seedConsole } from "../support/console.js";
 
 const MK = "0100152000022000";
-const PORT = 15400 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // An approved console: the library takes its keys, never a password.
 const AUTH = CONSOLE;

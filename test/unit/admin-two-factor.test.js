@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -10,7 +11,7 @@ import { generate } from "otplib";
 // admin password enrolls an authenticator, after which either one opens the page, and
 // can turn it off again. A real server process, so the session cookie, the
 // same-origin guard and the persisted secret are all exercised.
-const PORT = 13700 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const PASSWORD = "a-long-admin-password";
 

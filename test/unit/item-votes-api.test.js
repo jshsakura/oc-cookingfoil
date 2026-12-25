@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -7,7 +8,7 @@ import path from "node:path";
 import { adminSession, webSession } from "../support/web-session.js";
 
 // 잘 돼요 / 안 돼요 through /api/votes: who may vote, what the lists carry, and the admin's clear.
-const PORT = 22600 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const KEY = "CD".repeat(32);
 const TID = "0100000000010000";

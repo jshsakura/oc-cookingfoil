@@ -1,23 +1,16 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import net from "node:net";
 import { CONSOLE, seedConsole } from "../support/console.js";
 
 // While the patch catalog is being read for the first time (the real one takes
 // most of an hour on spinning disks), the addresses a console connects with
 // keep answering at once, and /api/patches answers with what it has so far.
-// PID-based port ranges overlap with other suites when the full run is concurrent.
-const probe = net.createServer();
-await new Promise((resolve, reject) => {
-  probe.once("error", reject);
-  probe.listen(0, "127.0.0.1", resolve);
-});
-const PORT = probe.address().port;
-await new Promise((resolve, reject) => probe.close((error) => error ? reject(error) : resolve()));
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // An approved console: the library takes its keys, never a password.
 const AUTH = CONSOLE;

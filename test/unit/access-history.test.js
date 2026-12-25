@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -11,7 +12,7 @@ import { adminSession, webSession } from "../support/web-session.js";
 
 // The admin sees when each console and account was last used, kept across
 // restarts, so unused ones can be told apart and revoked by hand.
-const PORT = 26300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const DAY = 24 * 60 * 60 * 1000;
 const OLD_KEY = "EF".repeat(32);

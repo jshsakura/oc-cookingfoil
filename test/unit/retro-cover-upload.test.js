@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { adminSession } from "../support/web-session.js";
 
 // The admin uploads a cover for any retro game, found by name whether it has art
 // or not; it is stored shrunk, and only behind the admin session.
-const PORT = 16100 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // The library is read by an approved console; changes go through the admin page.
 const ALICE = CONSOLE;

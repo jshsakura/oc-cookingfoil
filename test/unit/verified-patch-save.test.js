@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -9,7 +10,7 @@ import { adminSession } from "../support/web-session.js";
 // The 검수됨 mark on patches and saves: set from an admin console, the dashboard
 // or the library's edit panel, shown in /api/patches and /api/saves, and forgotten
 // when the item moves to another game or is deleted.
-const PORT = 22100 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const KEY = "AB".repeat(32);
 const TID = "0100000000010000";

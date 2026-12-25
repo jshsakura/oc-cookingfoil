@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -11,7 +12,7 @@ import { webSession } from "../support/web-session.js";
 
 // Pictures are not library files: with web uploads off an admin account still edits a game's
 // and a retro game's pictures, while a user-role account is refused and the upload tray stays off.
-const PORT = 26300 + (process.pid % 500);
+const PORT = await freePort();
 const base = `http://127.0.0.1:${PORT}`;
 const data = fs.mkdtempSync(path.join(os.tmpdir(), "cook-art-no-uploads-"));
 const games = path.join(data, "games");
