@@ -204,12 +204,17 @@ async function applyPendingDeltas() {
   return { upserts, removes };
 }
 
+// Names and icons read from the files by earlier runs, loaded once before any build: without them a
+// build takes every such title for unread and reads its file again (minutes of work on each start).
+let recordsLoaded = null;
+
 async function build() {
   if (building) return building;
   const start = Date.now();
   let scanJob = null;
   building = (async () => {
     try {
+      await (recordsLoaded ??= extractedMeta.load());
       // Pick the cheapest valid path to fresh state.
       let mode;
       const listedBefore = filesMap ? new Set(filesMap.keys()) : null;
@@ -635,9 +640,6 @@ export async function init() {
   nacpExtractor.onExtracted(({ baseTitleId }) => {
     scheduleRebuild(`nacp-extracted ${baseTitleId}`, { background: true });
   });
-  // Names and icons read from the files by earlier runs: without them the first build takes every
-  // such title for unread and reads its file again (minutes of work on each start).
-  await extractedMeta.load();
   // Install facts (size, firmware, update display versions) arrive in batches
   // from a background read; load what earlier runs found before the first build.
   await contentMeta.load();

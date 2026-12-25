@@ -244,7 +244,7 @@ test("the library's first build after a start knows the records earlier runs sto
     const out = execFileSync(process.execPath, ["--input-type=module", "-e", START_PROBE], {
       cwd: import.meta.dirname,
       env: { ...process.env, COOK_DATA_DIR: dd, COOK_GAMES_DIR: path.join(dd, "games"), COOK_EXTRACT_ICONS: "missing", COOK_TITLEDB_AUTO_FETCH: "false" },
-      encoding: "utf-8",
+      encoding: "utf-8", timeout: 60_000,
     });
     assert.deepEqual(JSON.parse(out.slice(out.lastIndexOf("CALLS") + 5)), [{ id: "0100000000DEF000", iconsOnly: false }]);
   } finally {
