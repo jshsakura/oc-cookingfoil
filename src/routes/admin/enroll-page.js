@@ -10,6 +10,7 @@
 import { ADMIN_CSS, ADMIN_HEAD } from "./styles.js";
 import { escapeHtml } from "./escape.js";
 import { TOP_WORDS, topScript, TOP_LANG_HTML, TOP_LANG_CSS, top, topHtml } from "./top-i18n.js";
+import { NONCE } from "../../security/csp.js";
 
 /** Groups the base32 secret into 4-char blocks so it can be typed accurately. */
 function grouped(secret) {
@@ -55,7 +56,7 @@ ${TOP_LANG_CSS}
 <details><summary>${top("er.advanced")}</summary><div class="uri">${safeUri}</div>
 <div class="muted" style="margin-top:8px">${topHtml("er.storage")}</div>
 </details></div></div>
-<script>
+<script${NONCE}>
 ${topScript(["er."])}
 const raw=${JSON.stringify(String(secret))};
 document.getElementById('copy').addEventListener('click',async()=>{

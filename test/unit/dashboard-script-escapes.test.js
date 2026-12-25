@@ -18,7 +18,7 @@ test("the served 2FA confirmation accepts a six-digit code", () => {
 const SERVED = fs.readdirSync(new URL("../../src", import.meta.url), { recursive: true })
   .filter((f) => f.endsWith(".js"))
   .map((f) => new URL(`../../src/${f}`, import.meta.url))
-  .filter((u) => /\/\* js \*\/|<script>/.test(fs.readFileSync(u, "utf8")));
+  .filter((u) => /\/\* js \*\/|<script(>|\$\{NONCE\}>)/.test(fs.readFileSync(u, "utf8")));
 
 test("served page and script sources have no single-backslash regex escapes", () => {
   assert.ok(SERVED.some((u) => u.pathname.endsWith("dashboard-script.js")));

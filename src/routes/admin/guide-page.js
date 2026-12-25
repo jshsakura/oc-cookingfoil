@@ -5,6 +5,7 @@
 import { ADMIN_CSS, ADMIN_HEAD } from "./styles.js";
 import { renderMarkdown } from "../../helpers/mini-markdown.js";
 import { TOP_WORDS, topScript, TOP_LANG_HTML, TOP_LANG_CSS, top } from "./top-i18n.js";
+import { NONCE } from "../../security/csp.js";
 
 const DOC_CSS = `
 body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans KR',system-ui,sans-serif;line-height:1.7}
@@ -33,6 +34,6 @@ export function guidePage(korean, english = korean) {
 <div data-guide-lang="ko">${renderMarkdown(korean)}</div>
 <div data-guide-lang="en" hidden>${renderMarkdown(english)}</div>
 </main>
-<script>${topScript(["gd."])}</script>
-<script>${GUIDE_SCRIPT}</script></body></html>`;
+<script${NONCE}>${topScript(["gd."])}</script>
+<script${NONCE}>${GUIDE_SCRIPT}</script></body></html>`;
 }

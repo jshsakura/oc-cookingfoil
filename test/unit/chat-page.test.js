@@ -18,7 +18,7 @@ test("the chat has its own page and a menu entry", () => {
 
 test("the page's script is valid JavaScript", () => {
   const html = splitPageFor(page);
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  const scripts = [...html.matchAll(/<script nonce="[^"]*">([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   assert.ok(scripts.length > 0);
   for (const code of scripts) assert.doesNotThrow(() => new vm.Script(code));
   assert.match(scripts.join(""), /apiKey:\$\('ch-key'\)\.value/, "the key is sent only from its field");
@@ -49,7 +49,7 @@ test("every admin page but the chat's own carries the floating chat, and its scr
     const html = splitPageFor(p) ?? dashboardPage(p);
     const has = html.includes('id="ch-widget"');
     assert.equal(has, p.path !== "/admin/chat", p.path);
-    for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new vm.Script(m[1]), p.path);
+    for (const m of html.matchAll(/<script nonce="[^"]*">([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new vm.Script(m[1]), p.path);
   }
 });
 

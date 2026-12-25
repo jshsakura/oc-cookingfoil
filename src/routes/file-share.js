@@ -18,6 +18,7 @@ import { lockNotice, lockoutRetryAfter, retryAfter } from "../security/retry-aft
 import * as store from "../security/store.js";
 import { plainPage } from "./not-found.js";
 import { TOP_WORDS } from "./admin/top-i18n.js";
+import { NONCE } from "../security/csp.js";
 
 const TOKEN_RE = /^[A-Za-z0-9_-]{32}$/;
 const PASSWORD_MAX = 200;
@@ -28,7 +29,7 @@ const asks = (lang, w, error = "") => plainPage(lang, w["sh.title"], `<p>${w["sh
 ${error ? `<p class="err" role="alert">${error}</p>` : ""}<label for="password">${w["sh.password"]}</label>
 <input id="password" name="password" type="password" autocomplete="off" maxlength="200" required autofocus>
 <button type="submit">${w["sh.go"]}</button></form>
-<script>document.querySelector("form").addEventListener("submit",()=>document.querySelector(".err")?.remove())</script>`);
+<script${NONCE}>document.querySelector("form").addEventListener("submit",()=>document.querySelector(".err")?.remove())</script>`);
 
 const gone = (req, res, key) => {
   const lang = requestLang(req);

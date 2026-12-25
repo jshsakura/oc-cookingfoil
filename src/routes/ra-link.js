@@ -21,6 +21,7 @@ import { requestLang, tableLang } from "../meta/langs.js";
 import * as link from "../retro/achievements/link.js";
 import { LONG_WAIT_MS } from "./retro-achievements.js";
 import { RA_LINK_TEXT } from "./ra-link-text.js";
+import { NONCE } from "../security/csp.js";
 
 const require = createRequire(import.meta.url);
 const SCRIPT_PATH = fileURLToPath(new URL("../views/ra-link.js", import.meta.url));
@@ -56,7 +57,7 @@ export function raLinkPage(lang) {
   const words = Object.fromEntries(Object.entries(t).filter(([, v]) => typeof v === "string"));
   return `<!doctype html><html lang="${shown}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="format-detection" content="telephone=no,email=no,address=no">
 <title>${escapeHtml(t.title)} · CookingFoil</title><style>${STYLE}</style>
-<script type="importmap">${IMPORT_MAP}</script></head>
+<script type="importmap"${NONCE}>${IMPORT_MAP}</script></head>
 <body><main class="card"><p class="brand"><span class="wm">cookingfoil<span class="dot">.</span></span></p>
 <h1>${escapeHtml(t.title)}</h1><p>${escapeHtml(t.lead)}</p><p class="note">${escapeHtml(t.note)}</p>
 <div class="ask" id="ask" hidden><p id="ask-who"></p><p class="ask-check">${escapeHtml(t.askCheck)}</p></div>

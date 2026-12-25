@@ -17,6 +17,7 @@ import { ICON_CSS, icon } from "../views/icons.js";
 import { shareTags } from "../views/share-meta.js";
 import { PASSKEY_CLIENT_JS } from "../views/passkey-client.js";
 import { PASSKEY_WORDS } from "./admin/passkey-words.js";
+import { NONCE } from "../security/csp.js";
 
 const TEXT = {
   ko: {
@@ -226,7 +227,7 @@ function shell(lang, title, body, script = "", { hideTitle = false, head = "" } 
   return `<!doctype html><html lang="${{ ko: "ko", ja: "ja", zh: "zh-Hans" }[lang] ?? "en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex, nofollow, noarchive">${head}
 <title>CookingFoil · ${escapeHtml(title)}</title><link rel="icon" href="${LOGO}" type="image/svg+xml"><style>${STYLE}</style></head>
 <body><main class="card"><div class="brand"><img class="brand-motion" src="${LOGO}" alt="" width="60" height="60"><span class="wm">cookingfoil<span class="dot">.</span></span></div>
-<h1${hideTitle ? ' class="sr-only"' : ""}>${escapeHtml(title)}</h1>${body}</main>${script ? `<script>${script}</script>` : ""}</body></html>`;
+<h1${hideTitle ? ' class="sr-only"' : ""}>${escapeHtml(title)}</h1>${body}</main>${script ? `<script${NONCE}>${script}</script>` : ""}</body></html>`;
 }
 
 const SIGN_OUT_SCRIPT = `const out=document.getElementById('signout');if(out)out.addEventListener('click',async()=>{out.disabled=true;try{await fetch('/auth/logout',{method:'POST',headers:{'X-CSRF-Token':out.dataset.csrf}});}finally{location.href='/login';}});`;
