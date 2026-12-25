@@ -49,6 +49,7 @@ test("every admin page but the chat's own carries the floating chat, and its scr
     const html = splitPageFor(p) ?? dashboardPage(p);
     const has = html.includes('id="ch-widget"');
     assert.equal(has, p.path !== "/admin/chat", p.path);
+    assert.equal(/<script>/.test(html), false, `${p.path}: every inline script carries the nonce slot`);
     for (const m of html.matchAll(/<script nonce="[^"]*">([\s\S]*?)<\/script>/g)) assert.doesNotThrow(() => new vm.Script(m[1]), p.path);
   }
 });

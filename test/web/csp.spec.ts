@@ -18,10 +18,12 @@ async function watch(page: Page): Promise<string[]> {
 }
 
 const ADMIN_PAGES = [
-  '/admin', '/admin/games', '/admin/incoming', '/admin/convert', '/admin/featured', '/admin/trash', '/admin/users',
-  '/admin/devices', '/admin/logs/downloads', '/admin/logs/security', '/admin/settings/notifications', '/admin/client',
-  '/admin/settings/server', '/admin/settings/integrations', '/admin/settings/login', '/admin/settings/admin',
-  '/admin/settings/automation', '/admin/metadata/review', '/admin/guide',
+  '/admin', '/admin/games', '/admin/games?view=folder', '/admin/incoming', '/admin/upload?kind=patch', '/admin/convert', '/admin/featured',
+  '/admin/trash', '/admin/users', '/admin/devices', '/admin/files', '/admin/files?root=homebrew', '/admin/homebrew', '/admin/saves',
+  '/admin/integrity', '/admin/titles', '/admin/vita/games', '/admin/logs/downloads', '/admin/logs/clients', '/admin/logs/security',
+  '/admin/logs/alerts', '/admin/settings/notifications', '/admin/client', '/admin/settings/server', '/admin/settings/integrations',
+  '/admin/settings/login', '/admin/settings/admin', '/admin/settings/automation', '/admin/metadata/review', '/admin/metadata/artwork',
+  '/admin/metadata/titles', '/admin/system/requirements', '/admin/chat', '/admin/guide',
 ];
 
 test('the home page runs with nothing refused, and its dialogs still close from the backdrop only', async ({ page }) => {
@@ -54,14 +56,17 @@ test('every admin page runs with nothing refused', async ({ page }) => {
   expect(refused).toEqual([]);
 });
 
-test('markup that arrives from outside does not run', async ({ page }) => {
+test('markup that arrives from outside does not run, while the script of the page does', async ({ page }) => {
   const refused = await watch(page);
-  await page.goto('/login');
+  await signIn(page);
+  await page.goto('/admin/guide');
+  await page.waitForLoadState('networkidle');
+  expect(refused).toEqual([]);
   await page.evaluate(() => {
     const s = document.createElement('script');
     s.textContent = 'window.__ran = true';
     document.body.append(s);
   });
   expect(await page.evaluate(() => (window as unknown as { __ran?: boolean }).__ran)).toBeUndefined();
-  await expect.poll(() => refused.length).toBeGreaterThan(0);
+  await expect.poll(() => refused).toEqual(['script-src-elem inline']);
 });

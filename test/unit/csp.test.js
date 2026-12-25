@@ -11,9 +11,11 @@ import { webSession } from "../support/web-session.js";
 const PORT = 19900 + (process.pid % 500);
 const BASE = `http://127.0.0.1:${PORT}`;
 
+let data;
 async function boot() {
-  const data = fs.mkdtempSync(path.join(os.tmpdir(), "cf-csp-"));
+  data = fs.mkdtempSync(path.join(os.tmpdir(), "cf-csp-"));
   fs.mkdirSync(path.join(data, "games"));
+  fs.writeFileSync(path.join(data, "games", "kept.js"), "window.ran = true");
   const child = spawn(process.execPath, ["./src/index.js"], {
     cwd: path.join(import.meta.dirname, "../.."),
     env: { ...process.env, COOK_PORT: String(PORT), COOK_DATA_DIR: data, COOK_GAMES_DIR: path.join(data, "games"),
@@ -96,7 +98,13 @@ test("the server sends a policy with every answer, and each page's own scripts p
     for (const [i, s] of homeScripts.entries()) assert.ok(homeCsp.includes(sha(s.body)), `home script ${i} is listed by hash`);
     assert.equal(/\son[a-z]+="/.test(homeHtml.replace(/<script[\s\S]*?<\/script>/gi, "")), false, "no inline event handler in the home page's markup");
 
+
+    const kept = await fetch(`${BASE}/kept.js`, { headers: session });
+    assert.equal(kept.status, 200);
+    assert.equal(kept.headers.get("content-type"), "application/octet-stream");
+    assert.equal(kept.headers.get("x-content-type-options"), "nosniff");
   } finally {
     child.kill("SIGKILL");
+    fs.rmSync(data, { recursive: true, force: true });
   }
 });

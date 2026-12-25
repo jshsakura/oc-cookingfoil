@@ -56,3 +56,13 @@ export function scriptHashes(html) {
   }
   return [...out];
 }
+
+const RUNS_AS_SCRIPT = /\.(?:m?js|cjs)$/i;
+
+/**
+ * express.static's setHeaders for a folder of people's files: a script kept there is a download,
+ * not a file a page of this server can load as its own ('self' trusts every path of the origin).
+ */
+export function asDownload(res, file) {
+  if (RUNS_AS_SCRIPT.test(file)) res.set({ "Content-Type": "application/octet-stream", "Content-Disposition": "attachment" });
+}
