@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -16,7 +17,7 @@ import { webSession } from "../support/web-session.js";
 
 const TOTP_SECRET = "KRSXG5CTMVRXEZLUKRSXG5CTMVRXEZLU"; // valid base32, 20 bytes (≥16)
 const DEVICE_KEY = "A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90";
-const PORT = 13100 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 
 function bootServer(overrides = {}) {

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -158,7 +159,7 @@ test("the catalog lists games, folds disc tracks into their .cue, and finds art"
   assert.equal(games.find((g) => g.name.startsWith("Chrono")).bezel, null);
 });
 
-const PORT = 14900 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // An approved console: the library takes its keys, never a password.
 const AUTH = CONSOLE;

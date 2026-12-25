@@ -352,7 +352,9 @@ test("an admin-started restart exits non-zero; a signal exits 0", async () => {
 test("a signal during an admin-started drain waits; only a second signal exits at once", async () => {
   const { drainer, server, base } = await harness();
   const exits = [];
-  const pending = get(`${base}/stream?ms=300`);
+  // The request outlasts every wait below by a wide margin: on a busy machine a short one ended first,
+  // and the drain it held then exited on its own before the second signal.
+  const pending = get(`${base}/stream?ms=1500`);
   await tick(80);
   const opts = { server, exit: (c) => exits.push(c) };
   drainer.shutdown({ ...opts, exitCode: 75 });
@@ -360,7 +362,6 @@ test("a signal during an admin-started drain waits; only a second signal exits a
   await tick(50);
   assert.deepEqual(exits, [], "the first signal joins the drain");
   drainer.signal("SIGTERM", opts);
-  await tick(20);
   assert.deepEqual(exits, [0], "the second signal exits now");
   await pending;
 });

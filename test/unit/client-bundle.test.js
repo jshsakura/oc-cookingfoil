@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -233,7 +234,7 @@ function fakeNro(version) {
   return Buffer.concat([head, aset, nacp]);
 }
 
-const PORT = 19800 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // The signed-in pages of alice and bob on the server a test booted.
 let ALICE;

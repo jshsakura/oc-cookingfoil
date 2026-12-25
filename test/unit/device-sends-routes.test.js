@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { webSession } from "../support/web-session.js";
 
 // "Send to my console" over HTTP: a signed-in account queues a library file for a console it approved,
 // the console lists and acks its own queue, and nobody reaches another account's console.
-const PORT = 27600 + (process.pid % 300);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ACCOUNTS = { alice: "alice-password", bob: "bob-password-1" };
 const key = (c) => c.repeat(64);

@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { CONSOLE, seedConsole } from "../support/console.js";
 
 // Every list a client polls answers If-None-Match with 304, and its ETag moves
 // when what it lists does, so a client can ask often and pay almost nothing.
-const PORT = 17500 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // An approved console: the library takes its keys, never a password.
 const AUTH = CONSOLE;

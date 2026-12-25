@@ -78,8 +78,8 @@ test("a plugin's pictures are stored with its answer; a bad address is dropped, 
   const store = createAgentCache({ cacheDirOf: (id) => path.join(d, "plugin-cache", id), now: () => clock.t });
   const runner = createAgentRunner({ registry, store, now: () => clock.t });
   runner.want(GAME, { hasFile: true });
-  for (let i = 0; i < 50 && runner.pending() > 0; i++) await new Promise((r) => setTimeout(r, 10));
-  await new Promise((r) => setTimeout(r, 50));
+  // Until the answer is stored: the queue is empty while the plugin is still being asked.
+  for (let i = 0; i < 1000 && !store.get("gamedb", GAME); i++) await new Promise((r) => setTimeout(r, 10));
   const kept = store.get("gamedb", GAME);
   assert.deepEqual(kept.fields, { name: "Moon", icon: "https://img.example.com/i.png", screenshots: ["https://img.example.com/s.png"] });
   assert.deepEqual(kept.credit, { text: "Example DB" });

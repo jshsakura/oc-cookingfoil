@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -46,7 +47,7 @@ test("a session token is signed, ends by itself, and is never a download token",
   assert.equal(session.presented("Basic abc"), null);
 });
 
-const PORT = 18900 + (process.pid % 400);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (name, password) => "Basic " + Buffer.from(`${name}:${password}`).toString("base64");
 const ALICE = basic("alice", "alice-password");

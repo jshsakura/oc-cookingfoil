@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { adminSession } from "../support/web-session.js";
 import { metaErrorText } from "../../src/meta/meta-messages.js";
 import { failureKind } from "../../src/routes/admin/upload-flow.js";
 
-const PORT = 16400 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const MK = "0100152000022000";
 // The library is read by an approved console; changes go through the admin page.

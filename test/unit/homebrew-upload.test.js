@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -12,7 +13,7 @@ import { adminSession } from "../support/web-session.js";
 
 // 6. An admin's homebrew upload goes through the same normalization as a GitHub
 // release, and what /api/homebrew then lists is pinned down exactly.
-const PORT = 15600 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // The library is read by an approved console; uploads go through the admin page.
 const ALICE = CONSOLE;

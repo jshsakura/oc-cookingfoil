@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -15,7 +16,7 @@ process.env.COOK_DATA_DIR = data;
 const { tokenReach } = await import("../../src/capabilities/define.js");
 const { adminSession } = await import("../support/web-session.js");
 
-const PORT = 25300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 let child;
 let token;

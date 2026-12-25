@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -8,7 +9,7 @@ import { webSession, adminSession } from "../support/web-session.js";
 
 // A console an account approved keeps its own access key. When the account is
 // removed, disabled or given a new password, the consoles it approved go with it.
-const PORT = 23300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const PEOPLE = { alice: "alice-password-1", bob: "bob-password-1", carol: "carol-password-1" };
 const deviceKey = (c) => c.repeat(64);

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -7,7 +8,7 @@ import path from "node:path";
 
 // Outside Docker NODE_ENV is unset, and Express's own error page then shows the
 // stack with this machine's paths. The server answers errors itself instead.
-const PORT = 16900 + (process.pid % 90);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const data = fs.mkdtempSync(path.join(tmpdir(), "cook-error-responses-"));
 fs.mkdirSync(path.join(data, "games"));

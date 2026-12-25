@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import { sealedSecret } from "../support/security-db.js";
 
 // The admin TOTP secret never goes to the log, and an unenrolled secret that an
 // older version printed is replaced at boot.
-const PORT = 16300 + (process.pid % 500);
+const PORT = await freePort();
 
 function boot(data) {
   const child = spawn(process.execPath, ["./src/index.js"], {

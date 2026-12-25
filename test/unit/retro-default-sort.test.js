@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import { CONSOLE, seedConsole } from "../support/console.js";
 // mtime; a lasting registration time would need a catalog change this test does
 // not ask for). A sort the caller names is kept as named, and an unknown sort
 // falls back to the same newest-first order.
-const PORT = 18100 + (process.pid % 400);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "cook-retro-default-sort-"));

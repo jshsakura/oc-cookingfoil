@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import http from "node:http";
@@ -8,7 +9,7 @@ import path from "node:path";
 import { webSession, adminSession } from "../support/web-session.js";
 import { FORBIDDEN_WORDS } from "../../src/routes/admin/forbidden-words.js";
 
-const PORT = 18900 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const KEY = "AB".repeat(32);
 

@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -8,7 +9,7 @@ import path from "node:path";
 import { webSession } from "../support/web-session.js";
 
 // The real server with two accounts and the chat on, its model a stand-in on this machine.
-const PORT = 19900 + (process.pid % 90);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const TITLE = "0100000000010000";
 

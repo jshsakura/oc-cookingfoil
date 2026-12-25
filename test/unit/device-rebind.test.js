@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync } from "node:fs";
@@ -8,7 +9,7 @@ import path from "node:path";
 // A client that used to keep a random device key makes it from the console
 // now; POST /api/pair/rebind moves the console's approval, name and access
 // key from the old key to the new one.
-const PORT = 18300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const basic = (name, password) => "Basic " + Buffer.from(`${name}:${password}`).toString("base64");
 const ALICE = basic("alice", "alice-password");

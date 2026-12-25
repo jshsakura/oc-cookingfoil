@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -9,7 +10,7 @@ import { adminSession } from "../support/web-session.js";
 import { BODIES, manifestOf, writePlugin } from "../support/plugin-fixtures.js";
 
 // The real server with bad plugins in its folder: it listens, answers, and keeps the operator in charge.
-const PORT = 27300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const LATE_THROW = "export default { async start() { setTimeout(() => { throw new Error('late throw'); }, 100); }, async metadata() {} };";
 

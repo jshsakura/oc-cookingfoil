@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -10,7 +11,7 @@ import { adminSession } from "../support/web-session.js";
 
 // The waiting list's reject button drops a request and nothing else. The admin's list can be
 // stale: a console approved meanwhile (QR, auto approval) keeps its approval and its access.
-const PORT = 26800 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const WAITING_KEY = "CD".repeat(32);
 

@@ -1,4 +1,5 @@
 import { test, before, after } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -9,7 +10,7 @@ import { CONSOLE, seedConsole } from "../support/console.js";
 // The retro list carries each game's rom_hash, worked out in the background
 // after a scan. A list sent before that is done is partial: it must not be
 // cached by its ETag, or a console holds on to null hashes.
-const PORT = 18000 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 const ROMS = 30; // hashed 50 ms apart: well over a second of hashing after the first scan
 

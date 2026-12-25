@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -10,7 +11,7 @@ import { records } from "../support/security-db.js";
 // A fresh server: browsers land on /setup, the code from the log unlocks it, the
 // first admin account and its authenticator are made there, and the admin page
 // then takes outside-service keys without ever showing a secret back.
-const PORT = 14300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 
 function boot(port = PORT) {
@@ -48,7 +49,7 @@ const post = async (url, body, { withCookies = true } = {}) => keep(await fetch(
 }));
 
 test("before setup is finished /admin neither shows the authenticator secret nor signs anyone in", async () => {
-  const port = 22300 + (process.pid % 500);
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const { child } = boot(port);
   try {
@@ -203,7 +204,7 @@ test("first run: setup code, admin account, authenticator, then keys from the ad
 });
 
 test("setup can skip the authenticator: the admin account's sign-in then opens the admin page, with a warning", async () => {
-  const port = 22900 + (process.pid % 500);
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const { child, log } = boot(port);
   const own = new Map();
@@ -244,7 +245,7 @@ test("the setup page warns before skipping the authenticator, in every language"
 });
 
 test("before setup nothing is served, and a malformed CSRF cookie on /login is refused without taking the server down", async () => {
-  const port = 23500 + (process.pid % 400);
+  const port = await freePort();
   const base = `http://127.0.0.1:${port}`;
   const { child, data } = boot(port);
   writeFileSync(path.join(data, "games", "marker.txt"), "PRIVATE");

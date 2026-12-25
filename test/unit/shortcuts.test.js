@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { freePort } from "../support/free-port.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import crypto from "node:crypto";
@@ -11,7 +12,7 @@ import { adminSession } from "../support/web-session.js";
 
 // HOME-menu shortcuts for homebrew apps and for the CookingFoil client itself: the console builds
 // them, the server only names their title ID and a key that moves when the shortcut should change.
-const PORT = 19300 + (process.pid % 500);
+const PORT = await freePort();
 const BASE = `http://127.0.0.1:${PORT}`;
 // The library is read by an approved console; changes go through the admin page.
 const ALICE = CONSOLE;
