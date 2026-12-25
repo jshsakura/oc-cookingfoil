@@ -383,7 +383,7 @@ export default function clientUpdateRouter() {
     if (!answer) return res.status(404).json({ error: "no strings for this language", code: "unknown-language" });
     res.set({ "Cache-Control": "private, no-cache", ETag: answer.etag, Vary: "Accept-Encoding" });
     if (req.fresh) return res.status(304).end();
-    // Compressed once at start, so the reply keeps its Content-Length.
+    // Compressed once, when the language was first asked for, so the reply keeps its Content-Length.
     const encoding = pickEncoding(req.get("Accept-Encoding"));
     if (encoding) res.set("Content-Encoding", encoding);
     res.type("application/json").send(encoding ? answer[encoding] : answer.json);

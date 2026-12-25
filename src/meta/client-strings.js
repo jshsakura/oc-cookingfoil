@@ -34,7 +34,7 @@ const VITA = "vita.";
 /** The keys of `strings` a platform is given: one table for every platform, a Vita-only key starts with "vita.". Pure. */
 export const platformStrings = (strings, platform) => (platform === "vita" ? strings : Object.fromEntries(Object.entries(strings).filter(([key]) => !key.startsWith(VITA))));
 
-// Level 5 packs a table in a few milliseconds; the default (11) took about 130 ms a table, on the request that asked.
+// Level 5 packs a table in tens of milliseconds; the default (11) took several times that, on the request that asked.
 const BROTLI = { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 };
 
 function answer(value) {
