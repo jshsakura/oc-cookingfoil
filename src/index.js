@@ -47,6 +47,7 @@ import { serverId } from "./security/server-id.js";
 import { pathForLog } from "./security/deny.js";
 
 import defensiveHeaders from "./security/headers.js";
+import { asDownload } from "./security/csp.js";
 import accessGuard from "./security/access-guard.js";
 import rateLimit from "./security/rate-limit.js";
 import noCrawl from "./security/no-crawl.js";
@@ -421,7 +422,7 @@ expressApp.use(switchOnly());
 expressApp.use(hiddenPaths());
 expressApp.use(trackTransfers({ match: (p) => !p.endsWith("/") }));
 expressApp.use(largeFiles(romsDirPath, GAME_FILE_RE));
-expressApp.use(express.static(romsDirPath, { dotfiles: "ignore" }));
+expressApp.use(express.static(romsDirPath, { dotfiles: "ignore", setHeaders: asDownload }));
 
 expressApp.use(notFound());
 

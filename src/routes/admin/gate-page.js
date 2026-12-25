@@ -11,6 +11,7 @@ import { BRAND_MOTION_CSS } from "../../views/brand-motion.js";
 import { escapeHtml } from "./escape.js";
 import { TOP_WORDS, topScript, TOP_LANG_HTML, TOP_LANG_CSS, top, topLabel } from "./top-i18n.js";
 import { PASSKEY_CLIENT_JS } from "../../views/passkey-client.js";
+import { NONCE } from "../../security/csp.js";
 
 const LEAD = {
   code: "gt.leadCode",
@@ -51,7 +52,7 @@ ${code ? `<label for="code">${top("gt.code")}</label><input id="code" inputmode=
 ${password ? `<label for="pw"${either ? " hidden" : ""}>${top("gt.pw")}</label><input id="pw" type="password" autocomplete="current-password"${either ? " hidden" : " autofocus"}>` : ""}
 <button id="go" class="primary" type="button">${top("gt.go")}</button>${passkey ? `<button id="pk" type="button">${top("pk.signIn")}</button>` : ""}<div class="err" id="err" role="alert"></div>
 <a class="back" href="/">${top("gt.back")}</a></div></div>
-<script>
+<script${NONCE}>
 ${topScript(["gt.", "as.codeDigits", "pk."])}
 ${PASSKEY_CLIENT_JS}
 const MODE=${JSON.stringify(mode)};

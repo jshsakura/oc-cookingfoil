@@ -57,6 +57,7 @@ import { PIC_SLOT_CSS } from "./picture-slot.js";
 import { RQ_CSS, RQ_PAGE_HTML, RQ_PAGE_SCRIPT, RQ_SCRIPT } from "./retro-requirements-panel.js";
 import { CLIENT_RELEASE_HTML, CLIENT_RELEASE_SCRIPT } from "./client-release-panel.js";
 import { PLATFORM_CSS, PLATFORM_HTML, PLATFORM_SCRIPT } from "./platform-pages.js";
+import { NONCE } from "../../security/csp.js";
 
 /** One split page: its own styles, body and scripts around the shared shell. */
 function splitPage(page, { css = "", body = "", script = "", init = "" }, view = "") {
@@ -78,7 +79,7 @@ ${rowTabsHtml(page)}${open}
 ${ASK_DIALOG_HTML}
 ${page.path === "/admin/chat" ? "" : CHAT_WIDGET_HTML}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>${admRouterScript(page)}${TOP_I18N_SCRIPT}${GRID_SCRIPT}${COMMON_SCRIPT}${CHROME_SCRIPT}${script}${page.path === "/admin/chat" ? "" : CHAT_WIDGET_SCRIPT}${ACTIVITY_SCRIPT}${POLISH_SCRIPT}${BOX_SCRIPT}${NAV_SCRIPT}${init}</script></body></html>`;
+<script${NONCE}>${admRouterScript(page)}${TOP_I18N_SCRIPT}${GRID_SCRIPT}${COMMON_SCRIPT}${CHROME_SCRIPT}${script}${page.path === "/admin/chat" ? "" : CHAT_WIDGET_SCRIPT}${ACTIVITY_SCRIPT}${POLISH_SCRIPT}${BOX_SCRIPT}${NAV_SCRIPT}${init}</script></body></html>`;
 }
 
 const bundle = (extra) => extra;

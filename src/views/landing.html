@@ -1573,7 +1573,7 @@
     </div>
 
     <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
-      <div class="modal" onclick="event.stopPropagation()"><div class="modal-scroll">
+      <div class="modal" data-keep-click><div class="modal-scroll">
         <div class="modal-x-bar"><button class="modal-gear" type="button" aria-pressed="false" hidden></button><button class="modal-wish" id="modal-wish" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button><button class="modal-x" type="button" data-i18n-label="action.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="banner" id="modal-banner">
           <div class="bezel-stage" id="modal-stage"><div class="bezel-screen"><img id="modal-screen" alt="" decoding="async"></div><img class="bezel-frame" id="modal-bezel" alt="" decoding="async"></div>
@@ -1618,7 +1618,7 @@
     </div>
 
     <div class="modal-backdrop" id="xmodal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="xm-title">
-      <div class="modal xmodal" tabindex="-1" onclick="event.stopPropagation()"><div class="modal-scroll">
+      <div class="modal xmodal" tabindex="-1" data-keep-click><div class="modal-scroll">
         <div class="modal-x-bar"><button class="modal-gear" type="button" aria-pressed="false" hidden></button><button class="modal-x" type="button" data-i18n-label="action.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="banner xm-banner" id="xm-banner" hidden></div>
         <div class="body">
@@ -1647,7 +1647,7 @@
     </div>
 
     <div class="modal-backdrop" id="pk-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="pk-title">
-      <div class="modal share-modal" tabindex="-1" onclick="event.stopPropagation()"><div class="modal-scroll">
+      <div class="modal share-modal" tabindex="-1" data-keep-click><div class="modal-scroll">
         <div class="modal-x-bar"><button class="modal-x" id="pk-x" type="button" data-i18n-label="action.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="body">
           <h3 id="pk-title" data-i18n="pk.title"></h3>
@@ -1659,7 +1659,7 @@
     </div>
 
     <div class="modal-backdrop" id="share-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="share-title">
-      <div class="modal share-modal" tabindex="-1" onclick="event.stopPropagation()"><div class="modal-scroll">
+      <div class="modal share-modal" tabindex="-1" data-keep-click><div class="modal-scroll">
         <div class="modal-x-bar"><button class="modal-x" type="button" data-i18n-label="action.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <form class="body" id="share-form" novalidate>
           <h3 id="share-title" data-i18n="share.title"></h3>
@@ -1718,6 +1718,8 @@
       __CHUNK_CLIENT__
     </script>
     <script>
+      // A click inside a dialog stays there; one on its backdrop closes it.
+      for (const box of document.querySelectorAll("[data-keep-click]")) box.addEventListener("click", (e) => e.stopPropagation());
       // ─── i18n ──────────────────────────────────────────────────────────────
       const I18N = {
         ko: {

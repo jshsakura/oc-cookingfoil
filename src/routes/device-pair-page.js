@@ -10,6 +10,7 @@ import { escapeHtml } from "./admin/escape.js";
 import { PAIR_TEXT } from "./device-pair-text.js";
 import { tableLang } from "../meta/langs.js";
 import { enrollPerHour } from "../helpers/envs.js";
+import { NONCE } from "../security/csp.js";
 
 const STYLE = `:root{color-scheme:light dark;--bg:#F2F1EE;--card:#fff;--ink:#16161A;--muted:#55555E;--line:#E2E0DA;--soft:#F2F1EE;--accent:#FFC23D;--bad:#982929;--good:#2E7D4F;font-family:'IBM Plex Sans KR',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1C1C20;--ink:#F2F1EE;--muted:#A9A9B2;--line:#2E2E34;--soft:#26262B;--bad:#FF8A80;--good:#7BD69D}}
@@ -236,5 +237,5 @@ export function devicePairPage({ view = "scan", lang = "en", code = "", approver
 <title>${t.title} · CookingFoil</title><link rel="icon" href="/assets/cookingfoil.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/fonts.css"><style>${STYLE}</style></head>
 <body><header class="top"><a class="brand" href="/"><img src="/assets/cookingfoil.svg" alt="" width="36" height="36"><span class="wm">cookingfoil<span class="dot">.</span></span></a>${who}<a class="back" href="/">${t.back}</a></header>
 <main class="wrap"><div class="content">${body(view, t, { code, pairing, repair })}</div></main>
-${interactive ? `<script type="application/json" id="pair-text">${clientText(t)}</script><script>${SCRIPT}</script>` : ""}</body></html>`;
+${interactive ? `<script type="application/json" id="pair-text">${clientText(t)}</script><script${NONCE}>${SCRIPT}</script>` : ""}</body></html>`;
 }

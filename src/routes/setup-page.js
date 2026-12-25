@@ -3,6 +3,7 @@
  * One page; the script moves between steps. Text in ko / en / ja / zh.
  */
 import { ADMIN_CSS, ADMIN_HEAD } from "./admin/styles.js";
+import { NONCE } from "../security/csp.js";
 
 const T = {
   ko: {
@@ -158,7 +159,7 @@ button.link{background:none;border:0;color:var(--muted);text-decoration:underlin
 <section class="step" data-step="done" hidden><h2>${t.doneH}</h2><p>${t.doneP}</p><a class="btn primary" href="/admin#settings">${t.open}</a></section>
 <p class="err" id="err" role="alert"></p>
 </main>
-<script>
+<script${NONCE}>
 const S=${json};const $=(id)=>document.getElementById(id);
 async function post(path,body){const r=await fetch('/setup/api/'+path,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(body||{})});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(d.error||'other'),{note:d.message});return d;}

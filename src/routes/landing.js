@@ -26,6 +26,7 @@ import { resolveOrigin } from "../helpers/origin.js";
 import debug from "../debug.js";
 import { ROW_ICON_NAMES } from "../retro/menu.js";
 import { CHUNK_CLIENT } from "./chunk-client.js";
+import { policy, scriptHashes } from "../security/csp.js";
 import { PASSKEY_CLIENT_JS } from "../views/passkey-client.js";
 import { PASSKEY_WORDS } from "./admin/passkey-words.js";
 import { webViews } from "./library-info.js";
@@ -134,7 +135,7 @@ async function encode(key, views) {
       params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
     }),
   ]);
-  const encoded = { identity, gzip, br, etag };
+  const encoded = { identity, gzip, br, etag, csp: policy(scriptHashes(identity.toString())) };
   debug.log(
     "landing: encoded for %s (identity=%d B, gzip=%d B, br=%d B)",
     key || "(relative)", identity.length, gzip.length, br.length
@@ -163,6 +164,7 @@ export default async function landingRoute(req, res) {
   }
 
   res.set("ETag", e.etag);
+  res.set("Content-Security-Policy", e.csp);
   res.set("Cache-Control", "private, max-age=0, must-revalidate");
   res.set("Vary", "Accept-Encoding");
   if (req.fresh) {

@@ -1,4 +1,5 @@
 import { THEMES, THEME_HEAD_SCRIPT, THEME_PICKER_CSS, adminVars, themeCss } from "../../views/themes.js";
+import { NONCE } from "../../security/csp.js";
 
 /**
  * Shared chrome for every /admin page, in the client app's palettes (src/views/themes.js). ADMIN_HEAD
@@ -10,7 +11,7 @@ export { THEME_HEAD_SCRIPT };
 export const ADMIN_HEAD = /* html */ `<link rel="icon" href="/assets/cookingfoil.svg" type="image/svg+xml">\
 <link rel="stylesheet" href="/assets/fonts.css">\
 <meta name="theme-color" content="#16161a">\
-<script>${THEME_HEAD_SCRIPT}</script>`;
+<script${NONCE}>${THEME_HEAD_SCRIPT}</script>`;
 
 /** The light theme's tokens, for a page that never changes theme. */
 export const LIGHT = adminVars(THEMES.find((t) => t.id === "light"));
