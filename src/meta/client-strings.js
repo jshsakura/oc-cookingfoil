@@ -13,9 +13,10 @@
  *
  * The answer for a language is always its whole table: the client keeps what
  * differs from its built-in strings, so the server needs no copy of each
- * build's tables. Everything is read once at start and kept as ready bytes,
- * plain and compressed, so each reply carries its Content-Length (the client
- * shows how much of a language is left).
+ * build's tables. A language is read when first asked for and kept as ready
+ * bytes, plain and compressed, so each reply carries its Content-Length (the
+ * client shows how much of a language is left). Preparing every language at
+ * once held the whole server for three seconds on the first request after a start.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -33,6 +34,9 @@ const VITA = "vita.";
 /** The keys of `strings` a platform is given: one table for every platform, a Vita-only key starts with "vita.". Pure. */
 export const platformStrings = (strings, platform) => (platform === "vita" ? strings : Object.fromEntries(Object.entries(strings).filter(([key]) => !key.startsWith(VITA))));
 
+// Level 5 packs a table in a few milliseconds; the default (11) took about 130 ms a table, on the request that asked.
+const BROTLI = { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 };
+
 function answer(value) {
   const body = Buffer.from(JSON.stringify(value));
   const etag = `"cs-${crypto.createHash("sha1").update(body).digest("base64url").slice(0, 16)}"`;
@@ -40,31 +44,33 @@ function answer(value) {
     etag,
     json: body,
     gzip: zlib.gzipSync(body),
-    br: zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length } }),
+    br: zlib.brotliCompressSync(body, { params: { ...BROTLI, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length } }),
   };
 }
 
-function load() {
-  const languages = readJson("languages.json").map(({ code, name, base }) => ({ code, name, base: base ?? null }));
-  const locked = new Set(readJson("locked.json"));
-  const answers = new Map();
-  for (const { code, base } of languages) {
-    const table = code === "en" ? {} : readJson(`${code}.json`);
-    const strings = Object.fromEntries(Object.entries(table).filter(([key]) => !locked.has(key)));
-    answers.set(code, answer({ lang: code, base, strings: platformStrings(strings, "switch") }));
-    answers.set(`vita:${code}`, answer({ lang: code, base, strings: platformStrings(strings, "vita") }));
-  }
-  return { languages, answers };
+let languages = null;
+let locked = null;
+const answers = new Map();
+
+/** A language's answer for a platform, made when first asked for and kept; null for a language with no table. */
+function answerFor(code, platform) {
+  const key = `${platform}:${code}`;
+  if (answers.has(key)) return answers.get(key);
+  const language = clientLanguages().find((l) => l.code === code);
+  if (!language) return null;
+  locked ??= new Set(readJson("locked.json"));
+  const table = code === "en" ? {} : readJson(`${code}.json`);
+  const strings = Object.fromEntries(Object.entries(table).filter(([k]) => !locked.has(k)));
+  const made = answer({ lang: code, base: language.base, strings: platformStrings(strings, platform) });
+  answers.set(key, made);
+  return made;
 }
 
-let loaded = null;
-const current = () => (loaded ??= load());
-
-/** The languages a client may offer: [{ code, name, base }]. */
-export const clientLanguages = () => current().languages;
+/** The languages a client may offer: [{ code, name, base }]. Only the list is read: no table is opened or packed for it. */
+export const clientLanguages = () => (languages ??= readJson("languages.json").map(({ code, name, base }) => ({ code, name, base: base ?? null })));
 
 /**
  * One language's answer: its ETag and the same JSON as `json`, `gzip` and `br`
  * bytes; null for a language the server has no table for.
  */
-export const clientStrings = (code, platform = "switch") => current().answers.get(platform === "vita" ? `vita:${code}` : code) ?? null;
+export const clientStrings = (code, platform = "switch") => answerFor(code, platform === "vita" ? "vita" : "switch");
