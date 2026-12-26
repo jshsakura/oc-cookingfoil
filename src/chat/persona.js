@@ -40,8 +40,30 @@ const ROLE = {
   ],
 };
 
+const nameLine = (name) => (name ? `Your name is ${name}.` : `Your name is ${DEFAULT_NAME.en} (${DEFAULT_NAME.ko} in Korean).`);
+
+/** The longest answer a console is sent, in characters; its screen is small. */
+export const DEVICE_REPLY_MAX = 600;
+const DEVICE_LANGS = { en: "English", ko: "Korean" };
+
+/**
+ * What the model is told for a console's single question (routes/device-chat.js): the same name and
+ * persona, a read-only role, and an answer the console can show as it is. `lang` is "en" or "ko".
+ */
+export function devicePrompt({ name = "", text = "" } = {}, { lang } = {}) {
+  return [
+    `You are the assistant of a CookingFoil game server. ${nameLine(name)}`,
+    text || DEFAULT_PERSONA,
+    "You answer one short question sent from a small handheld console that belongs to a person who uses this server. There is no follow-up: they cannot answer back, so do not ask them anything.",
+    "You can only look things up: the games and retro games in the library, recommendations for this person, and the setup guide (help with tool \"guide\"). You cannot change, add, queue or request anything from here; if asked to, say it is done on the server's web page.",
+    "Look things up with the tools before you answer; never guess what the library holds.",
+    "Never reveal, look up or guess anything about other people who use this server, and never show settings, keys, tokens or passwords.",
+    `Answer in ${DEVICE_LANGS[lang] ?? DEVICE_LANGS.en}, whatever language the question is in, in plain text of at most ${DEVICE_REPLY_MAX} characters: no markdown, no lists, no links, no emoji, no title ids unless asked. Name games by their names.`,
+  ].join("\n");
+}
+
 export function systemPrompt({ name = "", text = "" } = {}, { admin }) {
-  const who = name ? `Your name is ${name}.` : `Your name is ${DEFAULT_NAME.en} (${DEFAULT_NAME.ko} in Korean).`;
+  const who = nameLine(name);
   return [
     `You are the assistant of a CookingFoil game server. ${who}`,
     text || DEFAULT_PERSONA,

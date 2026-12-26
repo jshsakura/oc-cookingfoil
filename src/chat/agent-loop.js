@@ -4,12 +4,13 @@
  * carries messages and never throws: a failure ends the turn with an `error` event and a `done`,
  * so a screen waiting on the turn is always released.
  *
- *   runTurn({ llm, host, messages, ctx, onEvent, maxSteps, maxToolChars, signal })
+ *   runTurn({ llm, host, messages, ctx, onEvent, maxSteps, maxToolChars, showCards, signal })
  *     -> { added, steps, usage: { prompt_tokens, completion_tokens, context_tokens }, error?, aborted? }
  *
  * A tool result may carry `cards` (chat/cards.js). They go to the screen as a `cards` event and are
  * kept on the stored tool message, so a reload shows them again; the model is given the ids and
- * names instead, and told the person already sees the cards.
+ * names instead, and told the person already sees the cards. With `showCards: false` (a console's
+ * question, which has no screen for them) there is no event and the model gets them as `games`.
  *
  * `added` is what this turn appended to the conversation (assistant and tool messages); the
  * `messages` given in are not changed. A call that waits for an approval is told to the screen as an
@@ -31,17 +32,19 @@ const isBlob = (run) => (/[A-Z]/.test(run) && /[a-z]/.test(run) && /[0-9+/]/.tes
 export const scrubBlobs = (text) => text.replace(RUN_RE, (m) => (isBlob(m) ? `[${m.length} characters of file data left out]` : m));
 
 /** A tool result's cards as the page may draw them, and the result the model is given in their place. */
-function splitCards(value) {
+function splitCards(value, showCards) {
   if (!value || typeof value !== "object" || !Array.isArray(value.cards)) return { cards: [], rest: value };
   const cards = cleanCards(value.cards);
   const { cards: _drawn, ...rest } = value;
   if (!cards.length) return { cards, rest };
-  return { cards, rest: { ...rest, shown: cards.map(({ id, name, platform }) => ({ id, name, platform })), note: "The person already sees these as cards; do not list their details again." } };
+  const named = cards.map(({ id, name, platform }) => ({ id, name, platform }));
+  if (!showCards) return { cards: [], rest: { ...rest, games: named } };
+  return { cards, rest: { ...rest, shown: named, note: "The person already sees these as cards; do not list their details again." } };
 }
 
 const cutTo = (text, max) => (text.length > max ? `${text.slice(0, max)}…[cut ${text.length - max} characters; ask for less, with a filter or a limit]` : text);
 
-export async function runTurn({ llm, host, messages, ctx, onEvent = () => {}, maxSteps = MAX_STEPS, maxToolChars = MAX_TOOL_CHARS, signal, llmOptions = {} }) {
+export async function runTurn({ llm, host, messages, ctx, onEvent = () => {}, maxSteps = MAX_STEPS, maxToolChars = MAX_TOOL_CHARS, showCards = true, signal, llmOptions = {} }) {
   const history = [...messages];
   const added = [];
   // context_tokens is the last request's prompt size: how full the model's context is now.
@@ -74,7 +77,7 @@ export async function runTurn({ llm, host, messages, ctx, onEvent = () => {}, ma
     }
     if (result?.status === "denied") return { content: JSON.stringify({ error: result.message }) };
     if (result?.status === "error") return { content: JSON.stringify({ error: result.error }) };
-    const { cards, rest } = splitCards(result?.result ?? null);
+    const { cards, rest } = splitCards(result?.result ?? null, showCards);
     if (cards.length) onEvent({ type: "cards", id: call.id, cards });
     return { content: cutTo(scrubBlobs(JSON.stringify(rest ?? null)), maxToolChars), ...(cards.length ? { cards } : {}) };
   }

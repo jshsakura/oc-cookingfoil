@@ -10,6 +10,10 @@
  * admin chat's waiting list, and the outcome is written into the person's conversation. Requests
  * live in memory and are gone after a restart, like the admin's own waiting calls.
  *
+ * A paired console's one question (`ask`, routes/device-chat.js) is the narrow case: its host runs
+ * under policy.DEVICE_TIERS (reads only, nothing that can be parked), and no conversation is read
+ * or stored for it.
+ *
  * The model is the "chat" integration (security/integrations.js): what the admin saved on the
  * page, else COOK_CHAT_LLM_BASE_URL, COOK_CHAT_LLM_MODEL and COOK_CHAT_LLM_API_KEY. The key is read
  * here, handed to the request and never returned, logged or stored. The host talks to
@@ -21,7 +25,8 @@ import { runTurn } from "./agent-loop.js";
 import { streamChat } from "./llm.js";
 import * as integrations from "../security/integrations.js";
 import { requestKind, tiersFor } from "./policy.js";
-import { personaFromSettings, systemPrompt } from "./persona.js";
+import { DEVICE_REPLY_MAX, devicePrompt, personaFromSettings, systemPrompt } from "./persona.js";
+import { plainText } from "./plain-text.js";
 import { buildNotice } from "./notice.js";
 import { alert } from "../helpers/alerts.js";
 import * as env from "../helpers/envs.js";
@@ -34,6 +39,8 @@ export const COMPACT_AT = 0.8;
 const SUMMARY_MAX = 6000;
 const TOOL_LINE_MAX = 1500;
 const CHARS_PER_TOKEN = 3;
+// A console's question is a lookup or two and an answer; the web chat's longer chains are not for it.
+const DEVICE_MAX_STEPS = 4;
 
 const COMPACT_ASK = [
   "Summarise the conversation below so you can carry on from the summary alone: what the person wants, what was looked up and found",
@@ -90,7 +97,7 @@ function notifyAdmin({ name, capId, area, id }) {
   }, { subject: id, burst: true });
 }
 
-async function inMemoryHost({ owner, name, admin }) {
+async function inMemoryHost({ owner, name, admin, lane }) {
   // Loaded on the first chat, so a server that never uses it keeps the SDK out of memory.
   const [{ Client, InMemoryTransport }, { buildServer }, { createMcpHost }] = await Promise.all([
     import("@modelcontextprotocol/client"),
@@ -102,7 +109,7 @@ async function inMemoryHost({ owner, name, admin }) {
   await server.connect(serverSide);
   const client = new Client({ name: "cookingfoil-chat", version: "1" });
   await client.connect(clientSide);
-  return createMcpHost({ client, base: tiersFor(admin) });
+  return createMcpHost({ client, base: tiersFor(admin, lane) });
 }
 
 export function createChatService({
@@ -112,9 +119,9 @@ export function createChatService({
   const store = createChatStore({ dir });
   const hosts = new Map(); // account -> Promise of its host
 
-  const hostOf = ({ account, owner, admin, name }) => {
+  const hostOf = ({ account, owner, admin, name, lane }) => {
     if (!hosts.has(account)) {
-      const made = makeHost({ owner, name, admin: admin === true });
+      const made = makeHost({ owner, name, admin: admin === true, ...(lane ? { lane } : {}) });
       hosts.set(account, made);
       made.catch(() => hosts.delete(account));
     }
@@ -269,6 +276,30 @@ export function createChatService({
         onEvent({ type: "context", ...contextOf(account, id), conversation: id });
       }
       return { conversation: id, usage: out.usage, error: Boolean(out.error) };
+    },
+
+    /**
+     * One question from a paired console, answered once: { reply }, plain text of at most
+     * DEVICE_REPLY_MAX characters in `lang`. It runs as `owner` under the device allowlist, which
+     * holds reads only, so nothing is parked and nobody is told. Nothing is read from or written to
+     * the conversations: `account` only names the host, and must not be a web account's. A model
+     * that fails or says nothing is a 502 whose words never carry the model's own (they may name the key).
+     */
+    async ask({ account, owner, name, message, lang, signal }) {
+      const cfg = llmConfig();
+      if (!isConfigured(cfg)) throw new ChatError("not_configured", "chat is not set up", 503);
+      if (typeof message !== "string" || !message.trim()) throw new ChatError("bad_message", "the message is empty");
+      const host = await hostOf({ account, owner, admin: false, name, lane: "device" });
+      const out = await runTurn({
+        llm: (o) => stream({ ...cfg, ...o }),
+        host, ctx: { account, admin: false, name }, maxSteps: DEVICE_MAX_STEPS, showCards: false, signal,
+        messages: [{ role: "system", content: devicePrompt(persona(), { lang }) }, { role: "user", content: message }],
+      });
+      if (out.error) debug.error("chat: a console's question failed: %s", String(out.error.message).split(cfg.apiKey).join("***"));
+      const last = out.added.at(-1);
+      const reply = !out.error && !out.aborted && last?.role === "assistant" && !last.tool_calls ? plainText(last.content ?? "", DEVICE_REPLY_MAX) : "";
+      if (!reply) throw new ChatError("model_failed", "the model did not answer", 502);
+      return { reply };
     },
 
     /**
