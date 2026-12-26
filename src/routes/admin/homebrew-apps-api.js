@@ -69,16 +69,117 @@ export function extrasByApp(patches, saves) {
   return out;
 }
 
-/** Moves `dir` (inside `rootDir`, library folder `key`) to the trash; on a refusal answers it and returns null. */
-async function trashOr409(res, key, dir, rootDir, meta) {
-  try {
-    return await trashService.trash(key, [{ rel: path.relative(rootDir, dir).split(path.sep).join("/") }], meta);
-  } catch (err) {
-    if (!(err instanceof trashService.TrashError)) throw err;
-    res.status(err.status).json({ error: err.message });
-    return null;
+/** A removal that names nothing here: `status`, and `word`, the admin page's phrase for it (api-words.js). */
+export class RemoveError extends Error {
+  constructor(status, word) {
+    super(word);
+    this.status = status;
+    this.word = word;
   }
 }
+
+const relOf = (rootDir, dir) => path.relative(rootDir, dir).split(path.sep).join("/");
+
+/** Where a homebrew app's patch or save folder is ({ where, dir, root }), or null: only homebrew/<app>/<name> counts. */
+export async function locateExtra(type, id) {
+  const where = type === "patch" ? userPatches.locate(id) : savesEnabled() ? await savesCatalog().locate(id) : null;
+  const root = type === "patch" ? patchesDir : savesDir;
+  const dir = where && where.dir.startsWith("homebrew/") ? inside(root, where.dir, where.folder) : null;
+  return dir ? { where, dir, root } : null;
+}
+
+/**
+ * Moves a homebrew app's patch or save folder to the trash, its marks and a patch's information
+ * with it. Returns the trash entry's id. Throws RemoveError or trashService.TrashError.
+ */
+export async function removeExtra(type, id, by) {
+  if (type !== "patch" && type !== "save") throw new RemoveError(400, "content.badKind");
+  const found = await locateExtra(type, id);
+  if (!found) throw new RemoveError(404, "content.noItem");
+  const { where, dir, root } = found;
+  const marks = marksOf(type, id);
+  const out = await trashService.trash(type === "patch" ? "patches" : "saves", [{ rel: relOf(root, dir) }], {
+    kind: type, action: `homebrew-${type}-remove`, by, name: where.folder,
+    extra: { ...(type === "patch" && where.key && patchInfo.has(where.key) ? { patchInfo: { key: where.key, info: patchInfo.get(where.key) } } : {}), ...(marks ? { marks } : {}) },
+  });
+  if (type === "patch") {
+    patchInfo.remove(where.key);
+    await userPatches.scan();
+  }
+  else savesCatalog().invalidate();
+  forgetMarks(type, id);
+  debug.log("admin: homebrew %s %s/%s moved to the trash", type, where.dir, where.folder);
+  return out.id;
+}
+
+/** A hand-placed app and its own folder directly under the homebrew folder ({ app, dir }), or null. */
+export async function locateManual(id) {
+  const app = (await manualApps()).find((m) => m.id === id);
+  const dir = app ? (app.folder ?? path.dirname(app.path)) : null;
+  return dir && path.dirname(dir) === path.resolve(homebrewDir) ? { app, dir } : null;
+}
+
+/**
+ * Moves a hand-placed app's folder to the trash; what was added to it by hand goes into the trash
+ * entry and is forgotten here. Returns the trash entry's id. Throws RemoveError or trashService.TrashError.
+ */
+export async function removeManual(id, by) {
+  const found = await locateManual(id);
+  if (!found) throw new RemoveError(404, "fileReplace.unknown");
+  const { app, dir } = found;
+  const out = await trashService.trash("homebrew", [{ rel: relOf(homebrewDir, dir) }], { kind: "homebrew", action: "homebrew-remove", by, name: app.name ?? path.basename(dir) });
+  await forgetZipCopies(id);
+  // Pictures, description, choices and marks go into the trash entry first; only then are they forgotten here.
+  try {
+    await trashService.keepHomebrewExtras(out, id);
+    await forgetExtras(id);
+  } catch (err) {
+    debug.error("admin: homebrew %s: extras not kept with the trash entry, so left as they are: %s", id, err.message);
+  }
+  await refreshManual();
+  debug.log("admin: hand-placed homebrew %s moved to the trash", path.basename(dir));
+  return out.id;
+}
+
+/** Every app with its patches and saves, and the hand-placed folders kept off the list with the reason in `lang`. */
+export async function appsView(lang) {
+  const [apps, patches, saves] = await Promise.all([
+    defaultService.list("ko"),
+    userPatches.list(),
+    savesEnabled() ? savesCatalog().list() : [],
+  ]);
+  const mark = (kind) => (x) => ({ ...x, verified: itemVerified.verifiedAt(kind, x.id) !== null });
+  const extras = extrasByApp(patches.map(mark("patch")), saves.map(mark("save")));
+  // A hand-placed .nro or .nsp takes a new build in place; a kept release zip does not.
+  const replaceable = new Set((await manualApps()).filter((m) => !m.archive).map((m) => m.id));
+  return {
+    apps: apps.map(({ id, name, version, display_version, author, size, kind, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, sections, kernel, required }) => {
+      // The switch/<app>/ folder name, as the public listing gives it; an installable title (.nsp) has none.
+      const title = install_type === "title";
+      const platform = platformOfApp({ install_type });
+      // A Vita's app and plugin have no switch/<app>/ folder, and only a plugin has its sections.
+      if (platform === "vita") {
+        const plugin = install_type === "plugin";
+        return {
+          id, platform, name, version, display_version: display_version ?? null, size, source, title_id: title_id ?? null, file_name,
+          plugin, ...(plugin ? { sections, kernel: kernel === true, required: required === true, install_path } : {}),
+        };
+      }
+      const app = title ? null : (install_path ?? installPathFor(file_name)).split("/")[1];
+      return {
+        platform,
+        id, app, name, version, author, size, kind, cores: forwarder_cores ?? 3, verified: verified === true, enabled: enabled !== false, source, repo_url,
+        install_type: title ? "title" : "file", title_id: title ? title_id : null, replaceable: replaceable.has(id),
+        ...media.urls(id), media: { banner: media.record(id).banner?.source ?? null, shots: media.record(id).shots?.source ?? null },
+        patches: (app && extras.get(app)?.patches) || [],
+        saves: (app && extras.get(app)?.saves) || [],
+      };
+    }),
+    // Each held app's reason in the request's language; its code stays for the page to branch on.
+    held: heldManual().map(({ folder, reason, code, vars }) => ({ folder, reason: metaErrorText(lang, { message: reason, code, vars }), ...(code ? { code } : {}) })),
+  };
+}
+
 
 export function mountHomebrewAppsApi(router, requireSession) {
   const handle = (fn) => async (req, res) => {
@@ -92,43 +193,7 @@ export function mountHomebrewAppsApi(router, requireSession) {
     }
   };
 
-  router.get("/api/homebrew/apps", handle(async (req, res) => {
-    const [apps, patches, saves] = await Promise.all([
-      defaultService.list("ko"),
-      userPatches.list(),
-      savesEnabled() ? savesCatalog().list() : [],
-    ]);
-    const mark = (kind) => (x) => ({ ...x, verified: itemVerified.verifiedAt(kind, x.id) !== null });
-    const extras = extrasByApp(patches.map(mark("patch")), saves.map(mark("save")));
-    // A hand-placed .nro or .nsp takes a new build in place; a kept release zip does not.
-    const replaceable = new Set((await manualApps()).filter((m) => !m.archive).map((m) => m.id));
-    res.json({
-      apps: apps.map(({ id, name, version, display_version, author, size, kind, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, sections, kernel, required }) => {
-        // The switch/<app>/ folder name, as the public listing gives it; an installable title (.nsp) has none.
-        const title = install_type === "title";
-        const platform = platformOfApp({ install_type });
-        // A Vita's app and plugin have no switch/<app>/ folder, and only a plugin has its sections.
-        if (platform === "vita") {
-          const plugin = install_type === "plugin";
-          return {
-            id, platform, name, version, display_version: display_version ?? null, size, source, title_id: title_id ?? null, file_name,
-            plugin, ...(plugin ? { sections, kernel: kernel === true, required: required === true, install_path } : {}),
-          };
-        }
-        const app = title ? null : (install_path ?? installPathFor(file_name)).split("/")[1];
-        return {
-          platform,
-          id, app, name, version, author, size, kind, cores: forwarder_cores ?? 3, verified: verified === true, enabled: enabled !== false, source, repo_url,
-          install_type: title ? "title" : "file", title_id: title ? title_id : null, replaceable: replaceable.has(id),
-          ...media.urls(id), media: { banner: media.record(id).banner?.source ?? null, shots: media.record(id).shots?.source ?? null },
-          patches: (app && extras.get(app)?.patches) || [],
-          saves: (app && extras.get(app)?.saves) || [],
-        };
-      }),
-      // Each held app's reason in the request's language; its code stays for the page to branch on.
-      held: heldManual().map(({ folder, reason, code, vars }) => ({ folder, reason: metaErrorText(requestLang(req), { message: reason, code, vars }), ...(code ? { code } : {}) })),
-    });
-  }));
+  router.get("/api/homebrew/apps", handle(async (req, res) => res.json(await appsView(requestLang(req)))));
 
   // The app must be on the list: a picture is never written for an id that names nothing.
   const appOf = async (id) => (await defaultService.list("ko")).find((e) => e.id === String(id ?? "")) ?? null;
@@ -214,49 +279,25 @@ export function mountHomebrewAppsApi(router, requireSession) {
     res.json({ ok: true });
   }));
 
+  const refused = (req, res, err) => {
+    if (err instanceof trashService.TrashError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof RemoveError) return res.status(err.status).json({ error: apiWord(req, err.word) });
+    throw err;
+  };
+
   router.post("/api/homebrew/extra/remove", handle(async (req, res) => {
-    const type = req.body?.type;
-    const id = String(req.body?.id ?? "");
-    if (type !== "patch" && type !== "save") return res.status(400).json({ error: apiWord(req, "content.badKind") });
-    const where = type === "patch" ? userPatches.locate(id) : savesEnabled() ? await savesCatalog().locate(id) : null;
-    // Only a homebrew app's own folder (homebrew/<app>/<name>) is removed here.
-    const dir = where && where.dir.startsWith("homebrew/") ? inside(type === "patch" ? patchesDir : savesDir, where.dir, where.folder) : null;
-    if (!dir) return res.status(404).json({ error: apiWord(req, "content.noItem") });
-    const root = type === "patch" ? patchesDir : savesDir;
-    const marks = marksOf(type, id);
-    const out = await trashOr409(res, type === "patch" ? "patches" : "saves", dir, root, {
-      kind: type, action: `homebrew-${type}-remove`, by: trashService.actorOf(req), name: where.folder,
-      extra: { ...(type === "patch" && where.key && patchInfo.has(where.key) ? { patchInfo: { key: where.key, info: patchInfo.get(where.key) } } : {}), ...(marks ? { marks } : {}) },
-    });
-    if (!out) return;
-    if (type === "patch") {
-      patchInfo.remove(where.key);
-      await userPatches.scan();
+    try {
+      res.json({ ok: true, trash: await removeExtra(req.body?.type, String(req.body?.id ?? ""), trashService.actorOf(req)) });
+    } catch (err) {
+      refused(req, res, err);
     }
-    else savesCatalog().invalidate();
-    forgetMarks(type, id);
-    debug.log("admin: homebrew %s %s/%s moved to the trash", type, where.dir, where.folder);
-    res.json({ ok: true, trash: out.id });
   }));
 
   router.post("/api/homebrew/manual/remove", handle(async (req, res) => {
-    const id = String(req.body?.id ?? "");
-    const app = (await manualApps()).find((m) => m.id === id);
-    const dir = app ? (app.folder ?? path.dirname(app.path)) : null;
-    // The app's own folder, directly under the homebrew folder.
-    if (!dir || path.dirname(dir) !== path.resolve(homebrewDir)) return res.status(404).json({ error: apiWord(req, "fileReplace.unknown") });
-    const out = await trashOr409(res, "homebrew", dir, homebrewDir, { kind: "homebrew", action: "homebrew-remove", by: trashService.actorOf(req), name: app.name ?? path.basename(dir) });
-    if (!out) return;
-    await forgetZipCopies(id);
-    // Pictures, description, choices and marks go into the trash entry first; only then are they forgotten here.
     try {
-      await trashService.keepHomebrewExtras(out, id);
-      await forgetExtras(id);
+      res.json({ ok: true, trash: await removeManual(String(req.body?.id ?? ""), trashService.actorOf(req)) });
     } catch (err) {
-      debug.error("admin: homebrew %s: extras not kept with the trash entry, so left as they are: %s", id, err.message);
+      refused(req, res, err);
     }
-    await refreshManual();
-    debug.log("admin: hand-placed homebrew %s moved to the trash", path.basename(dir));
-    res.json({ ok: true, trash: out.id });
   }));
 }

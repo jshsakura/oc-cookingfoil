@@ -91,8 +91,9 @@ for (const mode of ["auto", "legacy"]) {
   });
 }
 
-// Emptying the trash is the one. Everything else that removes a file moves it to the trash first.
-const DESTRUCTIVE = ["trash_empty"];
+// Emptying the trash, and two homebrew actions the trash does not cover: an app's pictures, and what was
+// added by hand to a followed app when it is unfollowed. Everything else that removes a file moves it to the trash first.
+const DESTRUCTIVE = ["homebrew_art_remove", "homebrew_unfollow", "trash_empty"];
 
 test("a write or a destructive action is served only with a preview of what it would change", () => {
   assert.ok(servedTools().every((c) => (c.token || c.mcp) && (c.safety === "read" || (c.preview && c.previewOutput))));

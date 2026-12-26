@@ -30,6 +30,7 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "firmware_status",
     "transfers_list", "client_logs_list", "client_log_get", "client_release", "admin_edits_list", "nsz_status", "nsz_log",
     "library_verify", "library_dropbox", "description_get", "inbox_list",
+    "homebrew_list", "homebrew_sources", "homebrew_banner_candidates", "item_fields",
     ...Object.keys(AUTO_WRITES),
   ),
   ...approve(
@@ -39,9 +40,11 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "retro_core_enabled", "retro_core_source", "retro_core_repo", "agent_order", "agent_clear", "firmware_refresh", "vita_plugin_follow", "vita_plugin_check",
     "client_release_check", "denials_clear", "nsz_scan", "nsz_run", "nsz_run_files", "nsz_item", "library_verify_run", "library_dropbox_sweep",
     "description_set", "description_reset", "inbox_set",
+    "homebrew_follow", "homebrew_follow_recommended", "homebrew_asset", "homebrew_check", "homebrew_description_set", "homebrew_adopt", "homebrew_remove",
+    "homebrew_extra_remove", "homebrew_banner_set", "item_field_set",
   ),
   ...blocked("library_files_remove", "patches_remove", "game_art_remove", "trash_release", "job_cancel", "vita_plugin_unfollow",
-    "nsz_clear_finished", "nsz_purge_kept", "votes_clear"),
+    "nsz_clear_finished", "nsz_purge_kept", "votes_clear", "homebrew_unfollow", "homebrew_art_remove"),
 ]));
 
 /**
