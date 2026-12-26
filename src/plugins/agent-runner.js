@@ -95,7 +95,8 @@ export function createAgentRunner({ registry, store, onChange = () => {}, log = 
     for (const t of titles) want(t.titleId, t);
   }
 
-  const pending = () => [...lanes.values()].reduce((n, l) => n + l.queue.size, 0);
+  // Titles still to ask about, the one a lane is asking about now included: 0 only when every answer is stored.
+  const pending = () => [...lanes.values()].reduce((n, l) => n + l.queue.size + (l.running ? 1 : 0), 0);
   const stats = (id) => ({ ...statOf(id), waiting: lanes.get(id)?.queue.size ?? 0, cached: store.count(id) });
   const stop = () => { stopped = true; clearTimeout(changeTimer); };
 
