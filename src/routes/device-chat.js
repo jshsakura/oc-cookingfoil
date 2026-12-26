@@ -11,12 +11,13 @@
  *   - it runs as the account that approved the console, under policy.DEVICE_TIERS: lookups in the
  *     library, recommendations and the guide. No write, no send, no wishlist change, and nothing
  *     that waits for a decision, so the admin is never asked anything on a console's behalf
- *   - one turn: no conversation is read or kept, nothing is streamed
+ *   - one turn: no conversation is read or kept
  *   - each console may ask RATE_MAX times per RATE_WINDOW_MS
  *
- *   POST /api/device/chat   { message, lang? }
+ *   POST /api/device/chat   { message, lang?, stream? }
  *        message  text, 1 to 500 characters once trimmed
  *        lang     "en" (default) or "ko": the language of the answer
+ *        stream   true: the answer as it is written, one JSON object a line (application/x-ndjson)
  *     → 200 { reply }       plain text, no markdown, at most 600 characters
  *       400 { error }       the body is not that
  *       401 { error }       not a paired console
@@ -25,6 +26,12 @@
  *       502 { error }       the model failed or said nothing
  *       503 { error: "chat is not set up" }   the chat is off, or has no model
  *     Every answer carries Cache-Control: no-store.
+ *     With stream, everything refused before the model is asked is answered as above. Then 200 and:
+ *       {"delta":"…"}     more words, as the model wrote them, at most DELTA_MAX characters
+ *       {"clear":true}    the words so far were not the answer: it went to look something up
+ *       (an empty line)   nothing new; the console gives up on a connection silent for 8 seconds
+ *       {"reply":"…"}     last: the whole answer as above, which replaces the words shown so far
+ *       {"error":"…"}     last instead: the model failed or said nothing
  */
 import express from "express";
 import * as env from "../helpers/envs.js";
@@ -42,6 +49,9 @@ export const LANGS = ["en", "ko"];
 // A console waits on one plain answer, so the whole turn is given up after this long.
 const TURN_TIMEOUT_MS = 60_000;
 const NOT_SET_UP = "chat is not set up";
+const KEEP_ALIVE_MS = 5000;
+// The console reads a delta into 256 bytes, and a character is at most four.
+export const DELTA_MAX = 60;
 
 /**
  * The console a request proved itself as, or null. req.pairedDevice is set only for the console's
@@ -66,9 +76,29 @@ export function parseQuestion(body) {
   return text && text.length <= MESSAGE_MAX ? { message: text, lang } : null;
 }
 
+/** Opens `res` as lines of JSON, kept awake with empty lines: { onEvent } for service.ask, { end } for the last line. */
+function openLines(res, keepAliveMs) {
+  res.status(200).set({ "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no" });
+  res.flushHeaders();
+  const line = (value) => res.write(`${JSON.stringify(value)}\n`);
+  const awake = setInterval(() => res.write("\n"), keepAliveMs);
+  res.on("close", () => clearInterval(awake));
+  return {
+    onEvent(e) {
+      if (e.type === "clear") return line({ clear: true });
+      const letters = [...e.delta];
+      for (let i = 0; i < letters.length; i += DELTA_MAX) line({ delta: letters.slice(i, i + DELTA_MAX).join("") });
+    },
+    end(value) {
+      clearInterval(awake);
+      res.end(`${JSON.stringify(value)}\n`);
+    },
+  };
+}
+
 export default function deviceChatRouter({
   service = () => chatService(env.dataDir), enabled = () => env.chatEnabled, ownerOf = accountHolding,
-  rate = createKeyRate({ max: RATE_MAX, windowMs: RATE_WINDOW_MS }),
+  rate = createKeyRate({ max: RATE_MAX, windowMs: RATE_WINDOW_MS }), keepAliveMs = KEEP_ALIVE_MS,
 } = {}) {
   const router = express.Router();
 
@@ -94,15 +124,19 @@ export default function deviceChatRouter({
     res.on("close", () => {
       if (!res.writableEnded) gone.abort();
     });
+    const lines = req.body.stream === true ? openLines(res, keepAliveMs) : null;
     try {
       // `device:` keeps the host apart from the owner's web chat (`user:`), which runs under a wider table.
-      const { reply } = await service().ask({ account: `device:${owner}`, owner, name, ...question, signal: AbortSignal.any([gone.signal, AbortSignal.timeout(TURN_TIMEOUT_MS)]) });
+      const { reply } = await service().ask({ account: `device:${owner}`, owner, name, ...question, signal: AbortSignal.any([gone.signal, AbortSignal.timeout(TURN_TIMEOUT_MS)]), onEvent: lines?.onEvent });
+      if (lines) return lines.end({ reply });
       res.json({ reply });
     } catch (err) {
+      const known = err instanceof ChatError;
+      if (!known) debug.error("device chat: %s", err?.stack ?? err);
+      const error = !known ? "the chat failed" : err.status === 503 ? NOT_SET_UP : err.message;
+      if (lines) return lines.end({ error });
       if (res.headersSent) return res.end();
-      if (err instanceof ChatError) return res.status(err.status).json({ error: err.status === 503 ? NOT_SET_UP : err.message });
-      debug.error("device chat: %s", err?.stack ?? err);
-      res.status(500).json({ error: "the chat failed" });
+      res.status(known ? err.status : 500).json({ error });
     }
   });
 

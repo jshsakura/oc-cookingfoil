@@ -21,7 +21,7 @@ const { DEFAULT_TIERS, DEVICE_READS, DEVICE_TIERS, USER_TIERS, AUTO_WRITES, deci
 const { devicePrompt, DEVICE_REPLY_MAX } = await import("../../src/chat/persona.js");
 const { plainText } = await import("../../src/chat/plain-text.js");
 const { createKeyRate } = await import("../../src/security/key-rate.js");
-const { default: deviceChatRouter, consoleOf, MESSAGE_MAX, RATE_MAX, RATE_WINDOW_MS } = await import("../../src/routes/device-chat.js");
+const { default: deviceChatRouter, consoleOf, DELTA_MAX, MESSAGE_MAX, RATE_MAX, RATE_WINDOW_MS } = await import("../../src/routes/device-chat.js");
 const { chatWho } = await import("../../src/routes/chat.js");
 const { registry } = await import("../../src/capabilities/registry.js");
 const store = await import("../../src/security/store.js");
@@ -44,9 +44,11 @@ function scriptedModel(steps, seen = []) {
   return async function* (o) {
     seen.push({ messages: o.messages.map((m) => ({ ...m })), tools: (o.tools ?? []).map((t) => ({ name: t.name, actions: t.inputSchema?.properties?.action?.enum ?? [] })) });
     const step = steps[Math.min(i++, steps.length - 1)];
+    if (step.wait) await step.wait;
+    if (step.say) yield { type: "text", delta: step.say };
     if (step.fail) throw new Error(step.fail);
     if (step.tool) yield { type: "tool_calls", calls: [{ id: `c${i}`, name: step.tool, arguments: JSON.stringify(step.args ?? {}) }] };
-    else yield { type: "text", delta: step.text };
+    else for (const delta of [step.text].flat()) yield { type: "text", delta };
     yield { type: "done" };
   };
 }
@@ -74,7 +76,7 @@ async function fakeHost({ owner, admin, lane }, ran, made = []) {
 }
 
 /** The route alone: the gates ahead of it are stood in by test headers, as chat-user.test.js does for the web. */
-async function start({ enabled = true, llmConfig = () => cfg, steps = [{ text: "hello" }], rate, ownerOf = (key) => (key === KEY_A ? { owner: "alice", name: "alice" } : null) } = {}) {
+async function start({ enabled = true, llmConfig = () => cfg, steps = [{ text: "hello" }], rate, keepAliveMs, ownerOf = (key) => (key === KEY_A ? { owner: "alice", name: "alice" } : null) } = {}) {
   const seen = [];
   const ran = [];
   const made = [];
@@ -88,7 +90,7 @@ async function start({ enabled = true, llmConfig = () => cfg, steps = [{ text: "
     if (req.get("x-test-account-session")) Object.assign(req, { sessionLane: true, sessionDevice: req.get("x-test-account-session"), auth: { user: "alice" } });
     next();
   });
-  app.use("/api/device/chat", deviceChatRouter({ service: () => service, enabled: () => enabled, ownerOf, ...(rate ? { rate } : {}) }));
+  app.use("/api/device/chat", deviceChatRouter({ service: () => service, enabled: () => enabled, ownerOf, ...(rate ? { rate } : {}), ...(keepAliveMs ? { keepAliveMs } : {}) }));
   const server = http.createServer(app);
   servers.push(server);
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
@@ -308,6 +310,53 @@ test("a failed model call is 502 and its words, which may name the key, are not 
   assert.equal((await silent.ask({ message: "hi" })).status, 502, "an empty answer is a failure too");
   const looping = await start({ steps: [{ tool: "games", args: { action: "games_search", args: { q: "x" } } }] });
   assert.equal((await looping.ask({ message: "hi" })).status, 502, "a model that only calls tools never answers");
+});
+
+const linesOf = (text) => text.split("\n").filter(Boolean).map((l) => JSON.parse(l));
+
+test("with stream the words come as lines, a lookup clears them, and the whole reply is last", async () => {
+  const s = await start({ steps: [{ say: "Let me look.", tool: "games", args: { action: "games_search", args: { q: "x" } } }, { text: ["**Two** ", "games"] }] });
+  const res = await s.ask({ message: "any?", stream: true });
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^application\/x-ndjson/);
+  assert.match(res.headers.get("cache-control"), /no-store/);
+  assert.deepEqual(linesOf(await res.text()), [{ delta: "Let me look." }, { clear: true }, { delta: "**Two** " }, { delta: "games" }, { reply: "Two games" }]);
+});
+
+test("a streamed answer is sent before the model is done, and empty lines keep the console waiting", async () => {
+  let go;
+  const wait = new Promise((r) => { go = r; });
+  const s = await start({ steps: [{ say: "First.", tool: "games", args: { action: "games_search", args: { q: "x" } } }, { wait, text: "Done." }], keepAliveMs: 20 });
+  const reader = (await s.ask({ message: "any?", stream: true })).body.pipeThrough(new TextDecoderStream()).getReader();
+  let text = "";
+  while (!/\n\n/.test(text)) {
+    const { done, value } = await reader.read();
+    assert.ok(!done, "the answer ended before an empty line came");
+    text += value;
+  }
+  assert.deepEqual(linesOf(text), [{ delta: "First." }, { clear: true }], "nothing of the second step yet");
+  go();
+  for (let r = await reader.read(); !r.done; r = await reader.read()) text += r.value;
+  assert.deepEqual(linesOf(text).at(-1), { reply: "Done." });
+});
+
+test("streamed words are split to what a console can read and stop at the reply cap", async () => {
+  const s = await start({ steps: [{ text: "가".repeat(700) }] });
+  const lines = linesOf(await (await s.ask({ message: "all", stream: true })).text());
+  const deltas = lines.slice(0, -1).map((l) => l.delta);
+  assert.ok(deltas.every((d) => [...d].length <= DELTA_MAX && Buffer.byteLength(d) < 256));
+  assert.equal(deltas.join("").length, DEVICE_REPLY_MAX);
+  assert.equal(lines.at(-1).reply.length, DEVICE_REPLY_MAX);
+});
+
+test("a streamed failure ends in an error line without the model's words, and a refusal keeps its status", async () => {
+  const s = await start({ steps: [{ say: "Well", fail: `no to ${cfg.apiKey}` }], rate: createKeyRate({ max: 1, windowMs: 60_000 }) });
+  assert.equal((await s.ask({ message: "", stream: true })).status, 400);
+  assert.equal((await s.ask({ message: "hi", stream: true }, {})).status, 401);
+  const text = await (await s.ask({ message: "hi", stream: true })).text();
+  assert.ok(!text.includes(cfg.apiKey));
+  assert.deepEqual(linesOf(text), [{ delta: "Well" }, { error: "the model did not answer" }]);
+  assert.equal((await s.ask({ message: "hi", stream: true })).status, 429);
 });
 
 test("behind the real gates: a console's own keys get in as its owner, and nothing else does", async () => {
