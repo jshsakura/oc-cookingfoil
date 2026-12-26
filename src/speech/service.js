@@ -1,10 +1,11 @@
 /**
  * Pluggable speech-to-text service for paired consoles, plus pure 16kHz 16-bit
  * mono PCM WAV validation. Audio stays in memory only and is never written to
- * disk. No engine is active by default, so requests receive 503 until an engine
- * is plugged in via setSpeechEngine() or createSpeechService({ engine }).
+ * disk. The engine is a Wyoming server (wyoming.js); until an admin gives its
+ * address, requests receive 503.
  */
 import debug from "../debug.js";
+import { wyomingEngine } from "./wyoming.js";
 
 export const SAMPLE_RATE = 16000;
 export const CHANNELS = 1;
@@ -16,7 +17,7 @@ export const MAX_PCM_BYTES = MAX_SECONDS * BYTES_PER_SECOND;
 export const BODY_MAX_BYTES = MAX_PCM_BYTES + 32 * 1024;
 const SILENCE_PEAK_MAX = 16;
 
-let defaultEngine = null;
+let defaultEngine = wyomingEngine();
 
 /** Replaces the active speech engine at runtime; pass null to disable. */
 export function setSpeechEngine(engine) {

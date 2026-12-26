@@ -388,6 +388,8 @@ let chatEnabled = envBool("COOK_CHAT_ENABLED", false);
 // The chat assistant's name and a few lines of persona (chat/persona.js); empty is the built-in one.
 let chatName = envString("COOK_CHAT_NAME", "").trim();
 let chatPersona = envString("COOK_CHAT_PERSONA", "").trim();
+// The Wyoming server that writes down what a console heard (speech/wyoming.js), tcp://host:port; empty is off.
+let speechUrl = envString("COOK_SPEECH_URL", "").trim();
 // How many tokens the chat model's context holds; the chat's meter and its compaction measure against it.
 let chatContextTokens = envNumber("COOK_CHAT_CONTEXT_TOKENS", 128000, { min: 4096, max: 2000000, integer: true });
 // New .nsp files the library finds are queued by themselves while the queue is on.
@@ -469,6 +471,7 @@ const ENV_SETTINGS = Object.freeze({
   chatEnabled,
   chatName,
   chatPersona,
+  speechUrl,
   chatContextTokens,
   nszEnabled,
   nszAutoQueue,
@@ -533,6 +536,7 @@ function applyServerSettings(saved = {}) {
   chatEnabled = v.chatEnabled;
   chatName = v.chatName;
   chatPersona = v.chatPersona;
+  speechUrl = v.speechUrl;
   chatContextTokens = v.chatContextTokens;
   nszEnabled = v.nszEnabled;
   nszAutoQueue = v.nszAutoQueue;
@@ -568,6 +572,7 @@ export {
   chatEnabled,
   chatName,
   chatPersona,
+  speechUrl,
   chatContextTokens,
   nszEnabled,
   nszAutoQueue,
