@@ -38,9 +38,9 @@ import { metaError, metaErrorText } from "../../meta/meta-messages.js";
 import { requestLang } from "../../meta/langs.js";
 
 const withDescription = ({ repo_description: github, ...s }) => ({ ...s, kind: kinds.kindOf(s.id), description: { custom: descriptions.get(s.id), github } });
-const statuses = () => githubTracker().status().map(withDescription);
+export const statuses = () => githubTracker().status().map(withDescription);
 const DASHBOARD = { via: "dashboard", device: null, deviceName: null };
-const statusOf = (repo) => statuses().find((s) => s.repo.toLowerCase() === repo.toLowerCase()) ?? null;
+export const statusOf = (repo) => statuses().find((s) => s.repo.toLowerCase() === repo.toLowerCase()) ?? null;
 
 export function mountHomebrewApi(router, requireSession) {
   const write = (handler) => async (req, res) => {

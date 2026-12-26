@@ -68,7 +68,7 @@ const RATINGS_FIRST_CHECK_MS = 10 * 60 * 1000;
 const ratingsFile = () => path.join(retroDir, "ratings.json");
 
 /** Starts a ratings refresh unless one is running; the catalog picks the new file up on its next scan. */
-function startRatings() {
+export function startRatings() {
   if (ratingsJob && !ratingsJob.finishedAt) return ratingsJob;
   const current = (ratingsJob = { startedAt: Date.now() });
   refreshRatings(retroDir, path.join(dataDir, "launchbox"))
@@ -162,6 +162,30 @@ export async function startArtSync(only = null) {
     });
   done.catch(() => {});
   return { job: current, done };
+}
+
+/** The files of one game under the roms folder that are there now, as paths under the retro folder. */
+export function gameFiles(g) {
+  const romsRoot = path.resolve(retroDir, "roms") + path.sep;
+  return [g.abs, ...(g.extras ?? []).map((x) => x.abs)].filter((f) => f && path.resolve(f).startsWith(romsRoot) && fs.existsSync(f))
+    .map((f) => path.relative(retroDir, f).split(path.sep).join("/"));
+}
+
+/** Moves a game's files to the retro trash and reads the folder again: { files, trash }. Throws retro/trash.js TrashError. */
+export async function removeGame(g, by) {
+  const files = gameFiles(g);
+  const out = await trashFiles(retroDir, { id: g.id, system: g.system, name: g.name, file: g.file, size: g.size }, files, new Date(), { by, action: "retro-game-remove" });
+  await retroCatalog.scan(retroDir);
+  debug.log("admin: retro game %s/%s moved to the trash (%d files)", g.system, g.rel, files.length);
+  return { files: files.length, trash: out.id };
+}
+
+/** The retro-messages key of what is wrong with a details edit's year or players, or null. */
+export function metaEditProblem(body) {
+  const { year, players } = body ?? {};
+  if (year !== undefined && year !== null && year !== "" && !/^(19[5-9]\d|20\d\d|2100)$/.test(String(year))) return "game.badYear";
+  if (players !== undefined && players !== null && players !== "" && !/^([1-9]|[1-5]\d|6[0-4])$/.test(String(players))) return "game.badPlayers";
+  return null;
 }
 
 export function mountRetroArtApi(router, requireSession) {
@@ -271,19 +295,14 @@ export function mountRetroArtApi(router, requireSession) {
     const catalog = await retroCatalog.current(retroDir);
     const g = catalog.byId.get(String(req.body?.game ?? ""));
     if (!g) return res.status(404).json(retroError(req, RetroError.of("game.missing", {}, 404)));
-    const romsRoot = path.resolve(retroDir, "roms") + path.sep;
-    const files = [g.abs, ...(g.extras ?? []).map((x) => x.abs)].filter((f) => f && path.resolve(f).startsWith(romsRoot) && fs.existsSync(f));
     let out;
     try {
-      out = await trashFiles(retroDir, { id: g.id, system: g.system, name: g.name, file: g.file, size: g.size },
-        files.map((f) => path.relative(retroDir, f).split(path.sep).join("/")), new Date(), { by: actorOf(req), action: "retro-game-remove" });
+      out = await removeGame(g, actorOf(req));
     } catch (err) {
       if (!(err instanceof TrashError)) throw err;
       return res.status(err.status ?? 409).json({ error: err.textIn(requestLang(req)), ...(err.key ? { code: err.key } : {}) });
     }
-    await retroCatalog.scan(retroDir);
-    debug.log("admin: retro game %s/%s moved to the trash (%d files)", g.system, g.rel, files.length);
-    res.json({ ok: true, files: files.length, trash: out.id });
+    res.json({ ok: true, ...out });
   }));
 
   // The name clients show for a game: { ko, en }, both empty = the file's own again.
@@ -316,9 +335,8 @@ export function mountRetroArtApi(router, requireSession) {
     const catalog = await retroCatalog.current(retroDir);
     const g = catalog.byId.get(String(req.body?.game ?? ""));
     if (!g) return res.status(404).json(retroError(req, RetroError.of("game.missing", {}, 404)));
-    const { year, players } = req.body ?? {};
-    if (year !== undefined && year !== null && year !== "" && !/^(19[5-9]\d|20\d\d|2100)$/.test(String(year))) return res.status(400).json(retroError(req, RetroError.of("game.badYear", {}, 400)));
-    if (players !== undefined && players !== null && players !== "" && !/^([1-9]|[1-5]\d|6[0-4])$/.test(String(players))) return res.status(400).json(retroError(req, RetroError.of("game.badPlayers", {}, 400)));
+    const bad = metaEditProblem(req.body);
+    if (bad) return res.status(400).json(retroError(req, RetroError.of(bad, {}, 400)));
     const key = retroMetaKey(catalog, g);
     const edit = metaEdits.set(key, req.body ?? {});
     debug.log("admin: retro game %s details %s", key, edit ? "edited" : "back to collected");
