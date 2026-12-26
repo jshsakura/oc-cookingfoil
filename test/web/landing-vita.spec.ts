@@ -161,3 +161,26 @@ test('a sort picked before the Vita games arrive shows no empty list, and holds 
   await expect(page.locator('#xm-meta')).toContainText('아시아');
   await expect(page.locator('#xm-download')).toBeHidden();
 });
+
+test('the Vita stats draw the library and its store facts, and each other view opens from its count', async ({ page }) => {
+  const game = (n: number, more: object) => ({ id: `PCSE0000${n}`, name: `Game ${n}`, version: '01.00', patch_version: null, region: 'KR', size: 1048576 * n, icon_url: null, dlc_count: 0, added_at: Math.floor(Date.now() / 1000), release_date: 20150102,
+    publisher: 'Pub <b>', genres: ['RPG'], files: [{ kind: 'app', name: 'a.vpk', size: 1048576 * n, url: '/x' }], ...more });
+  await page.route('**/api/backups/games?platform=vita', (r) => r.fulfill({ json: { games: GAMES } }));
+  await page.route('**/api/vita/library', (r) => r.fulfill({ json: { success: true, data: { games: [game(1, {}), game(2, { release_date: 20130405, region: 'US', dlc_count: 3 }), game(3, { release_date: null, publisher: null, genres: null })] }, error: null, meta: { total: 3 } } }));
+  await page.route('**/api/homebrew?platform=vita**', (r) => r.fulfill({ json: { homebrew: [{ name: 'App', install_type: 'vpk', size: 1 }, { name: 'Plug', install_type: 'plugin' }] } }));
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await page.goto('/#vita');
+  const card = (title: string) => page.locator('#vita-charts .chart', { has: page.locator('h4 span', { hasText: title }) });
+  await expect(page.locator('#vita-charts .chart h4 span:first-child')).toHaveText(['구성', '용량', '최근 12개월 추가', '장르', '지역', '출시일', '퍼블리셔', '용량 큰순']);
+  await expect(card('구성').locator('.total')).toHaveText('총 6');
+  await expect(card('지역').locator('.hbar').first()).toContainText('한국');
+  await expect(card('출시일').locator('.col-x span')).toHaveText(['13', '14', '15']);
+  await expect(card('퍼블리셔').locator('.hbar')).toHaveText(['Pub <b>2']);
+  await expect(card('용량 큰순').locator('.hbar span').first()).toHaveText('Game 3');
+  await page.locator('#vita-games-sort').selectOption('release');
+  await expect(page.locator('#vita-games-list .game .name').first()).toHaveText('Game 1');
+  await expect(page.locator('#vita-stat-homebrew')).toHaveText('1');
+  await expect(page.locator('#vita-stat-plugins')).toHaveText('1');
+  await page.locator('#vita-stats [data-view="vita-homebrew"]').click();
+  await expect(page.locator('#vita-homebrew-list')).toContainText('App');
+});

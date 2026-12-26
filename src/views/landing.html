@@ -432,6 +432,7 @@
       .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
       .stat { background: var(--sunk); border-radius: 14px; padding: 12px 16px; cursor: pointer; transition: background 0.15s ease; }
       .stat:hover { background: var(--line); }
+      button.stat { border: 0; font: inherit; color: inherit; text-align: left; display: grid; align-content: start; }
       .stat .label { font-size: 12px; font-weight: 600; color: var(--secondary); margin-bottom: 2px; }
       .stat .value { font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
       .stat .sub { font-size: 12px; color: var(--faint); margin-top: 2px; }
@@ -458,11 +459,11 @@
       .stack { display: flex; height: 10px; border-radius: 100px; overflow: hidden; background: var(--line); margin-bottom: 14px; }
       .stack i { background: var(--c); min-width: 2px; }
       .stack + .legend { margin-top: -2px; }
-      .cols { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; align-items: end; height: 72px; }
+      .cols { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: 4px; align-items: end; height: 72px; }
       .cols .col { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
       .cols .bar { background: var(--butter); border-radius: 5px 5px 2px 2px; min-height: 2px; }
       .cols .bar.zero { background: var(--line); }
-      .col-x { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 10px; color: var(--faint); text-align: center; }
+      .col-x { display: grid; grid-template-columns: repeat(var(--n, 12), minmax(0, 1fr)); gap: 4px; margin-top: 6px; font-size: 10px; color: var(--faint); text-align: center; }
       .hbars { display: grid; gap: 6px; }
       .hbar { display: grid; grid-template-columns: minmax(0, 150px) minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
       .hbar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1524,12 +1525,17 @@
           </section>
           <section class="panel stats-panel">
             <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
-            <div class="stats">
+            <div class="stats" id="vita-stats">
               <div class="stat"><div class="label" data-i18n="stat.games"></div><div class="value sk" id="vita-stat-games">—</div><div class="sub" data-i18n="stat.games_sub"></div></div>
               <div class="stat"><div class="label" data-i18n="stat.updates"></div><div class="value sk" id="vita-stat-updates">—</div><div class="sub" data-i18n="stat.updates_sub"></div></div>
               <div class="stat"><div class="label" data-i18n="stat.dlc"></div><div class="value sk" id="vita-stat-dlc">—</div><div class="sub" data-i18n="stat.dlc_sub"></div></div>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="vita-stat-size">—</div><div class="sub sk" id="vita-stat-size-sub">—</div></div>
+              <button type="button" class="stat" data-view="vita-saves"><span class="label" data-i18n="tab.saves"></span><span class="value sk" id="vita-stat-saves">—</span></button>
+              <button type="button" class="stat" data-view="vita-homebrew"><span class="label" data-i18n="tab.homebrew"></span><span class="value sk" id="vita-stat-homebrew">—</span></button>
+              <button type="button" class="stat" data-view="vita-plugins"><span class="label" data-i18n="tab.plugins"></span><span class="value sk" id="vita-stat-plugins">—</span></button>
+              <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="tab.retro"></span><span class="value sk" id="vita-stat-retro">—</span></button>
             </div>
+            <div class="charts" id="vita-charts" hidden></div>
           </section>
           <h2><span data-i18n="section.library"></span><span class="rule"></span><span class="count" id="vita-games-count">0</span></h2>
           <div class="toolbar">
@@ -1538,6 +1544,7 @@
               <option value="added" data-i18n="sort.added_desc"></option>
               <option value="name"  data-i18n="sort.name_asc"></option>
               <option value="size"  data-i18n="sort.size_desc"></option>
+              <option value="release" data-i18n="sort.release_desc"></option>
             </select>
           </div>
           <div class="games" id="vita-games-list" aria-busy="true"></div>
@@ -4182,11 +4189,11 @@
 
       // ─── charts in the stats panel ───────────────────────────────────────
       let chartFiles = [];
-      let featuredKey = "", chartHtml = [];
+      let featuredKey = "";
       const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
       const legendRow = (color, label, value) => `<div><i style="--c:${color}"></i><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
-      const chartCard = (title, total, body, cls = "") =>
-        `<div class="chart${cls}"><h4><span>${esc(title)}</span>${total ? `<span class="total">${esc(total)}</span>` : ""}</h4>${body}</div>`;
+      const chartCard = (title, total, body) =>
+        `<div class="chart"><h4><span>${esc(title)}</span>${total ? `<span class="total">${esc(total)}</span>` : ""}</h4>${body}</div>`;
 
       function donut(parts) {
         const sum = parts.reduce((a, p) => a + p.n, 0) || 1;
@@ -4206,70 +4213,96 @@
           `<div class="track"><div class="fill" style="width:${Math.max(2, (r.n / (max || 1)) * 100)}%${r.color ? `;--c:${r.color}` : ""}"></div></div><b>${esc(r.text ?? r.n.toLocaleString())}</b></div>`).join("")}</div>`;
       }
 
-      function renderCharts() {
-        const box = $("charts");
-        const files = chartFiles;
-        if (!files.length) { box.hidden = true; box.innerHTML = ""; chartHtml = []; return; }
-        const KINDS = [["base", "var(--c1)", t("chip.base")], ["update", "var(--c2)", t("chip.update")], ["dlc", "var(--c3)", t("chip.dlc")]];
-        const kindOf = (f) => f.kind || "base";
+      // A column a value: { n, label under it, title over it }.
+      function columns(list) {
+        const peak = Math.max(...list.map((c) => c.n));
+        return `<div class="cols" style="--n:${list.length}">${list.map((c) => `<div class="col" title="${esc(c.title)}: ${c.n}"><div class="bar${c.n ? "" : " zero"}" style="height:${c.n ? Math.max(4, (c.n / peak) * 100) : 2}%"></div></div>`).join("")}</div>` +
+          `<div class="col-x" style="--n:${list.length}">${list.map((c) => `<span>${esc(c.label)}</span>`).join("")}</div>`;
+      }
+
+      // The most common of `values`, as bars, busiest first.
+      const TOP_BARS = 4;
+      function commonBars(values, labelOf = (k) => k) {
+        const counts = new Map();
+        for (const v of values) if (v) counts.set(v, (counts.get(v) || 0) + 1);
+        const top = [...counts].sort((a, b) => b[1] - a[1]).slice(0, TOP_BARS);
+        return top.length ? hbars(top.map(([k, n]) => ({ label: labelOf(k), n })), top[0][1]) : "";
+      }
+
+      /**
+       * The cards every console's games can fill. `totals`: { base, update, dlc }, each { n, bytes };
+       * `added`: when each game came (ms or seconds); `genres`: every game's genre keys in one list.
+       */
+      function libraryCards({ totals, added, genres }) {
+        const parts = [["base", "var(--c1)", t("chip.base")], ["update", "var(--c2)", t("chip.update")], ["dlc", "var(--c3)", t("chip.dlc")]]
+          .map(([k, color, label]) => ({ ...totals[k], color, label }));
         const cards = [];
+        cards.push(chartCard(t("chart.composition"), t("chart.total", parts.reduce((a, p) => a + p.n, 0).toLocaleString()),
+          `<div class="donut-wrap">${donut(parts)}<div class="legend">${parts.map((p) => legendRow(p.color, p.label, p.n.toLocaleString())).join("")}</div></div>`));
 
-        const counts = KINDS.map(([k, color, label]) => ({ n: files.filter((f) => kindOf(f) === k).length, color, label }));
-        cards.push(chartCard(t("chart.composition"), t("chart.total", files.length.toLocaleString()),
-          `<div class="donut-wrap">${donut(counts)}<div class="legend">${counts.map((p) => legendRow(p.color, p.label, p.n.toLocaleString())).join("")}</div></div>`));
-
-        const bytes = KINDS.map(([k, color, label]) => ({ n: files.filter((f) => kindOf(f) === k).reduce((a, f) => a + (typeof f.size === "number" ? f.size : 0), 0), color, label }));
-        const allBytes = bytes.reduce((a, b) => a + b.n, 0);
+        const allBytes = parts.reduce((a, p) => a + p.bytes, 0);
         if (allBytes > 0) {
           cards.push(chartCard(t("chart.storage"), t("chart.total", fmtBytes(allBytes)),
-            `<div class="stack">${bytes.filter((b) => b.n > 0).map((b) => `<i style="--c:${b.color};flex:${b.n}"></i>`).join("")}</div>` +
-            `<div class="legend">${bytes.map((b) => legendRow(b.color, b.label, fmtBytes(b.n))).join("")}</div>`));
+            `<div class="stack">${parts.filter((p) => p.bytes > 0).map((p) => `<i style="--c:${p.color};flex:${p.bytes}"></i>`).join("")}</div>` +
+            `<div class="legend">${parts.map((p) => legendRow(p.color, p.label, fmtBytes(p.bytes))).join("")}</div>`));
         }
 
-        // base entries added per month over the last year, from file times
+        // games added per month over the last year, from file times
         const now = new Date();
         const months = Array.from({ length: 12 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 11 + i, 1));
         const perMonth = new Array(12).fill(0);
-        for (const f of files) {
-          if (kindOf(f) !== "base" || typeof f.mtime !== "number") continue;
-          const d = new Date(f.mtime < 1e12 ? f.mtime * 1000 : f.mtime);
+        for (const at of added) {
+          if (typeof at !== "number") continue;
+          const d = new Date(at < 1e12 ? at * 1000 : at);
           const i = (d.getFullYear() - months[0].getFullYear()) * 12 + d.getMonth() - months[0].getMonth();
           if (i >= 0 && i < 12) perMonth[i]++;
         }
-        const peak = Math.max(...perMonth);
-        if (peak > 0) {
+        if (perMonth.some(Boolean)) {
           const fmtMonth = new Intl.DateTimeFormat(lang === "zh" ? "zh-CN" : lang, { month: "numeric" });
           cards.push(chartCard(t("chart.added"), t("chart.total", perMonth.reduce((a, b) => a + b, 0).toLocaleString()),
-            `<div class="cols">${perMonth.map((n, i) => `<div class="col" title="${esc(fmtMonth.format(months[i]))}: ${n}"><div class="bar${n ? "" : " zero"}" style="height:${n ? Math.max(4, (n / peak) * 100) : 2}%"></div></div>`).join("")}</div>` +
-            `<div class="col-x">${months.map((m) => `<span>${esc(fmtMonth.format(m).replace(/[^0-9]/g, ""))}</span>`).join("")}</div>`));
+            columns(perMonth.map((n, i) => ({ n, title: fmtMonth.format(months[i]), label: fmtMonth.format(months[i]).replace(/[^0-9]/g, "") })))));
         }
 
-        const genres = new Map();
-        for (const keys of genreOf.values()) for (const key of keys) genres.set(key, (genres.get(key) || 0) + 1);
-        if (genres.size) {
-          const top = [...genres].sort((a, b) => b[1] - a[1]).slice(0, 4);
-          cards.push(chartCard(t("chart.genres"), "", hbars(top.map(([k, n]) => ({ label: genreLabel(k), n })), top[0][1])));
-        }
+        const bars = commonBars(genres, genreLabel);
+        if (bars) cards.push(chartCard(t("chart.genres"), "", bars));
+        return cards;
+      }
 
-        // Each row is filled evenly whatever the count: the small cards share theirs, and so do the wide ones.
-        const isWide = (c) => c.includes('class="chart wide"');
-        const small = cards.filter((c) => !isWide(c)), wide = cards.filter(isWide);
-        const sized = (list, wideRow) => list.map((c, i) => {
-          const span = wideRow ? (list.length === 1 ? 12 : 6) : 12 / Math.min(4, list.length);
+      /** Draws the cards in `box`, four a row, the last row shared evenly by what is left; none hides it. */
+      const CARDS_A_ROW = 4;
+      const drawnCards = new WeakMap();
+      function placeCards(box, cards) {
+        const full = Math.floor(cards.length / CARDS_A_ROW) * CARDS_A_ROW;
+        const next = cards.map((c, i) => {
+          const span = 12 / (i < full ? CARDS_A_ROW : cards.length - full);
           // on a two-column screen the odd one out at the end takes the whole row
-          const oddLast = list.length % 2 === 1 && i === list.length - 1 ? " odd-last" : "";
-          return c.replace(/class="chart( wide| skel)?"/, (_, m) => `class="chart${m === " skel" ? " skel" : ""} c${span}${oddLast}"`);
+          const oddLast = cards.length % 2 === 1 && i === cards.length - 1 ? " odd-last" : "";
+          return c.replace('class="chart"', `class="chart c${span}${oddLast}"`);
         });
+        const before = drawnCards.get(box) ?? [];
         // Only the cards that changed are swapped, so the rest stay put and don't replay their entrance.
-        const next = [...sized(small, false), ...sized(wide, true)];
         if (box.children.length !== next.length) box.innerHTML = next.join("");
         else next.forEach((html, i) => {
-          if (html === chartHtml[i]) return;
+          if (html === before[i]) return;
           const tpl = document.createElement("template"); tpl.innerHTML = html;
           box.children[i].replaceWith(tpl.content.firstElementChild);
         });
-        chartHtml = next;
-        box.hidden = false;
+        drawnCards.set(box, next);
+        box.hidden = !next.length;
+      }
+
+      function renderCharts() {
+        const files = chartFiles;
+        const kindOf = (f) => f.kind || "base";
+        const total = (kind) => {
+          const of = files.filter((f) => kindOf(f) === kind);
+          return { n: of.length, bytes: of.reduce((a, f) => a + (typeof f.size === "number" ? f.size : 0), 0) };
+        };
+        placeCards($("charts"), files.length ? libraryCards({
+          totals: { base: total("base"), update: total("update"), dlc: total("dlc") },
+          added: files.filter((f) => kindOf(f) === "base").map((f) => f.mtime),
+          genres: [...genreOf.values()].flat(),
+        }) : []);
       }
 
       // One chip per genre key, busiest first, labelled in the page language.
@@ -5866,6 +5899,9 @@
         };
       })();
 
+      // The views the server offers, as it drew the menu: the same from the first paint to the last.
+      const available = new Set(__VIEWS__);
+
       // PS Vita: what the account's Vita gets, from the same addresses the Vita reads: the library's games and its
       // backed-up ones and saves (a PSP game backed up from it among them), and the Vita's homebrew and plugins.
       const vita = (() => {
@@ -5896,7 +5932,7 @@
         const ROWS = {
           "vita-games": () => [
             ...(library ?? []).map((g) => ({ card: true, icon: g.icon_url && g.icon_url + "?size=lg", name: g.name, size: g.size,
-              added: (g.added_at ?? 0) * 1000, open: () => openGame(g), pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]] })),
+              added: (g.added_at ?? 0) * 1000, release: g.release_date ?? 0, open: () => openGame(g), pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]] })),
             ...(games ?? []).filter((g) => g.platform !== "psp" && !(library ?? []).some((l) => l.id === g.id) && ["app", "patch"].some((k) => has(g, k)))
               .map((g) => ({ card: true, icon: g.icon, name: g.title || g.id, size: g.bytes, added: g.updatedAt ?? 0, pills: [],
                 open: () => openBackup(g) })),
@@ -5941,7 +5977,7 @@
             meta: [
               [t("modal.titleId"), g.id], [t("xm.version"), g.patch_version || g.version], [t("modal.region"), regionName(g.region)], [t("modal.size"), fmtBytes(g.size)],
               [t("modal.release"), day.length === 8 ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : ""], [t("modal.developer"), g.developer],
-              [t("modal.category"), (g.genres ?? []).join(", ")], [t("modal.score"), g.score], [t("modal.languages"), (g.languages ?? []).map(langName).join(", ")],
+              [t("modal.category"), (g.genres ?? []).map(genreLabel).join(", ")], [t("modal.score"), g.score], [t("modal.languages"), (g.languages ?? []).map(langName).join(", ")],
             ],
             desc: g.description || t("modal.noDesc"),
             sections: [{ title: t("modal.extras"), items: (g.files ?? []).filter((x) => FILE_NAME[x.kind]).map(fileRow) }],
@@ -5983,7 +6019,8 @@
           return g;
         }
         const byName = (a, b) => String(a.name).localeCompare(String(b.name), lang, { numeric: true });
-        const ORDER = { added: (a, b) => b.added - a.added || byName(a, b), size: (a, b) => (b.size ?? 0) - (a.size ?? 0) || byName(a, b), name: byName };
+        const ORDER = { added: (a, b) => b.added - a.added || byName(a, b), size: (a, b) => (b.size ?? 0) - (a.size ?? 0) || byName(a, b),
+          release: (a, b) => (b.release ?? 0) - (a.release ?? 0) || byName(a, b), name: byName };
         // The games come a page of whole rows at a time, as the Switch's do.
         let page = 1, shownPer = 0;
         function showPage(list, n, scroll = false) {
@@ -6026,19 +6063,47 @@
           await (view === "vita-games" || view === "vita-saves" ? loadGames() : loadApps());
           if (current !== view) return;
           render(view, view === "vita-games" ? page : 1);
-          if (view === "vita-games") showStats();
+          if (view === "vita-games") { showStats(); showOthers(); }
+        }
+        const countUp = (id, n) => {
+          const el = $("vita-stat-" + id);
+          if (!el.classList.contains("sk")) { el.textContent = n.toLocaleString(); return; }
+          el.classList.remove("sk"); animateCount(el, n);
+        };
+        // What the tab's other views and the retro one hold; each tile opens its view.
+        async function showOthers() {
+          countUp("saves", ROWS["vita-saves"]().length);
+          const [, r] = await Promise.all([loadApps(), available.has("retro") ? getJson("/api/retro/games?platform=vita&pageSize=1") : null]);
+          countUp("homebrew", ROWS["vita-homebrew"]().length);
+          countUp("plugins", ROWS["vita-plugins"]().length);
+          countUp("retro", r?.total ?? 0);
+        }
+        // The Switch's charts over the Vita's files, then what only the store facts tell: where, when and whose, and the largest.
+        function showCharts() {
+          const all = library ?? [];
+          const sum = (kind) => all.reduce((n, g) => n + (g.files?.find((f) => f.kind === kind)?.size ?? 0), 0);
+          const cards = all.length ? libraryCards({
+            totals: { base: { n: all.length, bytes: sum("app") }, update: { n: all.filter((g) => g.patch_version).length, bytes: sum("patch") }, dlc: { n: all.reduce((n, g) => n + (g.dlc_count ?? 0), 0), bytes: sum("dlc") } },
+            added: all.map((g) => g.added_at), genres: all.flatMap((g) => g.genres ?? []),
+          }) : [];
+          const add = (label, body) => { if (body) cards.push(chartCard(t(label).replace(/^[^:：]*[:：]\s*/, ""), "", body)); };
+          add("modal.region", commonBars(all.map((g) => g.region), regionName));
+          const years = all.map((g) => Math.floor((g.release_date ?? 0) / 10000)).filter(Boolean);
+          const first = Math.min(...years);
+          add("modal.release", years.length ? columns(Array.from({ length: Math.max(...years) - first + 1 }, (_, i) => ({ n: years.filter((y) => y === first + i).length, title: String(first + i), label: String(first + i).slice(2) }))) : "");
+          add("modal.publisher", commonBars(all.map((g) => g.publisher)));
+          const largest = [...all].sort((a, b) => b.size - a.size).slice(0, TOP_BARS);
+          add("sort.size_desc", largest.length > 1 ? hbars(largest.map((g) => ({ label: g.name, n: g.size, text: fmtBytes(g.size) })), largest[0].size) : "");
+          placeCards($("vita-charts"), cards);
         }
         function showStats() {
           const files = (library ?? []).flatMap((g) => g.files ?? []);
           const sum = (rows, of) => rows.reduce((n, x) => n + (Number(of(x)) || 0), 0);
-          for (const [id, n] of [["games", ROWS["vita-games"]().length], ["updates", files.filter((x) => x.kind === "patch").length], ["dlc", sum(library ?? [], (g) => g.dlc_count)]]) {
-            const el = $("vita-stat-" + id);
-            if (!el.classList.contains("sk")) { el.textContent = n.toLocaleString(); continue; }
-            el.classList.remove("sk"); animateCount(el, n);
-          }
+          for (const [id, n] of [["games", ROWS["vita-games"]().length], ["updates", files.filter((x) => x.kind === "patch").length], ["dlc", sum(library ?? [], (g) => g.dlc_count)]]) countUp(id, n);
           for (const id of ["size", "size-sub"]) $("vita-stat-" + id).classList.remove("sk");
           $("vita-stat-size").textContent = fmtBytes(sum(library ?? [], (g) => g.size));
           $("vita-stat-size-sub").textContent = t("stat.size_sub", files.length);
+          showCharts();
         }
         // The Vita client's download, above the games as the Switch's is.
         let client = null;
@@ -6054,6 +6119,10 @@
         }
         $("vita-client-get").addEventListener("click", () => { location.href = "/api/client/cookingfoil.vpk"; });
         for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => redraw(view), 120));
+        for (const b of document.querySelectorAll("#vita-stats [data-view]")) {
+          b.hidden = !available.has(b.dataset.view);
+          b.addEventListener("click", () => showTab(b.dataset.view));
+        }
         $("vita-games-sort").addEventListener("change", () => redraw("vita-games"));
         // A resize changes how many cards fit a page; the first card on screen stays.
         window.addEventListener("resize", debounce(() => {
@@ -6077,9 +6146,6 @@
         "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
-      // Views this server offers; the rest arrive with /api/library/info's features.
-      // The views the server offers, as it drew the menu: the same from the first paint to the last.
-      const available = new Set(__VIEWS__);
       let current = null;
       function renderSubtabs(name) {
         const box = $("subtabs");
