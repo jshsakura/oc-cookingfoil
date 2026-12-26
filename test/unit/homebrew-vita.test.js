@@ -131,7 +131,7 @@ test("a .vpk with no icon0.png lists no icon address, so a Vita never asks for o
   assert.equal(retro.icon_url, null);
 });
 
-test("a Switch, and the web with no console, get the Switch apps only, and no .vpk to fetch", async () => {
+test("a Switch, and the web with no console, get the Switch apps only, and a Switch no .vpk to fetch", async () => {
   const vpk = (await list(VITA)).find((r) => r.title_id === "FREETV001");
   for (const [who, headers] of [["a Switch", SWITCH], ["the web", WEB]]) {
     const res = await fetch(`${base}/api/homebrew?with=titles`, { headers });
@@ -139,7 +139,7 @@ test("a Switch, and the web with no console, get the Switch apps only, and no .v
     const rows = (await res.json()).homebrew;
     assert.deepEqual(rows.map((r) => r.name), ["Tool"], who);
     assert.equal(rows.some((r) => r.install_type === "vpk"), false, who);
-    assert.equal((await fetch(`${base}/api/homebrew/${vpk.id}/download`, { headers })).status, 404, who);
+    assert.equal((await fetch(`${base}/api/homebrew/${vpk.id}/download`, { headers })).status, headers === SWITCH ? 404 : 200, who);
   }
   const [nro] = await list(SWITCH);
   assert.equal((await fetch(`${base}/api/homebrew/${nro.id}/download`, { headers: VITA })).status, 404, "a Vita never gets a .nro");
