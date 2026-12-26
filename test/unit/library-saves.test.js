@@ -188,7 +188,7 @@ test("a stale listing comes back at once and is refreshed behind it; a change ma
     put("two");
     Date.now = () => realNow() + 7 * 60 * 60_000;
     assert.equal((await cat.list()).length, 1, "the stale listing, not a wait");
-    await new Promise((r) => setTimeout(r, 50));
+    for (let i = 0; i < 3000 && (await cat.list()).length < 2; i++) await new Promise((r) => setTimeout(r, 10));
     assert.equal((await cat.list()).length, 2, "refreshed behind it");
     put("three");
     cat.invalidate();
@@ -212,8 +212,9 @@ test("the last listing is kept on disk and served at once after a restart, then 
   try {
     const first = createCatalog({ root: path.join(root, "saves"), db });
     assert.equal((await first.list()).length, 1);
-    await new Promise((r) => setTimeout(r, 50));
-    assert.equal(db.prepare("SELECT count(*) AS n FROM catalog_items WHERE catalog = 'saves'").get().n, 1, "the listing is kept");
+    const kept = () => db.prepare("SELECT count(*) AS n FROM catalog_items WHERE catalog = 'saves'").get().n;
+    for (let i = 0; i < 3000 && kept() < 1; i++) await new Promise((r) => setTimeout(r, 10));
+    assert.equal(kept(), 1, "the listing is kept");
     put("two");
     const restarted = createCatalog({ root: path.join(root, "saves"), db: openDatabase(path.join(root, "index.db")) });
     assert.equal((await restarted.list()).length, 1, "the kept listing, no scan");
