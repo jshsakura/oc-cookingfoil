@@ -119,12 +119,16 @@ import { mountPictures } from "../helpers/send-picture.js";
 import { requestPlatform } from "../platforms/switch-only.js";
 import { vpkIcon } from "../meta/homebrew-vpk.js";
 
-/** The platform an app is for: a .vpk or a plugin is a Vita's, everything else a Switch's. Pure. */
-export const platformOfApp = (e) => (e.install_type === "vpk" || e.install_type === "plugin" ? "vita" : "switch");
+/** The platform an app is for: a .vpk or plugin is a Vita's, install_type "esp32" is an ESP32's, everything else a Switch's. Pure. */
+export const platformOfApp = (e) => {
+  if (e.install_type === "vpk" || e.install_type === "plugin") return "vita";
+  if (e.install_type === "esp32" || e.platform === "esp32") return "esp32";
+  return "switch";
+};
 /** Whose apps a request sees: a console its own platform's, the web and every request with no console a Switch's. */
 const viewerPlatform = (platform) => platform ?? "switch";
-/** The web, which is no console, may list the Vita's apps by asking (?platform=vita); a console never chooses. */
-const webAsks = (req) => (req.query.platform === "vita" ? "vita" : null);
+/** The web, which is no console, may list another platform's apps by asking (?platform=vita|esp32); a console never chooses. */
+const webAsks = (req) => (req.query.platform === "vita" || req.query.platform === "esp32" ? req.query.platform : null);
 
 const ID_RE = /^(gh|m)-[0-9a-f]{12}$/;
 const POLL_MS = 15 * 60 * 1000; // the tracker itself asks GitHub once per COOK_HOMEBREW_CHECK_HOURS
@@ -149,7 +153,7 @@ const keep = (write) => {
 };
 // Which reading of the folder the kept list came from: raised whenever a scan lists something an older one
 // left out (a new kind of app), so the list kept by the older server is read again on start.
-export const MANUAL_FORMAT = 2;
+export const MANUAL_FORMAT = 3;
 const formatStore = catalogStore(appDb(), "homebrew-manual-format");
 let keptFormat = formatStore.load()?.items[0]?.v ?? 0;
 const kept = manualStore.load();
@@ -164,6 +168,11 @@ let manualScan = null;
  */
 export function homebrewEnabled() {
   return manual.entries.some((e) => platformOfApp(e) === "switch") || githubTracker().entries().length > 0;
+}
+
+/** On while at least one ESP32 app or firmware is listed. */
+export function esp32Enabled() {
+  return manual.entries.some((e) => platformOfApp(e) === "esp32");
 }
 
 let rescan = null;
@@ -331,7 +340,7 @@ async function iconNro(id) {
 
 /** An entry as listed, its .nro's size and sha256 (and `hash`) those of the copy with the uploaded icon. */
 async function withIconNro(e) {
-  if (e.install_type === "title" || platformOfApp(e) === "vita" || e.archive) return e;
+  if (e.install_type === "title" || platformOfApp(e) !== "switch" || e.archive) return e;
   const copy = await iconNro(e.id);
   if (!copy) return e;
   if (copy.rel) {
@@ -362,26 +371,42 @@ export const byRecent = (a, b) => timeOf(b) - timeOf(a) || String(a.name ?? "").
 /** The service backed by this server's folders and repositories. */
 export const defaultService = {
   async list(lang = "en") {
-    const manualList = (await manualEntries()).map(({ path: _p, sha256: _s, install: _i, folder: _f, key: _k, ...e }) => ({
+    const manualList = (await manualEntries()).map(({ path: _p, sha256: _s, install: _i, folder: _f, key: _k, icon_path: _ip, ...e }) => ({
       ...e,
       files: e.files ? e.files.map(({ abs: _a, key: _k, ...f }) => f) : null,
       ...(e.archive ? { archive: (({ abs: _a, key: _k, ...a }) => a)(e.archive) } : {}),
     }));
     const entries = await Promise.all([...githubTracker().entries(), ...manualList].map(withIconNro));
     return entries
-      .map((e) => ({ ...e, ...sizeFields(e), description: descriptions.describe(e.id, lang, e.description ?? null), kind: kinds.kindOf(e.id), forwarder_cores: cores.coresOf(e.id), ...verified.fields(e.id), enabled: !disabled.isDisabled(e.id) }))
+      .map((e) => ({
+        ...e,
+        ...(platformOfApp(e) === "esp32" ? {} : sizeFields(e)),
+        description: descriptions.describe(e.id, lang, e.description ?? null),
+        kind: platformOfApp(e) === "esp32" ? e.kind : kinds.kindOf(e.id),
+        forwarder_cores: cores.coresOf(e.id),
+        ...verified.fields(e.id),
+        enabled: !disabled.isDisabled(e.id),
+      }))
       .sort(byRecent);
   },
   /** forwarder_title_id and forwarder_key. */
   shortcutInfo(e) {
-    if (platformOfApp(e) === "vita") return NO_SHORTCUT;
+    if (platformOfApp(e) !== "switch") return NO_SHORTCUT;
     const spec = shortcutSpec(shortcutApp(e));
     return spec ? { forwarder_title_id: spec.titleId, forwarder_key: spec.key } : NO_SHORTCUT;
   },
   async icon(id) {
-    const file = id.startsWith("m-")
-      ? (await manualEntries()).find((e) => e.id === id)?.path
-      : githubTracker().cachedPath(id);
+    if (id.startsWith("m-")) {
+      const entry = (await manualEntries()).find((e) => e.id === id);
+      if (entry?.icon_path) return fsp.readFile(entry.icon_path).catch(() => null);
+      const file = entry?.path;
+      if (!file) return null;
+      if (/\.nsp$/i.test(file)) return manualNspIcon(file).catch(() => null);
+      if (/\.vpk$/i.test(file)) return vpkIcon(file);
+      if (/\.(suprx|skprx|wasm|bin)$/i.test(file)) return null;
+      return (await parseAssets(file).catch(() => null))?.icon ?? null;
+    }
+    const file = githubTracker().cachedPath(id);
     if (!file) return null;
     if (/\.nsp$/i.test(file)) return manualNspIcon(file).catch(() => null);
     if (/\.vpk$/i.test(file)) return vpkIcon(file);
@@ -528,15 +553,43 @@ function changedSinceScan(res, id) {
   return res.status(503).json({ error: "the files changed since they were listed; list again in a few seconds" });
 }
 
-// Whether a Vita app has an icon to fetch (an uploaded one, or icon0.png in its .vpk), kept per build: a .vpk
-// without one lists no icon address, so a Vita does not ask for it at every start.
-const vpkIcons = new Map();
-async function hasVpkIcon(service, e) {
+// Whether a Vita or ESP32 app has an icon to fetch, kept per build so apps without one report icon_url: null.
+const checkedIcons = new Map();
+async function hasAppIcon(service, e) {
   if (media.iconVersion(e.id) && fs.existsSync(media.iconPath(e.id))) return true;
   const key = `${e.id}\0${e.hash ?? ""}`;
-  if (!vpkIcons.has(key)) vpkIcons.set(key, Boolean(await service.icon(e.id).catch(() => null)));
-  return vpkIcons.get(key);
+  if (!checkedIcons.has(key)) checkedIcons.set(key, Boolean(await service.icon(e.id).catch(() => null)));
+  return checkedIcons.get(key);
 }
+
+const esp32IconUrl = (e) => {
+  const v = media.iconVersion(e.id) ?? homebrewIconVersion(e);
+  return `/api/homebrew/${e.id}/icon?format=png&size=xs${v ? `&v=${v}` : ""}`;
+};
+
+/** An ESP32 app or firmware as the list gives it: chip, board, per-file sizes/sha256, and small PNG icon. */
+const esp32Row = (e, link, voter, hasIcon) => ({
+  description: null,
+  ...e,
+  install_dir: null,
+  install_path: null,
+  app: null,
+  title_id: null,
+  archive: null,
+  bundle_url: null,
+  files: (e.files ?? []).map((f) => ({
+    path: f.path,
+    role: f.role,
+    size: f.size,
+    sha256: f.sha256,
+    url: directUrl(`/api/homebrew/${e.id}/file?path=${encodeURIComponent(f.path)}`, link),
+  })),
+  icon_url: hasIcon ? esp32IconUrl(e) : null,
+  ...pictures(e.id),
+  ...withDirect("download_url", `/api/homebrew/${e.id}/download`, link),
+  ...NO_SHORTCUT,
+  ...votes.fields("homebrew", e.id, voter),
+});
 
 /** A Vita app as the list gives it: what a Vita installs it by, the Switch's install fields null. */
 const vpkRow = (e, link, voter, hasIcon) => ({
@@ -587,11 +640,12 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     // (?with=plugins): a client from before plugins would take one for an app.
     const plugins = String(req.query.with ?? "").split(",").includes("plugins");
     const vpks = viewer === "vita" ? apps.filter((e) => e.install_type === "vpk") : [];
-    const icons = await Promise.all(vpks.map((e) => hasVpkIcon(service, e)));
+    const esp32Apps = viewer === "esp32" ? apps : [];
+    const icons = await Promise.all([...vpks, ...esp32Apps].map((e) => hasAppIcon(service, e)));
     const list = viewer === "vita" ? [
       ...vpks.map(({ enabled: _on, ...e }, i) => vpkRow(e, link, voter, icons[i])),
       ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link, voter)) : []),
-    ] : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
+    ] : viewer === "esp32" ? esp32Apps.map(({ enabled: _on, ...e }, i) => esp32Row(e, link, voter, icons[i])) : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
       description: null,
       install_dir: null,
       ...e,
@@ -652,8 +706,9 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     const icon = custom ? fs.readFileSync(media.iconPath(req.params.id)) : await service.icon(req.params.id);
     if (!icon) return res.status(404).json({ error: "no icon" });
     const v = custom ? media.iconVersion(req.params.id) : homebrewIconVersion((await service.list()).find((e) => e.id === req.params.id));
+    const format = req.query.format === "png" ? "png" : "webp";
     const key = `${req.params.id}\0${v ?? crypto.createHash("sha1").update(icon).digest("hex")}`;
-    const { body, type } = await iconVariant(key, icon, { size: req.query.size });
+    const { body, type } = await iconVariant(key, icon, { size: req.query.size, format });
     res.set({
       "Content-Type": type,
       "Cache-Control": v && req.query.v === v ? IMMUTABLE : UNVERSIONED,
