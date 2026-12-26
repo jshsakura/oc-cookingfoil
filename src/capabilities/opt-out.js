@@ -236,7 +236,6 @@ export const LEGACY_UNREGISTERED = [
   "GET /admin/api/google",
   "GET /admin/api/inbox/:id/file",
   "GET /admin/api/library",
-  "GET /admin/api/library/browse",
   "GET /admin/api/retro-art",
   "GET /admin/api/retro-art/games",
   "GET /admin/api/stats",

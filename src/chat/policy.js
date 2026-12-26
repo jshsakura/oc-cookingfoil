@@ -31,7 +31,7 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "transfers_list", "client_logs_list", "client_log_get", "client_release", "admin_edits_list", "nsz_status", "nsz_log",
     "library_verify", "library_dropbox", "description_get", "inbox_list",
     "homebrew_list", "homebrew_sources", "homebrew_banner_candidates", "item_fields",
-    "featured_get", "library_files_search", "retro_pack", "uploads_list",
+    "featured_get", "library_browse", "retro_pack", "uploads_list",
     "patches_list", "patch_get", "patch_updates", "saves_list", "retro_game_details", "retro_variants", "retro_trash_list",
     ...Object.keys(AUTO_WRITES),
   ),

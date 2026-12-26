@@ -1,10 +1,17 @@
 /**
  * What the admin curates by hand: the rows of picked games on the consoles' home screen
- * (meta/featured.js), a file search over the library, and setting a tidy-up suggestion aside.
+ * (meta/featured.js), the library's file browser, and setting a tidy-up suggestion aside.
  */
 import { defineCapability } from "./define.js";
 import { arr, bool, int, nullable, obj, str, titleId } from "./shape.js";
 
+const KINDS = ["base", "update", "dlc", "patch", "save", "homebrew", "other"];
+// The icon address is for the page; an agent names a file by rel and an item by id.
+const SHOWN = ["name", "kind", "rel", "size", "mtime", "ext", "titleId", "game", "version", "integrity", "id", "source", "repo"];
+const ROUTE_PAGE = 500;
+// Under the 12 KB an answer may be (mcp/envelope.js), with room for the counts around the rows.
+const ITEMS_BYTES = 9000;
+const REL_NOTE = "A base, update or dlc file's rel is its path in the games folder, as library_files_remove, nsz_run_files and library_verify_run take it. A patch, save or homebrew item is named by its id to its own actions.";
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const ROW = obj({ id: str(), title: str(), bannerTitleId: nullable(titleId()), titleIds: arr(titleId()) });
 const ROW_IN = { type: "object", description: "one row: title (40 characters at most), titleIds (base title ids, 40 at most), and optionally id and bannerTitleId" };
@@ -63,33 +70,71 @@ export const curationCapabilities = [
     },
   }),
   defineCapability({
-    id: "library_files_search",
+    id: "library_browse",
     area: "library",
-    title: "Search the library's game files",
-    description: "Finds game files in the library by part of their path, file name or title id, for the paths that library_files_remove, nsz_run_files and library_verify_run take.",
+    title: "Find files the server hands out",
+    description: "Finds files across the library by name, game, size, date or file-check result, with counts per kind. For games use games_search; the patch, save and homebrew lists carry their detail.",
     input: {
       type: "object",
       properties: {
-        q: { type: "string", minLength: 2, maxLength: 100, description: "Part of a file's path, name or title id, any letter case; at least two characters" },
-        limit: { type: "integer", minimum: 1, maximum: 100, description: "How many files to return at most; 40 when left out" },
+        kind: { type: "array", items: { type: "string", enum: KINDS }, description: "Which kinds to list; base games when left out. other is stray files in the games folder" },
+        q: { type: "string", maxLength: 200, description: "Part of a file's name or path, a game's name or a title id, any letter case" },
+        game: { type: "string", description: "A title id: only that game's base, updates, DLC, patches and saves" },
+        integrity: { type: "array", items: { type: "string", enum: ["ok", "modified", "damaged", "unchecked"] }, description: "Only game files with one of these file-check results" },
+        ext: { type: "array", items: { type: "string" }, description: "Only files with one of these extensions, such as nsp or xci" },
+        minSize: { type: "integer", minimum: 0, description: "Only files of at least this many bytes in size" },
+        maxSize: { type: "integer", minimum: 0, description: "Only files of at most this many bytes in size" },
+        modifiedSince: { type: "string", description: "Only files changed since this time: a full ISO date such as 2026-12-01, or epoch seconds" },
+        sort: { type: "string", enum: ["name", "size", "mtime"], description: "What to order the files by; name when left out" },
+        order: { type: "string", enum: ["asc", "desc"], description: "Ascending or descending; asc when left out" },
+        offset: { type: "integer", minimum: 0, description: "How many files to skip; pass the last answer's next to go on from where it stopped" },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "How many files to return at most; 20 when left out, fewer when they would not fit" },
+        countsOnly: { type: "boolean", description: "true for the counts per kind and the total alone, without the files" },
       },
-      required: ["q"],
     },
     output: obj({
-      files: arr({ type: "object", description: "one file: rel (its path under the games folder), name, titleId, kind, version and size" }),
-      matched: int("files that match"),
-      total: int("game files in the library"),
-    }),
+      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why" }),
+      total: int("files that match"),
+      offset: int("how many were skipped"),
+      next: nullable(int("the offset to ask for next; null when these were the last")),
+      relNote: str("which actions take a file's rel"),
+      counts: { type: "object", description: "matches per kind: base, update, dlc, patch, save, homebrew, other" },
+      pending: bool("the stray-file scan has not finished its first pass; ask again shortly"),
+    }, { optional: ["items", "offset", "next", "relNote", "pending"] }),
     safety: "read",
-    http: { method: "GET", path: "/admin/api/library/files" },
-    handler: async (_ctx, { q: raw, limit }) => {
-      const libraryCache = await import("../meta/library-cache.js");
-      await libraryCache.get();
-      const q = String(raw ?? "").trim().toLowerCase().slice(0, 100);
-      const all = libraryCache.files();
-      const hits = q.length < 2 ? [] : all.filter((f) => [f.rel, f.name, f.titleId].some((s) => (s ?? "").toLowerCase().includes(q)));
-      hits.sort((a, b) => a.rel.localeCompare(b.rel, "ko"));
-      return { files: hits.slice(0, limit ?? 40).map(({ rel, name, titleId: id, kind, version, size }) => ({ rel, name, titleId: id ?? null, kind: kind ?? null, version: version ?? null, size })), matched: hits.length, total: all.length };
+    http: { method: "GET", path: "/admin/api/library/browse" },
+    also: ["GET /admin/api/library/files"],
+    handler: async (_ctx, input = {}) => {
+      const { browseView } = await import("../routes/admin/library-browse-api.js");
+      const { BadParam } = await import("../meta/library-browse.js");
+      const { kind, integrity, ext, countsOnly, offset = 0, limit = 20, ...rest } = input;
+      const joined = Object.fromEntries(Object.entries({ kind, integrity, ext }).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, v.join(",")]));
+      const ask = (extra) => browseView({ ...rest, ...joined, ...extra }, "en");
+      try {
+        if (countsOnly === true) {
+          const { counts, total, pending } = await ask({ counts_only: "1" });
+          return { counts, total, ...(pending ? { pending: true } : {}) };
+        }
+        // The route pages by number; an offset may sit anywhere, so the one or two route pages it spans are read.
+        const first = Math.floor(offset / ROUTE_PAGE) + 1;
+        const got = await ask({ page: first, perPage: ROUTE_PAGE, fields: SHOWN.join(",") });
+        let rows = got.items.slice(offset % ROUTE_PAGE);
+        if (rows.length < limit && first < got.pages) rows = [...rows, ...(await ask({ page: first + 1, perPage: ROUTE_PAGE, fields: SHOWN.join(",") })).items];
+        // Only as many as fit the answer are sent, and next says where they stopped, so none is skipped.
+        const items = [];
+        let bytes = 0;
+        for (const row of rows.slice(0, limit)) {
+          const lean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+          bytes += Buffer.byteLength(JSON.stringify(lean)) + 1;
+          if (items.length && bytes > ITEMS_BYTES) break;
+          items.push(lean);
+        }
+        const next = offset + items.length;
+        return { items, total: got.total, offset, next: next < got.total ? next : null, counts: got.counts, relNote: REL_NOTE, ...(got.pending ? { pending: true } : {}) };
+      } catch (err) {
+        if (err instanceof BadParam) throw fail(400, `${err.message}; help library_browse lists each argument`);
+        throw err;
+      }
     },
   }),
   defineCapability({
