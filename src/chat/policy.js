@@ -31,7 +31,7 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "transfers_list", "client_logs_list", "client_log_get", "client_release", "admin_edits_list", "nsz_status", "nsz_log",
     "library_verify", "library_dropbox", "description_get", "inbox_list",
     "homebrew_list", "homebrew_sources", "homebrew_banner_candidates", "item_fields",
-    "featured_get", "library_files_search",
+    "featured_get", "library_files_search", "retro_pack", "uploads_list",
     "patches_list", "patch_get", "patch_updates", "saves_list", "retro_game_details", "retro_variants", "retro_trash_list",
     ...Object.keys(AUTO_WRITES),
   ),
@@ -44,12 +44,12 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "description_set", "description_reset", "inbox_set",
     "homebrew_follow", "homebrew_follow_recommended", "homebrew_asset", "homebrew_check", "homebrew_description_set", "homebrew_adopt",
     "homebrew_banner_set", "item_field_set",
-    "featured_set", "library_suggestion_keep", "retro_core_system_set",
+    "featured_set", "library_suggestion_keep", "retro_pack_fill", "retro_pack_recovery_dismiss", "uploads_apply", "retro_core_system_set",
     "patch_set", "save_set", "content_move", "retro_game_name_set", "retro_game_details_set", "retro_ratings_refresh", "retro_variant_pick", "retro_trash_restore",
   ),
   ...blocked("library_files_remove", "patches_remove", "game_art_remove", "trash_release", "job_cancel", "vita_plugin_unfollow",
     "nsz_clear_finished", "nsz_purge_kept", "votes_clear", "homebrew_unfollow", "homebrew_art_remove",
-    "save_remove", "retro_game_remove", "retro_variant_trash", "retro_core_remove", "homebrew_remove", "homebrew_extra_remove"),
+    "save_remove", "retro_game_remove", "retro_variant_trash", "retro_core_remove", "homebrew_remove", "homebrew_extra_remove", "uploads_remove"),
 ]));
 
 /**
