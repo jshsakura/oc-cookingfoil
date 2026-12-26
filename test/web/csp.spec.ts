@@ -46,15 +46,19 @@ test('the home page runs with nothing refused, and its dialogs still close from 
   expect(refused).toEqual([]);
 });
 
-test('every admin page runs with nothing refused', async ({ page }) => {
-  const refused = await watch(page);
-  await signIn(page);
-  for (const where of ADMIN_PAGES) {
-    await page.goto(where);
-    await page.waitForLoadState('networkidle');
-  }
-  expect(refused).toEqual([]);
-});
+// Each page is waited on until its requests stop, so the pages are walked in parts: all of them in one test pass its time limit.
+const PARTS = 5;
+for (let part = 0; part < PARTS; part++) {
+  test(`every admin page runs with nothing refused (${part + 1} of ${PARTS})`, async ({ page }) => {
+    const refused = await watch(page);
+    await signIn(page);
+    for (const where of ADMIN_PAGES.filter((_, i) => i % PARTS === part)) {
+      await page.goto(where);
+      await page.waitForLoadState('networkidle');
+    }
+    expect(refused).toEqual([]);
+  });
+}
 
 test('markup that arrives from outside does not run, while the script of the page does', async ({ page }) => {
   const refused = await watch(page);
