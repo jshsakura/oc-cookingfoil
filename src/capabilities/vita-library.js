@@ -45,6 +45,7 @@ export const vitaLibraryCapabilities = [
     input: { type: "object", properties: {} },
     output: obj({ games: arr(GAME, "by name") }),
     safety: "read",
+    mcp: true,
     http: { method: "GET", path: "/api/vita/library/" },
     handler: async () => {
       const { vitaLibrary, gameRow } = await import("../routes/vita-library.js");

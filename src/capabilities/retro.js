@@ -45,6 +45,11 @@ const badInput = (message) => Object.assign(new Error(message), { status: 400 })
 /** A started job as the admin route shows it, without its promise. */
 const shown = ({ done: _done, ...rest }) => rest;
 
+const notFound = (message) => Object.assign(new Error(message), { status: 404 });
+const JOB = obj({ started: bool(), kind: oneOf(["install", "update"]), cores: arr(str("core id"), "the cores the job was started for; empty for an update, which finds its own"), startedAt: num("epoch ms") });
+const CHANGES = str("what approving would do, in one line");
+const coresView = async () => (await import("../routes/admin/retro-cores-api.js")).retroCoresView();
+
 export const retroCapabilities = [
   defineCapability({
     id: "retro_core_files",
@@ -52,7 +57,14 @@ export const retroCapabilities = [
     title: "Get one RetroArch core's files",
     description: "Lists one core's .nro and .info in the RetroArch base pack with size, sha256 and url. Empty when the pack has no such core.",
     input: { type: "object", properties: { core: CORE_ARG }, required: ["core"] },
+    output: obj({
+      core: str(),
+      files: arr(obj({ path: str("path in the pack"), size: int("bytes"), sha256: str(), url: str("where a console downloads it") }, { optional: ["path", "size", "sha256", "url"] }), "empty when the pack has no such core"),
+      pending: bool("the pack is still being read; ask again after retryAfter seconds"),
+      retryAfter: int("seconds"),
+    }, { optional: ["core", "files", "pending", "retryAfter"] }),
     safety: "read",
+    mcp: true,
     http: { method: "GET", path: "/api/retro/base-pack/core/:core" },
     handler: async (_ctx, { core }) => {
       const { baseCoreFiles } = await import("../routes/retro.js");
@@ -66,6 +78,12 @@ export const retroCapabilities = [
     title: "Fetch missing RetroArch cores",
     description: "Starts one job that fetches the missing cores of consoles with games from the libretro nightly buildbot. Writes only new files.",
     input: { type: "object", properties: {} },
+    output: obj({ started: bool(), reason: oneOf(["off", "busy", "recovery", "nothing"], "why no job started"), cores: arr(str("core id"), "the cores the job fetches") }, { optional: ["reason"] }),
+    preview: async () => {
+      const cores = [...new Set((await coresView()).systems.filter((s) => s.core && ["will-install", "missing", "failed", "not-in-nightly", "not-in-repo"].includes(s.coreState?.state) && s.coreState.reason !== "upload").map((s) => s.core))].sort();
+      return { cores, changes: cores.length ? "Starts one job downloading these cores into the pack. Nothing in place is replaced." : "No console with games lacks a core the server may fetch; no job would start." };
+    },
+    previewOutput: obj({ cores: arr(str("core id"), "cores a console with games lacks, those that failed before included"), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/auto" },
     handler: async () => {
@@ -113,6 +131,16 @@ export const retroCapabilities = [
     title: "Switch a RetroArch core on or off",
     description: "Switches a core on or off for every console. Off: it leaves the console pack and is not fetched; its games stay listed with coreOff and refuse downloads (409).",
     input: { type: "object", properties: { core: { type: "string", description: "The core id as in its file name, e.g. mgba for mgba_libretro_libnx.nro" }, enabled: { type: "boolean", description: "true switches the core on again, false switches it off for every console" } }, required: ["core", "enabled"] },
+    output: obj({ core: str(), enabled: bool() }),
+    preview: async (_ctx, { core, enabled }) => {
+      const coreSettings = await import("../retro/core-settings.js");
+      if (typeof enabled !== "boolean" || !coreSettings.isCore(core)) throw badInput("core and enabled (true/false) are required");
+      const now = !coreSettings.off().has(core);
+      const systems = (await coresView()).systems.filter((s) => s.core === core).map((s) => ({ id: s.id, games: s.games ?? 0 }));
+      const changes = now === enabled ? "It is so already; nothing changes." : enabled ? "Back in the console pack; its games download again." : "Leaves the console pack and is no longer fetched; its games stay listed and refuse downloads.";
+      return { core, enabled: { from: now, to: enabled }, systems, changes };
+    },
+    previewOutput: obj({ core: str(), enabled: obj({ from: bool(), to: bool() }), systems: arr(obj({ id: str("retro system id"), games: int() }), "consoles whose games start with it"), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/enabled" },
     handler: async (_ctx, { core, enabled }) => {
@@ -134,6 +162,18 @@ export const retroCapabilities = [
       },
       required: ["core", "source"],
     },
+    output: obj({ core: str(), source: oneOf(["nightly", "repo", "upload"]) }),
+    preview: async (_ctx, { core, source }) => {
+      const coreSettings = await import("../retro/core-settings.js");
+      if (!coreSettings.isCore(core) || !coreSettings.SOURCES.includes(source)) throw badInput("core and source (nightly, repo, upload) are required");
+      const from = coreSettings.sourceOf(core);
+      const changes = from === source ? "It is so already; nothing changes."
+        : source === "upload" ? "The upkeep stops fetching and replacing this core; the file in place stays."
+        : source === "repo" ? `The upkeep takes it from the core repository (${coreSettings.repo() ?? "none set: set one with retro_core_repo"}) from its next pass.`
+        : "The upkeep takes it from the libretro nightly buildbot from its next pass.";
+      return { core, source: { from, to: source }, changes };
+    },
+    previewOutput: obj({ core: str(), source: obj({ from: str(), to: str() }), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/source" },
     handler: async (_ctx, { core, source }) => {
@@ -148,6 +188,15 @@ export const retroCapabilities = [
     title: "Set the RetroArch core repository",
     description: "Sets the GitHub repository whose latest release supplies <core>_libretro_libnx.nro (or .nro.zip) to cores with source repo. An empty repo clears it.",
     input: { type: "object", properties: { repo: { type: "string", description: "owner/name of a GitHub repository with Switch core releases, e.g. owner/switch-cores; empty clears it" } }, required: ["repo"] },
+    output: obj({ repo: nullable(str("owner/name, null when cleared")) }),
+    preview: async (_ctx, { repo }) => {
+      const coreSettings = await import("../retro/core-settings.js");
+      if (typeof repo !== "string" || !coreSettings.isRepo(repo)) throw badInput("not an owner/name repository");
+      const to = repo.trim() || null;
+      const using = Object.entries(coreSettings.sources()).filter(([, source]) => source === "repo").map(([core]) => core).sort();
+      return { repo: { from: coreSettings.repo(), to }, cores: using, changes: to ? "Cores with source repo are taken from this repository's latest release from the next pass." : "Clears it; cores with source repo are not fetched until one is set." };
+    },
+    previewOutput: obj({ repo: obj({ from: nullable(str()), to: nullable(str()) }), cores: arr(str("core id"), "cores whose source is repo"), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/repo" },
     handler: async (_ctx, { repo }) => {
@@ -162,6 +211,12 @@ export const retroCapabilities = [
     title: "Update the server's RetroArch cores",
     description: "Starts one job replacing each core the server placed whose nightly CRC-32 changed. A user's own core is never touched.",
     input: { type: "object", properties: {} },
+    output: JOB,
+    preview: async () => {
+      const cores = (await coresView()).cores.filter((c) => !c.off && c.origin === "official").map((c) => c.core);
+      return { cores, changes: "Starts one job comparing the server's own cores with their source and replacing those that changed. Modified and extra cores stay as they are." };
+    },
+    previewOutput: obj({ cores: arr(str("core id"), "cores of the official build that are switched on; the job leaves out any the admin uploaded"), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/update" },
     handler: async () => {
@@ -176,6 +231,16 @@ export const retroCapabilities = [
     title: "Fetch one RetroArch core",
     description: "Starts one job fetching a core the pack lacks from its source (nightly or the core repository), such as a recommended core. A core in the pack or set to the admin's upload is left alone.",
     input: { type: "object", properties: { core: CORE_ARG }, required: ["core"] },
+    output: JOB,
+    preview: async (_ctx, { core }) => {
+      const coreSettings = await import("../retro/core-settings.js");
+      if (!coreSettings.isCore(core)) throw badInput("core is a core id such as mgba");
+      const inPack = (await coresView()).cores.some((c) => c.core === core);
+      const source = coreSettings.sourceOf(core);
+      const changes = inPack ? "It is in the pack already; nothing is fetched." : source === "upload" ? "Its source is the admin's own upload; nothing is fetched." : `Starts one job downloading it from its source (${source}).`;
+      return { core, source, inPack, changes };
+    },
+    previewOutput: obj({ core: str(), source: oneOf(["nightly", "repo", "upload"]), inPack: bool(), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/install" },
     handler: async (_ctx, { core }) => {
@@ -255,6 +320,14 @@ export const retroCapabilities = [
       },
       required: ["game", "approve"],
     },
+    output: obj({ ok: bool(), result: oneOf(["ok", "no-game", "no-guess"]) }),
+    preview: async (_ctx, { game, approve }) => {
+      const guess = await (await import("../routes/admin/retro-ko-api.js")).retroKoGuess(game);
+      if (guess === "no-game") throw notFound(`no retro game ${game}; retro_ko_names lists the guesses`);
+      if (guess === "no-guess") throw notFound(`${game} has no Korean title guess waiting; retro_ko_names lists them`);
+      return { game: guess, approve: approve === true, changes: approve === true ? `"${guess.ko}" becomes the game's Korean name.` : "The guess is turned down for good and not suggested again." };
+    },
+    previewOutput: obj({ game: obj({ id: str(), system: str(), name: str("name from the file"), ko: str("the guessed Korean title"), en: nullable(str()) }), approve: bool(), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-ko/guess" },
     handler: async (_ctx, { game, approve }) => {
@@ -286,6 +359,12 @@ export const retroCapabilities = [
     title: "Read retro ROM content hashes",
     description: "Starts one background pass reading CRC-32, SHA-1 and SHA-256 of new and changed retro ROM files. ROM files are only read.",
     input: { type: "object", properties: {} },
+    output: obj({ started: bool() }),
+    preview: async () => {
+      const { index } = await (await import("../routes/admin/retro-ko-api.js")).retroKoReview("en");
+      return { index, changes: index.busy ? "A pass is running; this queues the files it has not reached." : "Starts one background pass that reads new and changed ROM files. Nothing is written to the retro folder." };
+    },
+    previewOutput: obj({ index: { type: "object", description: "how many ROM files have their hashes, how many wait, and busy" }, changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-ko/index" },
     handler: async () => {

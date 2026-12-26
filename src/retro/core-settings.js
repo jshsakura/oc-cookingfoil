@@ -52,6 +52,10 @@ export function off() {
 export const offKey = () => [...off()].sort().join(",");
 
 /** Switches a core on or off. False for a malformed id. */
+/** Whether `core` reads as a core id, and `name` as an owner/name repository or nothing (to clear it). */
+export const isCore = (core) => CORE_RE.test(String(core));
+export const isRepo = (name) => !name || REPO_RE.test(String(name).trim());
+
 export function setEnabled(core, enabled) {
   if (!CORE_RE.test(String(core))) return false;
   write(core, { off: !enabled });
