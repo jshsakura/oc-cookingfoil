@@ -278,7 +278,7 @@ export const retroUpkeepCapabilities = [
     id: "retro_trash_list",
     area: "retro",
     title: "List the retro trash",
-    description: "The retro games moved to the retro trash, newest first, each with the entry id that retro_trash_restore takes, its system, name, size and when it went.",
+    description: "What was moved to the retro trash, games and cores, newest first, each with the entry id that retro_trash_restore takes, its name, size and when it went.",
     input: { type: "object", properties: {} },
     output: obj({ items: arr({ type: "object", description: "one entry: entry, id, system, name, file, size, trashedAt and files" }) }),
     safety: "read",
@@ -292,8 +292,8 @@ export const retroUpkeepCapabilities = [
   defineCapability({
     id: "retro_trash_restore",
     area: "retro",
-    title: "Restore a retro game from the trash",
-    description: "Puts one entry of the retro trash back where it was. A file whose place was taken meanwhile comes back beside it under a numbered name.",
+    title: "Restore from the retro trash",
+    description: "Puts one entry of the retro trash, a game or a core, back where it was. A file whose place was taken meanwhile comes back beside it under a numbered name.",
     input: { type: "object", properties: { entry: { type: "string", description: "The entry's id from retro_trash_list, as its entry field gives it" } }, required: ["entry"] },
     output: obj({ ok: bool(), id: str("the game's id") }, { optional: ["id"], description: "also renamed, when a file came back under another name" }),
     preview: async (_ctx, { entry }) => {

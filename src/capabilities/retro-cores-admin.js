@@ -73,7 +73,7 @@ export const retroCoresAdminCapabilities = [
     title: "Trash a core",
     description: "Moves one core out of the pack to the retro trash. A core that games use is refused unless force is true; those games then have no core until one is set.",
     input: { type: "object", properties: { core: CORE, force: { type: "boolean", description: "true to move it although games use it; they then do not start until a core is set" } }, required: ["core"] },
-    output: obj({ core: str(), file: str(), size: int("bytes") }, { description: "also the retro trash entry it went to" }),
+    output: obj({ core: str(), using: int("games that used it"), entry: str("the retro trash entry, for retro_trash_restore") }, { description: "also what the retro trash recorded: id and files" }),
     preview: async (_ctx, { core, force }) => {
       const row = await coreRow(core);
       const { catalog } = await env();

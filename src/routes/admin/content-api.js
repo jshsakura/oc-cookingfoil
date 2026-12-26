@@ -206,18 +206,24 @@ export async function removeContent(kind, id, by) {
   return out.id;
 }
 
+/** What a move would do, checked and nothing moved: the item, the target game `to` and the folder `dest` it would become. Throws ContentError. */
+export async function checkMove(kind, id, rawTo) {
+  const found = await findContent(kind, id);
+  const to = String(rawTo ?? "").trim().toUpperCase();
+  if (!isBase(to)) throw new ContentError(400, "content.badTarget");
+  if (to === found.titleId) throw new ContentError(400, "content.sameGame");
+  const dest = inside(found.root, to, found.folder);
+  if (!dest || fs.existsSync(dest)) throw new ContentError(409, "content.folderTaken");
+  return { ...found, to, dest };
+}
+
 /**
  * Moves a game's patch or save to another game (`to`, a base title id): a patch's own paths
  * follow it, its information moves in the store, its marks go into the journal line so undoing
  * the move brings them back. Throws ContentError.
  */
 export async function moveContent(kind, id, rawTo, by) {
-const { root, dir, titleId, folder } = await findContent(kind, id);
-const to = String(rawTo ?? "").trim().toUpperCase();
-  if (!isBase(to)) throw new ContentError(400, "content.badTarget");
-  if (to === titleId) throw new ContentError(400, "content.sameGame");
-  const dest = inside(root, to, folder);
-  if (!dest || fs.existsSync(dest)) throw new ContentError(409, "content.folderTaken");
+  const { root, dir, titleId, folder, to, dest } = await checkMove(kind, id, rawTo);
   // Built beside the destination, then renamed into place in one step.
   const work = path.join(root, to, `.moving-${crypto.randomBytes(4).toString("hex")}`);
   await fsp.mkdir(work, { recursive: true });

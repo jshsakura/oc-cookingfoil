@@ -38,12 +38,23 @@ async function followed(repo) {
 }
 const brief = (a) => ({
   id: a.id, platform: a.platform, name: a.name, version: a.version ?? null, size: a.size ?? 0, source: a.source ?? null,
-  kind: a.kind ?? null, enabled: a.enabled !== false, verified: a.verified === true, patches: a.patches?.length ?? 0, saves: a.saves?.length ?? 0,
+  kind: a.kind ?? null, enabled: a.platform === "vita" ? null : a.enabled !== false, verified: a.verified === true, patches: a.patches?.length ?? 0, saves: a.saves?.length ?? 0,
 });
 const sourceBrief = ({ id, repo, pattern, tag, released_at, checked_at, chosen, cached, error, kind }) =>
   ({ id, repo, pattern: pattern ?? null, tag: tag ?? null, released_at: released_at ?? null, checked_at: checked_at ?? null, chosen: chosen ?? null, cached: cached === true, error: error ?? null, kind });
 const SOURCE = { type: "object", description: "one repository: id, repo, pattern, tag, released_at, checked_at, chosen (the release file in use), cached, error and kind" };
 const APP = { type: "object", description: "the app as the admin page lists it: id, platform, name, version, size, kind, cores, enabled, verified, source, its pictures, and its patches and saves" };
+
+/** Refuses a release-file pattern the store would refuse, before anything is asked of it. */
+async function pattern(asset) {
+  const src = await sources();
+  try {
+    src.cleanPattern(asset);
+  } catch (err) {
+    if (err instanceof src.SourceError) throw fail(400, `${err.message}; give a file name or a pattern with * that ends in .nro or .zip`);
+    throw err;
+  }
+}
 
 /** Turns a refusal of the shared removal into one that says where to look. */
 async function removal(run) {
@@ -77,7 +88,7 @@ export const homebrewCapabilities = [
     output: obj({
       apps: arr(obj({
         id: str(), platform: str("switch or vita"), name: str(), version: nullable(str()), size: int("bytes"), source: nullable(str("github or manual")),
-        kind: nullable(str("tool or port; null on a Vita app")), enabled: bool("consoles see it"), verified: bool(), patches: int(), saves: int(),
+        kind: nullable(str("tool or port; null on a Vita app")), enabled: nullable(bool("consoles see it; null on a Vita app, which has no such switch")), verified: bool(), patches: int(), saves: int(),
       })),
       total: int("apps that match, before offset and limit"),
       held: arr({ type: "object", description: "a hand-placed folder kept off the list: folder and reason" }),
@@ -133,9 +144,12 @@ export const homebrewCapabilities = [
       required: ["repo"],
     },
     output: obj({ source: nullable(SOURCE) }),
-    preview: async (_ctx, { repo }) => {
-      const has = (await sources()).list().some((s) => s.repo.toLowerCase() === String(repo).replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "").toLowerCase());
-      return { repo: String(repo), followed: has, changes: has ? "It is followed already; this only sets the release file when asset is given." : "Follows the repository, downloads its latest release now and shows the app to consoles." };
+    preview: async (_ctx, { repo, asset }) => {
+      const name = String(repo ?? "").trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "");
+      if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(name)) throw fail(400, "repo is owner/name or a github.com address");
+      await pattern(asset);
+      const has = (await sources()).list().some((s) => s.repo.toLowerCase() === name.toLowerCase());
+      return { repo: name, followed: has, changes: has ? "It is followed already: this checks it for a new release and changes nothing else. homebrew_asset picks its release file." : "Follows the repository, downloads its latest release now and shows the app to consoles." };
     },
     previewOutput: obj({ repo: str(), followed: bool("followed already"), changes: CHANGES }),
     safety: "write",
@@ -177,7 +191,14 @@ export const homebrewCapabilities = [
       const [{ RECOMMENDED }, src, hb, { default: debug }] = await Promise.all([import("../meta/homebrew-recommended.js"), sources(), import("../routes/homebrew.js"), import("../debug.js")]);
       const wanted = Array.isArray(input.repos) ? input.repos : RECOMMENDED.map((r) => r.repo);
       const known = new Set(RECOMMENDED.map((r) => r.repo));
-      const added = wanted.filter((r) => known.has(r)).map((r) => src.add(r).repo);
+      const added = [];
+      try {
+        for (const r of wanted) if (known.has(r)) added.push(src.add(r).repo);
+      } catch (err) {
+        if (!(err instanceof src.SourceError)) throw err;
+        await hb.sourcesChanged();
+        throw fail(400, `${err.message}; ${added.length} were followed before it stopped, and homebrew_sources shows them`);
+      }
       await hb.sourcesChanged();
       (async () => { for (const repo of added) await hb.githubTracker().checkNow(repo); })().catch((err) => debug.error("homebrew: check of new repos failed: %s", err.message));
       return { added };
@@ -196,6 +217,7 @@ export const homebrewCapabilities = [
     output: obj({ source: nullable(SOURCE) }),
     preview: async (_ctx, { repo, asset }) => {
       const s = await followed(repo);
+      await pattern(asset);
       const status = (await sourcesApi()).statusOf(s.repo);
       return { repo: s.repo, chosen: status?.chosen ?? null, assets: (status?.assets ?? []).map((a) => (typeof a === "string" ? a : a.name)).filter(Boolean), changes: asset ? `Uses the release file matching ${asset} and fetches it now.` : "Lets the server choose the release file again and fetches it now." };
     },

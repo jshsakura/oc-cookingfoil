@@ -86,6 +86,7 @@ test("a save's information is edited field by field", async () => {
   const out = await call("save_set", { id: save.id, sourceName: "a friend", nameKo: "올 클리어" });
   assert.deepEqual([out.meta.name, out.meta.gameVersion, out.meta.ko.name], ["Full clear", "1.0.0", "올 클리어"]);
   await refuses(registry.byId("save_set").preview({}, { id: save.id, sourceUrl: "ftp://x" }), 400);
+  assert.deepEqual(registry.byId("save_set").input.properties.saveType.enum, ["device", "account", null], "a kind the server would drop cannot be sent");
   await refuses(registry.byId("save_set").preview({}, { id: "0100AAAA00010000-000000000000", name: "x" }), 404);
 });
 
@@ -94,6 +95,8 @@ test("a patch moves to another game with its own paths, and its information goes
   const p = await preview("content_move", { kind: "patch", id: patch.id, titleId: OTHER });
   assert.deepEqual([p.from, p.to, p.folder], [TID, OTHER, "kopatch"]);
   assert.ok(has("patches", `${TID}/kopatch`), "the preview moved nothing");
+  await refuses(registry.byId("content_move").preview({}, { kind: "patch", id: patch.id, titleId: "nope" }), 400);
+  await refuses(registry.byId("content_move").preview({}, { kind: "patch", id: patch.id, titleId: TID }), 400);
   await refuses(registry.byId("content_move").handler(BY, { kind: "patch", id: patch.id, titleId: TID }), 400);
   await refuses(registry.byId("content_move").handler(BY, { kind: "patch", id: patch.id, titleId: "0100BBBB00020800" }), 400);
   assert.deepEqual(await call("content_move", { kind: "patch", id: patch.id, titleId: OTHER }), { ok: true, from: TID, to: OTHER, folder: "kopatch" });
@@ -180,4 +183,15 @@ test("the core actions refuse a core or console that is not there, each saying w
   for (const id of ["retro_core_official", "retro_core_user_version", "retro_rom_restore"]) assert.equal(registry.byId(id), undefined, `${id} stays the admin page's`);
   const p = await preview("retro_core_system_set", { system: "gba", core: null });
   assert.match(p.changes, /already/);
+});
+
+test("a core that is in the pack goes to the retro trash, and the answer carries the entry to restore it by", async () => {
+  put("retro", "retroarch/cores/testcore_libretro_libnx.nro", "CORE");
+  const { coreFile, packDirOf } = await import("../../src/retro/pack-status.js");
+  const abs = path.join(packDirOf(dirs.retro), coreFile("testcore"));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, "CORE");
+  const out = await call("retro_core_remove", { core: "testcore" });
+  assert.equal(fs.existsSync(abs), false);
+  assert.ok((await call("retro_trash_list")).items.some((i) => i.entry === out.entry));
 });

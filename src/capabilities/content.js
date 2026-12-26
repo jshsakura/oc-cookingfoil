@@ -87,7 +87,7 @@ export const contentCapabilities = [
         description: { type: "string", maxLength: 2000, description: "What the save holds, such as how far the game is; empty for none" },
         descriptionKo: { type: "string", maxLength: 2000, description: "The description in Korean; empty for none" },
         gameVersion: { type: "string", maxLength: 40, description: "The game version the save is from, as text such as 1.0.3; empty for none" },
-        saveType: { type: ["string", "null"], description: "The save's kind, one of the values saves_list shows on other saves; null for none" },
+        saveType: { type: ["string", "null"], enum: ["device", "account", null], description: "The save's kind: device for a console's save, account for one user's; null for none" },
         sourceName: { type: "string", maxLength: 120, description: "Who or where the save came from; empty drops the source and its address" },
         sourceUrl: { type: "string", maxLength: 300, description: "The source's web address, starting with http:// or https://; empty for none" },
       },
@@ -122,14 +122,14 @@ export const contentCapabilities = [
     },
     output: obj({ ok: bool(), from: titleId(), to: titleId(), folder: str("the folder's name, which stays the same") }),
     preview: async (_ctx, { kind, id, titleId: to }) => content(async () => {
-      const found = await (await api()).findContent(kind, String(id));
-      const target = String(to ?? "").trim().toUpperCase();
+      const found = await (await api()).checkMove(kind, String(id), to);
+      const target = found.to;
       const game = (await import("../meta/game-info.js")).gameOf(target);
       return {
         kind, id: String(id), from: found.titleId, to: target, folder: found.folder, game: game ? game.names?.ko ?? game.name ?? null : null,
         changes: `Moves the ${kind} folder ${found.folder} from ${found.titleId} to ${target}; its verified mark and votes go, and trash_undo puts it all back.`,
       };
-    }, "patches_list and saves_list show the ids"),
+    }, "patches_list and saves_list show the ids, and the target is a base title id from games_search whose game holds no folder of that name"),
     previewOutput: obj({ kind: str(), id: str(), from: titleId(), to: str("the game it would move to"), folder: str(), game: nullable(str("that game's name, when the server knows it")), changes: str() }),
     safety: "write",
     mcp: true,

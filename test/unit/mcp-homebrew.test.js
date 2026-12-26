@@ -92,6 +92,8 @@ test("a switch previews before and after, changes nothing, then is set and logge
   assert.ok(edits.some((e) => e.id === APP && e.key === "kind" && e.via === "mcp"));
   assert.match((await preview("item_field_set", { kind: "homebrew", id: APP, key: "kind", value: "port" })).changes, /already/);
   await refuses(registry.byId("item_field_set").handler({}, { kind: "homebrew", id: APP, key: "kind", value: "game" }), 400);
+  await refuses(registry.byId("item_field_set").preview({}, { kind: "homebrew", id: APP, key: "kind", value: "game" }), 400);
+  await refuses(registry.byId("item_field_set").preview({}, { kind: "homebrew", id: APP, key: "verified", value: "yes" }), 400);
   await refuses(registry.byId("item_fields").handler({}, { kind: "homebrew", id: "m-000000000000" }), 404);
 });
 
@@ -115,6 +117,8 @@ test("the repository actions preview without following anything, and refuse a re
   for (const id of ["homebrew_asset", "homebrew_unfollow"]) await refuses(registry.byId(id).preview({}, { repo: "owner/app", asset: "" }), 404);
   await refuses(registry.byId("homebrew_check").preview({}, { repo: "owner/app" }), 404);
   await refuses(registry.byId("homebrew_follow").handler({}, { repo: "not a repository" }), 400);
+  await refuses(registry.byId("homebrew_follow").preview({}, { repo: "not a repository" }), 400);
+  await refuses(registry.byId("homebrew_follow").preview({}, { repo: "owner/app", asset: "build.exe" }), 400);
   const view = await call("homebrew_sources");
   assert.equal(view.sources.length, 0);
   assert.ok(view.recommended.length > 0 && view.recommended.every((r) => r.added === false));

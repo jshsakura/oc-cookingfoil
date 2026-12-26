@@ -56,6 +56,8 @@ export const itemCapabilities = [
       const now = await (await import("../meta/item-fields.js")).listFields(kind, id);
       const field = now.find((f) => f.key === key);
       if (!field) throw fail(400, `${kind} has no field ${String(key).slice(0, 40)}; item_fields lists them`);
+      const fits = field.type === "toggle" ? typeof value === "boolean" : (field.options ?? []).some((o) => o.value === value);
+      if (!fits) throw fail(400, field.type === "toggle" ? `${key} takes true or false` : `${key} takes one of ${(field.options ?? []).map((o) => o.value).join(", ")}`);
       return { kind, id: String(id), key, before: field.value, after: value, changes: field.value === value ? "It has this value already; nothing changes." : `Sets ${key} from ${field.value} to ${value} and writes the change to the edit history.` };
     }),
     previewOutput: obj({ kind: str(), id: str(), key: str(), before: { type: ["boolean", "string"], description: "the value now" }, after: { type: ["boolean", "string"], description: "the value asked for" }, changes: str() }),
