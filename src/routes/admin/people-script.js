@@ -95,7 +95,7 @@ async function removeUser(name){
 const ACCOUNT_STATUS={pending:[topText('pp.devWait'),'warn'],approved:[topText('pp.devApproved'),'on'],disabled:[topText('pp.devDisabled'),'off']};
 let accountsLoaded=false;
 // A console's kind, by its product name in every language.
-const PLATFORM_NAMES={switch:'Switch',vita:'PS Vita'};
+const PLATFORM_NAMES={switch:'Switch',vita:'PS Vita',esp32:'ESP32'};
 const platformName=(p)=>PLATFORM_NAMES[p||'switch']||p;
 const sizeText=(n)=>n>=1073741824?(n/1073741824).toFixed(1)+' GB':n>=1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 // What each account keeps in console backups: counts only, secret files as a number.

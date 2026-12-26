@@ -1338,6 +1338,7 @@
         <nav class="tabs" role="tablist" aria-label="views">
           <button type="button" role="tab" data-tab="games"><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="5" height="12" rx="2.5"/><rect x="17" y="6" width="5" height="12" rx="2.5"/><rect x="7" y="6" width="10" height="12"/></svg><span data-i18n="tab.switch"></span></button>
           <button type="button" role="tab" data-tab="vita" id="vita-tab"__TAB_VITA__><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="6.5" width="21" height="11" rx="5.5"/><rect x="7.5" y="9" width="9" height="6" rx="1"/></svg><span data-i18n="tab.vita"></span></button>
+          <button type="button" role="tab" data-tab="esp32" id="esp32-tab"__TAB_ESP32__><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg><span data-i18n="tab.esp32"></span></button>
           <button type="button" role="tab" data-tab="retro" id="retro-tab"__TAB_RETRO__><svg class="tab-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="6"/><path d="M6.5 12h4M8.5 10v4"/><circle cx="15" cy="12.5" r="1"/><circle cx="17.5" cy="10.5" r="1"/></svg><span data-i18n="tab.retro"></span></button>
         </nav>
         <div class="lang-menu" id="lang-menu">
@@ -1585,6 +1586,19 @@
           <div class="xlist" id="vita-plugins-list" aria-busy="true"></div>
           <p class="empty" id="vita-plugins-empty" hidden></p>
         </div>
+
+        <div data-tab-panel="esp32" hidden>
+          <h2><span data-i18n="tab.esp32"></span><span class="rule"></span><span class="count" id="esp32-count">0</span></h2>
+          <div class="toolbar"><input class="search" id="esp32-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="esp32-sort" data-xsort="esp32">
+            <option value="updated" data-i18n="sort.added_desc"></option>
+            <option value="name" data-i18n="sort.name_asc"></option>
+            <option value="size" data-i18n="sort.size_desc"></option>
+          </select>
+          </div>
+          <div class="xlist" id="esp32-list" aria-busy="true"></div>
+          <p class="empty" id="esp32-empty" hidden></p>
+        </div>
       </div>
 
       <div class="footer">
@@ -1784,6 +1798,10 @@
           "tab.extras": "패치·세이브",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
+          "tab.esp32": "ESP32",
+          "esp32.wasm": "WASM-4",
+          "esp32.firmware": "펌웨어",
+          "esp32.none": "<strong>아직 등록된 ESP32 앱이 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 앱이나 펌웨어를 넣으면 여기에 나타납니다.",
           "client.vitaTitle": "CookingFoil 클라이언트 (PS Vita)",
           "client.vitaHint": "VPK 를 받아 Vita 에 설치하면 앱 안에서 이 서버로 연결해 게임, 홈브류, 플러그인, 레트로를 받습니다.",
           "tab.plugins": "플러그인",
@@ -1827,6 +1845,8 @@
           "xm.released": "이 버전 출시일",
           "xm.latest": "최신 버전",
           "xm.kind": "종류",
+          "xm.chip": "칩",
+          "xm.board": "보드",
           "xm.languages": "지원 언어",
           "xm.firmware": "필요 펌웨어",
           "xm.stars": "GitHub 별",
@@ -2151,6 +2171,10 @@
           "tab.extras": "Patches & saves",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
+          "tab.esp32": "ESP32",
+          "esp32.wasm": "WASM-4",
+          "esp32.firmware": "Firmware",
+          "esp32.none": "<strong>No ESP32 apps yet.</strong>They show up here once the admin puts an ESP32 cartridge or firmware in the homebrew folder.",
           "client.vitaTitle": "CookingFoil client (PS Vita)",
           "client.vitaHint": "Install the VPK on your Vita; the app connects to this server for games, homebrew, plugins and retro.",
           "tab.plugins": "Plugins",
@@ -2194,6 +2218,8 @@
           "xm.released": "Version released",
           "xm.latest": "Latest version",
           "xm.kind": "Type",
+          "xm.chip": "Chip",
+          "xm.board": "Board",
           "xm.languages": "Languages",
           "xm.firmware": "Required firmware",
           "xm.stars": "GitHub stars",
@@ -2517,6 +2543,10 @@
           "tab.extras": "パッチ・セーブ",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
+          "tab.esp32": "ESP32",
+          "esp32.wasm": "WASM-4",
+          "esp32.firmware": "ファームウェア",
+          "esp32.none": "<strong>ESP32 アプリはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 アプリやファームウェアを入れるとここに表示されます。",
           "client.vitaTitle": "CookingFoil クライアント (PS Vita)",
           "client.vitaHint": "VPK を Vita にインストールすると、アプリがこのサーバーに接続してゲームや自作アプリ、プラグイン、レトロを受け取れます。",
           "tab.plugins": "プラグイン",
@@ -2560,6 +2590,8 @@
           "xm.released": "このバージョンの公開日",
           "xm.latest": "最新バージョン",
           "xm.kind": "種類",
+          "xm.chip": "チップ",
+          "xm.board": "ボード",
           "xm.languages": "対応言語",
           "xm.firmware": "必要ファームウェア",
           "xm.stars": "GitHub スター",
@@ -2883,6 +2915,10 @@
           "tab.extras": "補丁・存檔",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
+          "tab.esp32": "ESP32",
+          "esp32.wasm": "WASM-4",
+          "esp32.firmware": "韌體",
+          "esp32.none": "<strong>還沒有 ESP32 應用。</strong>管理員將 ESP32 遊戲或韌體放入自製軟體資料夾後，會顯示在這裡。",
           "client.vitaTitle": "CookingFoil 用戶端 (PS Vita)",
           "client.vitaHint": "把 VPK 安裝到 Vita 後，應用程式會連到此伺服器下載遊戲、自製軟體、外掛與復古遊戲。",
           "tab.plugins": "插件",
@@ -2926,6 +2962,8 @@
           "xm.released": "此版本發布日期",
           "xm.latest": "最新版本",
           "xm.kind": "類型",
+          "xm.chip": "晶片",
+          "xm.board": "開發板",
           "xm.languages": "支援語言",
           "xm.firmware": "所需韌體",
           "xm.stars": "GitHub 星數",
@@ -3272,6 +3310,7 @@
         $("ports-search").placeholder = t("homebrew.search");
         for (const v of ["vita-games", "vita-saves"]) $(v + "-search").placeholder = t("vita.search");
         for (const v of ["vita-homebrew", "vita-plugins"]) $(v + "-search").placeholder = t("homebrew.search");
+        $("esp32-search").placeholder = t("homebrew.search");
         $("acct-btn").setAttribute("aria-label", t("action.menu"));
         $("acct-btn").title = t("action.menu");
         $("share-memo").placeholder = t("share.memo_ph");
@@ -5404,7 +5443,7 @@
         if (!sel.value) sel.value = "updated";
         sel.addEventListener("change", () => {
           try { localStorage.setItem(XSORT_KEY + view, sel.value); } catch { /* this visit only */ }
-          if (view === "patches" || view === "saves") extras.resort(view); else if (view.startsWith("vita-")) vita.resort(view); else homebrew.resort(view);
+          if (view === "patches" || view === "saves") extras.resort(view); else if (view.startsWith("vita-")) vita.resort(view); else if (view === "esp32") esp32.resort(view); else homebrew.resort(view);
         });
       }
       const xorder = (view) => $(view + "-sort").value || "updated";
@@ -5777,7 +5816,7 @@
           }
           return apps;
         }
-        const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.kind === "port" ? "tab.ports" : "tab.tools");
+        const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.install_type === "esp32" ? (a.kind === "firmware" ? "esp32.firmware" : "esp32.wasm") : a.kind === "port" ? "tab.ports" : "tab.tools");
         const versionOf = (a) => { const v = a.display_version || a.version; return v && "v" + v.replace(/^v/i, ""); };
         // Where an app lands: under sdmc: on a Switch; a Vita plugin's path carries its own drive.
         const placeOf = (a) => (a.install_type === "plugin" ? a.install_path : a.install_dir ? `sdmc:/${a.install_dir}/` : a.install_path ? `sdmc:/${a.install_path}` : null);
@@ -5798,6 +5837,8 @@
               [t("xm.size"), fmtBytes(a.size)],
               [t("xm.released"), ymd(a.released_at)],
               [t("xm.kind"), kindName(a)],
+              [t("xm.chip"), a.chip],
+              [t("xm.board"), a.board],
               [t("modal.titleId"), a.title_id],
               [t("xm.files"), Array.isArray(a.files) ? a.files.length : (a.archive?.entries?.length || "")],
               [t("xm.languages"), Array.isArray(a.languages) ? a.languages.map(langName).join(", ") : ""],
@@ -5837,7 +5878,7 @@
           const meta = document.createElement("div"); meta.className = "xmeta";
           const p = counts.patches.get(a.app) ?? 0;
           const s = counts.saves.get(a.app) ?? 0;
-          meta.textContent = [versionOf(a), a.author, ...(a.sections ?? []), fmtBytes(a.size), (p || s) && t("homebrew.extras", p, s)].filter(Boolean).join(" · ");
+          meta.textContent = [versionOf(a), a.chip, a.board, a.author, ...(a.sections ?? []), fmtBytes(a.size), (p || s) && t("homebrew.extras", p, s)].filter(Boolean).join(" · ");
           info.append(name, meta);
           if (a.description) { const line = document.createElement("div"); line.className = "xline"; line.textContent = a.description.split("\n")[0]; info.append(line); }
           const more = document.createElement("span"); more.className = "more"; more.textContent = t("xm.more");
@@ -6165,17 +6206,43 @@
         return { open, resort(view) { if (apps) render(view); }, genresNamed() { if (current === "vita-games" && library) showCharts(); }, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
       })();
 
+      const esp32 = (() => {
+        let apps = null;
+        const folded = (x) => String(x ?? "").normalize("NFC").toLowerCase();
+        async function load() {
+          if (apps) return apps;
+          try {
+            const r = await fetch(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`, { headers: { Accept: "application/json" } });
+            apps = r.ok ? (await r.json()).homebrew ?? [] : [];
+          } catch { apps = []; }
+          return apps;
+        }
+        const render = () => homebrew.draw("esp32", (apps ?? []).filter((a) => !folded($("esp32-search").value.trim()) || [a.name, a.chip, a.board, a.author, a.description].some((x) => folded(x).includes(folded($("esp32-search").value.trim())))));
+        async function open() {
+          if (!apps) homebrew.skeleton("esp32");
+          await load();
+          render();
+        }
+        $("esp32-search").addEventListener("input", debounce(render, 120));
+        addEventListener("cf-art-changed", (e) => {
+          if (e.detail?.kind !== "homebrew") return;
+          apps = null;
+          if (current === "esp32") open();
+        });
+        return { open, resort() { if (apps) render(); }, relabel() { apps = null; if (current === "esp32") open(); } };
+      })();
+
       // All games or the client preview: one at a time, remembered and linkable (#all, #preview).
       // The address uses "all", not "games": #games is the grid's id, and a
       // fragment naming an element makes the browser jump to it on load.
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
-        "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins" };
+        "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins", esp32: "tab.esp32" };
       const TAB_HASH = { games: "all", preview: "preview", retro: "retro", "retro-home": "retro-home", patches: "patches", saves: "saves", tools: "tools", ports: "ports",
-        "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins" };
+        "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins", esp32: "esp32" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
       let current = null;
@@ -6213,6 +6280,7 @@
         if (name === "retro-home") retro.openHome();
         if (name === "patches" || name === "saves") extras.open(name);
         if (name === "tools" || name === "ports") homebrew.open(name);
+        if (name === "esp32") esp32.open();
         if (name.startsWith("vita-")) vita.open(name);
       }
       document.querySelector(".tabs").addEventListener("click", (e) => {
@@ -7379,6 +7447,7 @@
         activityMenu.relabel();
         homebrew.relabel();
         vita.relabel();
+        esp32.relabel();
         share.relabel();
         if (current) renderSubtabs(current);
       });

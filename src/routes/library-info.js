@@ -39,7 +39,7 @@ import * as retroCatalog from "../retro/catalog.js";
 import { retroEnabled } from "./retro.js";
 import { savesCatalog, savesEnabled } from "./saves.js";
 import * as userPatches from "../meta/user-patches.js";
-import { homebrewEnabled } from "./homebrew.js";
+import { esp32Enabled, homebrewEnabled } from "./homebrew.js";
 import { adminDeviceOf } from "../security/device-admin.js";
 import { serverId } from "../security/server-id.js";
 import { requestLang } from "../meta/langs.js";
@@ -147,6 +147,7 @@ export async function webViews() {
     ...(patches ? ["patches"] : []),
     ...(saves ? ["saves"] : []),
     ...(homebrewEnabled() ? ["tools", "ports"] : []),
+    ...(esp32Enabled() ? ["esp32"] : []),
     ...(vitaDir ? ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"] : []),
     ...(retro ? ["retro", "retro-home"] : []),
   ];

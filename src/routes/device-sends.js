@@ -64,7 +64,8 @@ export function queueFile(deviceKey, rawPath, sentBy) {
   const fail = (status, message) => Object.assign(new Error(message), { status });
   const rel = cleanRelPath(rawPath);
   if (!rel) throw fail(400, "bad path");
-  if (store.devicePlatform(deviceKey) === "vita") throw fail(400, "a Vita takes Vita games");
+  const targetPlatform = store.devicePlatform(deviceKey);
+  if (targetPlatform && targetPlatform !== "switch") throw fail(400, targetPlatform === "vita" ? "a Vita takes Vita games" : "only a Switch takes Switch games");
   const file = fileByRel(rel);
   if (!file) throw fail(404, "not in the library");
   const out = sends.add(deviceKey, { path: rel, name: file.name, titleId: file.titleId, size: file.size }, sentBy);

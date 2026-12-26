@@ -153,7 +153,7 @@ export async function appsView(lang) {
   // A hand-placed .nro or .nsp takes a new build in place; a kept release zip does not.
   const replaceable = new Set((await manualApps()).filter((m) => !m.archive).map((m) => m.id));
   return {
-    apps: apps.map(({ id, name, version, display_version, author, size, kind, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, sections, kernel, required }) => {
+    apps: apps.map(({ id, name, version, display_version, author, size, kind, chip, board, files, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, sections, kernel, required }) => {
       // The switch/<app>/ folder name, as the public listing gives it; an installable title (.nsp) has none.
       const title = install_type === "title";
       const platform = platformOfApp({ install_type });
@@ -163,6 +163,14 @@ export async function appsView(lang) {
         return {
           id, platform, name, version, display_version: display_version ?? null, size, source, title_id: title_id ?? null, file_name,
           plugin, ...(plugin ? { sections, kernel: kernel === true, required: required === true, install_path } : {}),
+        };
+      }
+      if (platform === "esp32") {
+        return {
+          id, platform, name, version: version ?? null, size, source, kind, chip: chip ?? null, board: board ?? null, file_name,
+          files: (files ?? []).map((f) => ({ path: f.path, role: f.role, size: f.size, sha256: f.sha256 })),
+          enabled: enabled !== false, verified: verified === true,
+          ...media.urls(id),
         };
       }
       const app = title ? null : (install_path ?? installPathFor(file_name)).split("/")[1];
