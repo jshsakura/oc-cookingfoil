@@ -76,27 +76,34 @@ async function entryBytes(abs, entries, name, max) {
 
 const idsUnder = (entries, top) => [...new Set(entries.map((e) => e.name.split("/")).filter((p) => p[0] === top && TITLE_ID_RE.test(p[1] ?? "")).map((p) => p[1]))];
 
-async function readApp(abs) {
+/** The entry's bytes, or null; a read that failed (not an entry that is absent) is told to `missed`. */
+const bytesOr = (missed, ...entry) => entryBytes(...entry).catch(() => {
+  missed();
+  return null;
+});
+
+// A reader gives what the file says, or null when it says nothing. It calls missed() when a part could not be read.
+async function readApp(abs, missed) {
   const entries = await zipDirectory(abs).catch(() => []);
   if (!entries.length) return null;
-  const sfo = parseSfo((await entryBytes(abs, entries, "sce_sys/param.sfo", SFO_MAX).catch(() => null)) ?? Buffer.alloc(0));
+  const sfo = parseSfo((await bytesOr(missed, abs, entries, "sce_sys/param.sfo", SFO_MAX)) ?? Buffer.alloc(0));
   if (!sfo || !TITLE_ID_RE.test(sfo.TITLE_ID ?? "")) return null;
-  const head = await entryBytes(abs, entries, "sce_sys/package/work.bin", LICENSE_HEAD * 64).catch(() => null);
+  const head = await bytesOr(missed, abs, entries, "sce_sys/package/work.bin", LICENSE_HEAD * 64);
   return {
     id: sfo.TITLE_ID,
     name: sfo.TITLE || null,
     version: sfo.APP_VER || null,
     region: REGIONS[String(sfo.CONTENT_ID ?? "").slice(0, 2)] ?? null,
-    icon: isPicture(await entryBytes(abs, entries, "sce_sys/icon0.png", ICON_MAX).catch(() => null)),
+    icon: isPicture(await bytesOr(missed, abs, entries, "sce_sys/icon0.png", ICON_MAX)),
     license: licenseOf(head),
   };
 }
 
-async function readPatch(abs) {
+async function readPatch(abs, missed) {
   const entries = await zipDirectory(abs).catch(() => []);
   const [id] = idsUnder(entries, "patch");
   if (!id) return null;
-  const sfo = parseSfo((await entryBytes(abs, entries, `patch/${id}/sce_sys/param.sfo`, SFO_MAX).catch(() => null)) ?? Buffer.alloc(0));
+  const sfo = parseSfo((await bytesOr(missed, abs, entries, `patch/${id}/sce_sys/param.sfo`, SFO_MAX)) ?? Buffer.alloc(0));
   return { id, version: sfo?.APP_VER || null };
 }
 
@@ -154,6 +161,23 @@ export function createVitaLibrary({ dir, crcs, kept = null, now = Date.now, fall
     }
   }
 
+  /** Reads `abs`, and keeps what it said when all of it could be read: a passing read error is not kept past this run. */
+  async function readFact(abs, kind, key) {
+    let whole = true;
+    const read = await READERS[kind](abs, () => (whole = false)).catch(() => null);
+    if (read && whole) keeping(() => kept?.set(abs, { key: `${FACTS_VERSION}:${key}`, hash: JSON.stringify(read) }));
+    return { key, read };
+  }
+
+  /** A write of the kept facts: they only save time, so a full disk or a busy database never fails the list. */
+  function keeping(write) {
+    try {
+      write();
+    } catch (err) {
+      debug.error("vita library: what the files said could not be kept: %s", err.code ?? err.message);
+    }
+  }
+
   async function scan() {
     const root = dir();
     if (!root || !fs.existsSync(root)) return [];
@@ -174,12 +198,7 @@ export function createVitaLibrary({ dir, crcs, kept = null, now = Date.now, fall
       seen.add(abs);
       let fact = facts.get(abs);
       if (fact?.key !== key) {
-        fact = keptFact(abs, key);
-        if (!fact) {
-          fact = { key, read: await READERS[kind](abs).catch(() => null) };
-          // A file that did not read is tried again by the next start: it may have been half copied, or the disk away.
-          if (fact.read) kept?.set(abs, { key: `${FACTS_VERSION}:${key}`, hash: JSON.stringify(fact.read) });
-        }
+        fact = keptFact(abs, key) ?? (await readFact(abs, kind, key));
         facts.set(abs, fact);
       }
       if (!fact.read) continue;
@@ -190,7 +209,7 @@ export function createVitaLibrary({ dir, crcs, kept = null, now = Date.now, fall
       byId.set(fact.read.id, game);
     }
     for (const abs of [...facts.keys()]) if (!seen.has(abs)) facts.delete(abs);
-    kept?.prune(seen);
+    keeping(() => kept?.prune(seen));
     return [...byId.values()].filter((g) => g.files.app).sort((a, b) => String(a.files.app.name ?? a.id).localeCompare(String(b.files.app.name ?? b.id)));
   }
 

@@ -62,3 +62,11 @@ test("one game in full has its files and its icon, and an unknown one is a 404 n
   assert.deepEqual([game.files.length, game.icon_url], [1, `/api/vita/library/${idOf(3)}/icon`]);
   await assert.rejects(cap.handler({}, { id: "PCSE99999" }), (err) => err.status === 404 && /vita_library_list/.test(err.message));
 });
+
+test("a long Korean description is cut before the game's file list is", async () => {
+  const dir = path.join(base, "data", "vita-meta");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, `${idOf(4)}.json`), JSON.stringify({ description: "가".repeat(3990) }));
+  const sent = JSON.parse(fitJson(await call({ id: idOf(4) })));
+  assert.deepEqual([sent.game.files.length, sent.game.description.endsWith("…"), sent.truncated], [1, true, undefined]);
+});

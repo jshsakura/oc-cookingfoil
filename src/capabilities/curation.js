@@ -92,12 +92,12 @@ export const curationCapabilities = [
       },
     },
     output: obj({
-      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why" }),
+      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why (a code), finding (label and body, when the words are about this file alone)" }),
       total: int("files that match"),
       offset: int("how many were skipped"),
       next: nullable(int("the offset to ask for next; null when these were the last")),
       relNote: str("which actions take a file's rel"),
-      reasons: { type: "object", description: "what each why code on these files means: label and body" },
+      reasons: { type: "object", description: "what a why code means, label and body, for the files that carry no finding of their own" },
       counts: { type: "object", description: "matches per kind: base, update, dlc, patch, save, homebrew, other" },
       pending: bool("the stray-file scan has not finished its first pass; ask again shortly"),
     }, { optional: ["items", "offset", "next", "relNote", "reasons", "pending"] }),
@@ -107,6 +107,7 @@ export const curationCapabilities = [
     handler: async (_ctx, input = {}) => {
       const { browseView } = await import("../routes/admin/library-browse-api.js");
       const { BadParam } = await import("../meta/library-browse.js");
+      const { namesTheFile } = await import("../meta/integrity-help.js");
       const { kind, integrity, ext, countsOnly, offset = 0, limit = 20, ...rest } = input;
       const joined = Object.fromEntries(Object.entries({ kind, integrity, ext }).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, v.join(",")]));
       const ask = (extra) => browseView({ ...rest, ...joined, ...extra }, "en");
@@ -122,8 +123,12 @@ export const curationCapabilities = [
         if (rows.length < limit && first < got.pages) rows = [...rows, ...(await ask({ page: first + 1, perPage: ROUTE_PAGE, fields: SHOWN.join(",") })).items];
         const reasons = {};
         const lines = rows.slice(0, limit).map((row) => {
-          if (row.why) reasons[row.why.reason] = { label: row.why.label, body: row.why.help?.body ?? null };
-          return lean({ ...row, why: row.why?.reason });
+          if (!row.why) return lean(row);
+          const { reason, label, help } = row.why;
+          const words = { label, body: help?.body ?? null };
+          if (namesTheFile(reason)) return lean({ ...row, why: reason, finding: words });
+          reasons[reason] = words;
+          return lean({ ...row, why: reason });
         });
         const { items, next } = fitRows(lines, { offset, limit, total: got.total });
         const told = Object.fromEntries(Object.entries(reasons).filter(([code]) => items.some((i) => i.why === code)));

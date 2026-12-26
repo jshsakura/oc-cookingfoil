@@ -52,7 +52,11 @@ await (await import("../../src/routes/homebrew.js")).refreshManual();
 // While a scan's ROM hashes are being worked out the retro list carries no ETag, by design: the recording is of the settled list.
 const romHashes = await import("../../src/retro/rom-hash.js");
 await (await import("../../src/retro/catalog.js")).current(retro);
-while (romHashes.pending()) await new Promise((r) => setTimeout(r, 20));
+const settleBy = Date.now() + 60_000;
+while (romHashes.pending()) {
+  assert.ok(Date.now() < settleBy, "the ROM hashes did not settle within a minute");
+  await new Promise((r) => setTimeout(r, 20));
+}
 const base = `http://127.0.0.1:${server.address().port}`;
 after(async () => {
   await new Promise((r) => server.close(r));

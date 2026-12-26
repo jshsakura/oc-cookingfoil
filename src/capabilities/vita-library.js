@@ -35,12 +35,15 @@ const GAME = obj({
   downloads: int("consoles that finished a download of it in the last 30 days"),
   banner_url: nullable(str("a wide picture for the top of a home, null without one")),
   files: arr(FILE, "app first, then patch and DLC"),
-  description: nullable({ type: ["string", "object"], description: "the store's words, when known" }),
+  description: nullable({ type: ["string", "object"], description: "the store's words, when known; a long text is cut and ends in …" }),
   screenshots: arr(str(), "their addresses"),
 });
 
 const ROW = { type: "object", description: "one game, unknown fields left out: id, name, version, patch_version, dlc_count, region, size, license, added_at, release_date, publisher, genres, score, languages" };
 const DEFAULT_LIMIT = 30;
+// A description may be 4000 characters, 12 KB in Korean: cut here, so an answer never loses the file list to it.
+const DESCRIPTION_CHARS = 2000;
+const clipped = (text) => (text?.length > DESCRIPTION_CHARS ? `${text.slice(0, DESCRIPTION_CHARS)}…` : text);
 const folded = (x) => String(x ?? "").normalize("NFKC").toLowerCase();
 
 /** A game's line in the list: what tells it apart, without its files, addresses and long facts. Pure. */
@@ -88,7 +91,7 @@ export const vitaLibraryCapabilities = [
       if (id) {
         const game = await gameDetail(vitaLibrary(), id, null);
         if (!game) throw Object.assign(new Error(`no PS Vita game ${id}; vita_library_list with q finds one by name`), { status: 404 });
-        return { game };
+        return { game: { ...game, description: clipped(game.description) } };
       }
       const lib = vitaLibrary();
       const wanted = new Set(matching(await lib.list(), q).map((g) => g.id));
