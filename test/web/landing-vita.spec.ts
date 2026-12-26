@@ -143,3 +143,21 @@ test('the Vita games page counts, sorts, pages and opens a game as the Switch pa
   await expect(page.locator('#xm-download')).toHaveAttribute('href', '/api/vita/library/PCSE00060/app');
   await expect(page.locator('#xm-sections .xitem a')).toHaveAttribute('href', '/api/vita/library/PCSE00060/patch');
 });
+
+test('a sort picked before the Vita games arrive shows no empty list, and holds once they do', async ({ page }) => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  const row = (id: string, name: string, size: number) => ({ id, name, version: '01.00', patch_version: null, region: 'US', size, icon_url: null, dlc_count: 0, added_at: 1700000000 - size, files: [] });
+  await page.route('**/api/backups/games?platform=vita', (r) => r.fulfill({ json: { games: [{ ...GAMES[0], id: 'PCSH00009', title: 'Backed Up', region: 'ASIA', bytes: 1 }] } }));
+  await page.route('**/api/vita/library', async (r) => { await gate; await r.fulfill({ json: { success: true, data: { games: [row('PCSE00001', 'Small', 10), row('PCSE00002', 'Large', 20)] }, error: null, meta: { total: 2 } } }); });
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await page.goto('/#vita');
+  await page.locator('#vita-games-sort').selectOption('size');
+  await expect(page.locator('#vita-games-empty')).toBeHidden();
+  await expect(page.locator('#vita-games-list')).toHaveAttribute('aria-busy', 'true');
+  release();
+  await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Large', 'Small', 'Backed Up']);
+  await page.locator('#vita-games-list .game').last().click();
+  await expect(page.locator('#xm-meta')).toContainText('아시아');
+  await expect(page.locator('#xm-download')).toBeHidden();
+});

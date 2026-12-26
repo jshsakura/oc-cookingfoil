@@ -242,9 +242,9 @@ test('the stats panel draws composition, storage and recent-month charts from th
   await expect(page.locator('#stat-dlc')).toHaveText('0');
   await expect(page.locator('#stat-size-sub')).toHaveText('파일 3개');
   await expect(page.locator('#namehealth')).toHaveCount(0);
-  await expect(page.locator('.stats-panel')).not.toContainText('TITLEDB');
+  await expect(page.locator('[data-tab-panel="games"] .stats-panel')).not.toContainText('TITLEDB');
   fs.mkdirSync('out/web', { recursive: true });
-  await shot(page.locator('.stats-panel'), { path: 'out/web/stats-panel.png' });
+  await shot(page.locator('[data-tab-panel="games"] .stats-panel'), { path: 'out/web/stats-panel.png' });
 });
 
 test('on a phone the page fits the screen width', async ({ page }) => {

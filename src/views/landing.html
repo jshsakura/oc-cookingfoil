@@ -308,6 +308,7 @@
       .mp-group .mp-note { margin: 4px 0 0; font-size: 12px; color: var(--secondary); }
       .mp-group .xitem:first-of-type { border-top: none; margin-top: 4px; }
       .stats-panel { margin-bottom: 30px; }
+      .modal-actions .btn[hidden] { display: none; }
       [data-tab-panel][hidden] { display: none; }
 
       /* HERO: the newest arrival on the dark band the client opens with */
@@ -5898,8 +5899,7 @@
               added: (g.added_at ?? 0) * 1000, open: () => openGame(g), pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]] })),
             ...(games ?? []).filter((g) => g.platform !== "psp" && !(library ?? []).some((l) => l.id === g.id) && ["app", "patch"].some((k) => has(g, k)))
               .map((g) => ({ card: true, icon: g.icon, name: g.title || g.id, size: g.bytes, added: g.updatedAt ?? 0, pills: [],
-                open: () => xmodal.show({ icon: g.icon, title: g.title || g.id, desc: t("modal.noDesc"),
-                  meta: [[t("modal.titleId"), g.id], [t("xm.version"), g.version], [t("modal.region"), regionName(g.region)], [t("modal.size"), fmtBytes(g.bytes)]] }) })),
+                open: () => openBackup(g) })),
           ],
           "vita-saves": () => (games ?? []).filter((g) => has(g, "savedata") || has(g, "psp-save"))
             .map((g) => ({ icon: g.icon, name: g.title || g.id, meta: [psp(g), t("vita.savedAt", ymd(g.updatedAt))] })),
@@ -5908,7 +5908,7 @@
           "vita-plugins": () => (apps ?? []).filter((a) => a.install_type === "plugin")
             .map((a) => ({ icon: null, name: a.name, meta: [a.display_version, ...(a.sections ?? [])], line: a.description })),
         };
-        const REGION = { US: "us", EU: "eu", JP: "jp", AS: "asia", KR: "kr" };
+        const REGION = { US: "us", EU: "eu", JP: "jp", AS: "asia", ASIA: "asia", KR: "kr" };
         const regionName = (r) => (REGION[r] ? t("region." + REGION[r]) : r);
         const FILE_NAME = { patch: "stat.updates", dlc: "stat.dlc" };
         // One of a game's files beside the app, with its own download.
@@ -5921,6 +5921,12 @@
           const dl = document.createElement("a"); dl.className = "btn"; dl.textContent = t("extras.download"); dl.setAttribute("download", ""); dl.dataset.icon = "download"; dl.href = file.url;
           r.append(head, dl);
           return r;
+        }
+        // A game this server only has a backup of: what the backup says, nothing to download.
+        function openBackup(g) {
+          opening++;
+          xmodal.show({ icon: g.icon, title: g.title || g.id, desc: t("modal.noDesc"),
+            meta: [[t("modal.titleId"), g.id], [t("xm.version"), g.version], [t("modal.region"), regionName(g.region)], [t("modal.size"), fmtBytes(g.bytes)]] });
         }
         // A library game's window: its row, with the description and screenshots the list leaves out.
         let opening = 0;
@@ -5992,6 +5998,7 @@
           if (scroll) box.scrollIntoView({ behavior: "smooth", block: "start" });
         }
         function render(view, n = 1) {
+          loading.delete(view);
           const q = folded($(view + "-search").value.trim());
           const list = ROWS[view]().filter((it) => !q || folded(it.name).includes(q))
             .sort(view === "vita-games" ? ORDER[$("vita-games-sort").value] : byName);
@@ -6002,11 +6009,19 @@
           $(view + "-empty").innerHTML = t(q ? "homebrew.empty" : view + ".none");
           $(view + "-list").setAttribute("aria-busy", "false");
         }
+        // Views whose lists are on their way: what is typed or picked meanwhile is read when they arrive.
+        const loading = new Set();
+        const redraw = (view) => { if (!loading.has(view)) render(view); };
         async function open(view) {
+          loading.add(view);
           if (view === "vita-games") {
             showClient();
             const box = $("vita-games-list");
-            if (!box.firstChild && (!games || !library)) box.replaceChildren(...skeletonCards(fitPerPage(box)));
+            if (!box.firstChild && (!games || !library)) {
+              box.replaceChildren(...skeletonCards(fitPerPage(box)));
+              box.setAttribute("aria-busy", "true");
+              $("vita-games-empty").hidden = true;
+            }
           }
           await (view === "vita-games" || view === "vita-saves" ? loadGames() : loadApps());
           if (current !== view) return;
@@ -6038,8 +6053,8 @@
           $("vita-client-card").hidden = false;
         }
         $("vita-client-get").addEventListener("click", () => { location.href = "/api/client/cookingfoil.vpk"; });
-        for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => render(view), 120));
-        $("vita-games-sort").addEventListener("change", () => render("vita-games"));
+        for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => redraw(view), 120));
+        $("vita-games-sort").addEventListener("change", () => redraw("vita-games"));
         // A resize changes how many cards fit a page; the first card on screen stays.
         window.addEventListener("resize", debounce(() => {
           if (current !== "vita-games" || !shownPer || $("vita-games-list").getAttribute("aria-busy") === "true") return;
