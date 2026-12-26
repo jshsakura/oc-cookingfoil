@@ -23,6 +23,7 @@ import { readLaunchBoxMeta, readMame } from "./launchbox.js";
 import * as igdbMeta from "./igdb.js";
 import * as kowiki from "../../meta/kowiki.js";
 import { downloadShots, indexShots, removeShots, shotDir, wantedShots } from "./screenshots.js";
+import { translateBatch } from "./translate.js";
 import * as store from "./store.js";
 import * as activity from "../../tasks/activity.js";
 import { ACTIVITY_LANG, RetroError, retroText } from "../retro-messages.js";
@@ -49,8 +50,11 @@ let shotIndex = null; // { dir, at, counts: Map(game folder → screenshots on d
 /** One game per key (variants that share a file name share the record). */
 const uniqueByKey = (games) => [...new Map(games.map((g) => [metaKey(g), g])).values()];
 
-/** What `prev` learned from Korean Wikipedia, kept on `fresh` while both name the same article. Pure. */
+/** What `prev` learned in Korean, kept on `fresh` when still valid. Pure. */
 function koreanOf(prev, fresh) {
+  if (prev?.koFrom === "llm" && prev.description?.ko && prev.description?.en === fresh.description?.en) {
+    return { description: { ...fresh.description, ko: prev.description.ko }, koFrom: "llm" };
+  }
   if (!prev?.wiki || prev.wiki !== fresh.wiki) return {};
   if (prev.koFrom === "wikipedia" && prev.description?.ko) return { description: { ...fresh.description, ko: prev.description.ko }, koFrom: "wikipedia" };
   return prev.koTriedAt ? { koTriedAt: prev.koTriedAt } : {};
@@ -214,7 +218,7 @@ export async function shotsBatch({ dir, games, systems, fetchImpl = fetch, now =
  */
 export async function tick({
   dir = env.retroDir, cacheDir = path.join(env.dataDir, "launchbox"), current, fetchImpl = fetch, now = Date.now,
-  settings = () => ({ on: env.retroMeta }), pauseMs = PAUSE_MS,
+  settings = () => ({ on: env.retroMeta }), pauseMs = PAUSE_MS, llmConfig, stream,
 } = {}) {
   if (running) return running;
   const { on } = settings();
@@ -244,9 +248,10 @@ export async function tick({
     const koNext = store.builtAt() ? koDue(store.all(), now()) : [];
     if (koNext.length) at(retroText(ACTIVITY_LANG, "meta.stepKo"), koNext.map(([key]) => key.split("/")[0]));
     const ko = store.builtAt() ? await koBatch({ fetchImpl, now, pauseMs }) : 0;
+    const translated = store.builtAt() ? await translateBatch({ ...(llmConfig ? { llmConfig } : {}), ...(stream ? { stream } : {}), now, pauseMs }) : 0;
     const shots = await shotsBatch({ dir, games, systems, fetchImpl, now, onStart: (ids) => at(retroText(ACTIVITY_LANG, "meta.stepShots"), ids) });
     const left = store.builtAt() ? igdbDue(games, store.all(), now(), Infinity).length + koDue(store.all(), now(), Infinity).length : 0;
-    return { igdb, ko, shots, left };
+    return { igdb, ko, shots, left, ...(translated ? { translated } : {}) };
   })()
     .then((r) => {
       if (r.launchbox !== undefined) job?.done(retroText(ACTIVITY_LANG, "meta.doneLaunchbox", { n: r.launchbox }));
