@@ -106,6 +106,63 @@ function nameOf(titleId) {
   return game ? game.names?.ko ?? game.name : null;
 }
 
+/** Every game patch as the admin page lists it. */
+export async function patchesView() {
+  const [patches, games, files] = await Promise.all([userPatches.list(), libraryGames().catch(() => []), libraryFiles()]);
+  const names = new Map(games.map((g) => [g.titleId, g.name]));
+  const owned = libraryUpdates(files);
+  return patches.filter((p) => p.title_id).map(({ id, title_id, name, ko, description, version, author, size, files, required, game_version, update_version }) =>
+    ({ id, title_id, game: names.get(title_id) ?? nameOf(title_id), name, ko: ko ?? null, description, version, author, size, files, required,
+      game_version: game_version ?? null, update_version: update_version ?? null,
+      update_in_library: update_version ? Boolean(owned.get(title_id)?.has(update_version)) : null,
+      verified: itemVerified.verifiedAt("patch", id) !== null }));
+}
+
+/** One game's updates, newest first: those the eShop published and those in the library. */
+export const updatesView = async (base) => updateChoices(base, titledbVersions.updateHistory(base), await libraryFiles());
+
+/**
+ * What a patch folder's patch.json says now: { found: false }, { found: true, bad: true } when it
+ * does not parse, or { found: true, info, differs }. Null when no patch has the id.
+ */
+export async function patchJsonView(id) {
+  const where = userPatches.locate(id);
+  if (!where?.key) return null;
+  let text;
+  try {
+    text = await fsp.readFile(path.join(patchesDir, where.dir, where.folder, "patch.json"), "utf8");
+  } catch (err) {
+    if (err.code === "ENOENT") return { found: false };
+    throw err;
+  }
+  let info;
+  try {
+    info = patchInfo.normalize(JSON.parse(text));
+  } catch {
+    return { found: true, bad: true };
+  }
+  return { found: true, info, differs: patchJsonDiffers(userPatches.infoOf(id), info) };
+}
+
+/** Sets or clears `required` on a game's patch. False when the id names no game patch. */
+export function setRequired(id, required) {
+  const where = userPatches.locate(id);
+  if (!where?.key || where.dir.startsWith("homebrew/")) return false;
+  patchInfo.set(where.key, withRequired(userPatches.infoOf(id), required));
+  debug.log("admin: patch %s required=%s", where.key, required);
+  libraryCache.invalidate(); // the game's card and the consoles' library carry required_patches
+  return true;
+}
+
+/** Replaces a patch's information after an edit. Null when no patch has the id; throws patchInfo.InfoError. */
+export function editInfo(id, input) {
+  const where = userPatches.locate(id);
+  if (!where?.key) return null;
+  patchInfo.set(where.key, editedInfo(userPatches.infoOf(id), input));
+  debug.log("admin: patch %s edited", where.key);
+  return patchInfo.get(where.key);
+}
+
 export function mountPatchesApi(router, requireSession) {
   const handle = (fn) => async (req, res) => {
     if (!requireSession(req, res)) return;
@@ -118,33 +175,17 @@ export function mountPatchesApi(router, requireSession) {
     }
   };
 
-  router.get("/api/patches", handle(async (req, res) => {
-    const [patches, games, files] = await Promise.all([userPatches.list(), libraryGames().catch(() => []), libraryFiles()]);
-    const names = new Map(games.map((g) => [g.titleId, g.name]));
-    const owned = libraryUpdates(files);
-    res.json({
-      patches: patches.filter((p) => p.title_id).map(({ id, title_id, name, ko, description, version, author, size, files, required, game_version, update_version }) =>
-        ({ id, title_id, game: names.get(title_id) ?? nameOf(title_id), name, ko: ko ?? null, description, version, author, size, files, required,
-          game_version: game_version ?? null, update_version: update_version ?? null,
-          update_in_library: update_version ? Boolean(owned.get(title_id)?.has(update_version)) : null,
-          verified: itemVerified.verifiedAt("patch", id) !== null })),
-    });
-  }));
+  router.get("/api/patches", handle(async (_req, res) => res.json({ patches: await patchesView() })));
 
   router.get("/api/patches/updates", handle(async (req, res) => {
     const base = String(req.query.titleId ?? "").toUpperCase();
     if (!/^[0-9A-F]{16}$/.test(base)) return res.status(400).json({ error: apiWord(req, "patches.badTitle") });
-    res.json({ updates: updateChoices(base, titledbVersions.updateHistory(base), await libraryFiles()) });
+    res.json({ updates: await updatesView(base) });
   }));
 
   router.post("/api/patches/required", handle(async (req, res) => {
-    const id = String(req.body?.id ?? "");
     if (typeof req.body?.required !== "boolean") return res.status(400).json({ error: apiWord(req, "field.bool", { field: "required" }) });
-    const where = userPatches.locate(id);
-    if (!where?.key || where.dir.startsWith("homebrew/")) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
-    patchInfo.set(where.key, withRequired(userPatches.infoOf(id), req.body.required));
-    debug.log("admin: patch %s required=%s", where.key, req.body.required);
-    libraryCache.invalidate(); // the game's card and the consoles' library carry required_patches
+    if (!setRequired(String(req.body?.id ?? ""), req.body.required)) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
     res.json({ ok: true });
   }));
 
@@ -162,38 +203,21 @@ export function mountPatchesApi(router, requireSession) {
   }));
 
   router.get("/api/patches/:id/patch-json", handle(async (req, res) => {
-    const id = String(req.params.id ?? "");
-    const where = userPatches.locate(id);
-    if (!where?.key) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
-    let text;
-    try {
-      text = await fsp.readFile(path.join(patchesDir, where.dir, where.folder, "patch.json"), "utf8");
-    } catch (err) {
-      if (err.code === "ENOENT") return res.json({ found: false });
-      throw err;
-    }
-    let info;
-    try {
-      info = patchInfo.normalize(JSON.parse(text));
-    } catch {
-      return res.json({ found: true, error: apiWord(req, "patches.badJson") });
-    }
-    res.json({ found: true, info, differs: patchJsonDiffers(userPatches.infoOf(id), info) });
+    const view = await patchJsonView(String(req.params.id ?? ""));
+    if (!view) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
+    res.json(view.bad ? { found: true, error: apiWord(req, "patches.badJson") } : view);
   }));
 
   router.put("/api/patches/:id/info", handle(async (req, res) => {
     const id = String(req.params.id ?? "");
-    const where = userPatches.locate(id);
-    if (!where?.key) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
     let info;
     try {
-      info = editedInfo(userPatches.infoOf(id), req.body);
+      info = editInfo(id, req.body);
     } catch (err) {
       if (err instanceof patchInfo.InfoError) return res.status(400).json(metaError(req, err));
       throw err;
     }
-    patchInfo.set(where.key, info);
-    debug.log("admin: patch %s edited", where.key);
-    res.json({ id, info: patchInfo.get(where.key) });
+    if (!info) return res.status(404).json({ error: apiWord(req, "patches.noPatch") });
+    res.json({ id, info });
   }));
 }

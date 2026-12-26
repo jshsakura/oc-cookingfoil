@@ -53,7 +53,7 @@ const BASE_RE = /^[0-9A-F]{16}$/;
 const isBase = (tid) => BASE_RE.test(tid) && (BigInt(`0x${tid}`) & 0x1fffn) === 0n;
 const LIMITS = { name: 120, nameKo: 120, description: 2000, descriptionKo: 2000, gameVersion: 40, sourceName: 120, sourceUrl: 300 };
 
-class ContentError extends Error {
+export class ContentError extends Error {
   /**
    * `key` and `vars` name an api-words.js message, answered in the request's language. Without a key,
    * `message` is passed on as it is: a meta module's own words.
@@ -163,6 +163,109 @@ async function filesUnder(dir, rel = "", out = []) {
   return out;
 }
 
+/** The folder of a game's patch or save, its root and title id, or a ContentError. */
+export async function findContent(kind, id) {
+  if (kind !== "patch" && kind !== "save") throw new ContentError(404, "content.badKind");
+  const found = await locateContent(kind, id);
+  if (!found) throw new ContentError(404, "content.noItem");
+  return found;
+}
+
+/** A save's meta.json as it is now ({} when it has none). Throws ContentError 409 when it does not parse. */
+export async function readSaveMeta(dir) {
+  const file = path.join(dir, "meta.json");
+  try {
+    return JSON.parse(await fsp.readFile(file, "utf8"));
+  } catch (err) {
+    if (err.code !== "ENOENT") throw new ContentError(409, "content.unreadable", { file: path.basename(file) });
+    return {};
+  }
+}
+
+/** Rewrites a save's meta.json from the dialog's fields. Throws ContentError. */
+export async function editSaveMeta(id, input) {
+  const { dir } = await findContent("save", id);
+  const meta = saveMeta(await readSaveMeta(dir), input);
+  await fsp.writeFile(path.join(dir, "meta.json"), `${JSON.stringify(meta, null, 1)}\n`);
+  await refreshContent("save");
+  debug.log("admin: save %s edited", path.relative(savesDir, dir));
+  return meta;
+}
+
+/** Moves a game's patch or save to the trash. Returns the trash entry's id. Throws ContentError. */
+export async function removeContent(kind, id, by) {
+  const found = await findContent(kind, id);
+  let out;
+  try {
+    out = await trashContent(kind, id, found, by);
+  } catch (err) {
+    if (err instanceof trashService.TrashError) throw new ContentError(err.status, null, {}, err.message);
+    throw err;
+  }
+  debug.log("admin: %s %s/%s moved to the trash", kind, found.titleId, found.folder);
+  return out.id;
+}
+
+/**
+ * Moves a game's patch or save to another game (`to`, a base title id): a patch's own paths
+ * follow it, its information moves in the store, its marks go into the journal line so undoing
+ * the move brings them back. Throws ContentError.
+ */
+export async function moveContent(kind, id, rawTo, by) {
+const { root, dir, titleId, folder } = await findContent(kind, id);
+const to = String(rawTo ?? "").trim().toUpperCase();
+  if (!isBase(to)) throw new ContentError(400, "content.badTarget");
+  if (to === titleId) throw new ContentError(400, "content.sameGame");
+  const dest = inside(root, to, folder);
+  if (!dest || fs.existsSync(dest)) throw new ContentError(409, "content.folderTaken");
+  // Built beside the destination, then renamed into place in one step.
+  const work = path.join(root, to, `.moving-${crypto.randomBytes(4).toString("hex")}`);
+  await fsp.mkdir(work, { recursive: true });
+  try {
+    for (const rel of await filesUnder(dir)) {
+      const next = kind === "patch" ? movedPatchPath(rel, titleId, to) : rel;
+      await fsp.mkdir(path.dirname(path.join(work, next)), { recursive: true });
+      await fsp.rename(path.join(dir, rel), path.join(work, next));
+    }
+    // Never onto a folder that appeared meanwhile.
+    if (!(await moveNoClobber(work, dest))) throw new ContentError(409, "content.folderTaken");
+  } catch (err) {
+    // What was moved into the work folder goes back first; only an empty work folder is removed.
+    for (const rel of await filesUnder(work).catch(() => [])) {
+      const back = kind === "patch" ? movedPatchPath(rel, to, titleId) : rel;
+      await fsp.mkdir(path.dirname(path.join(dir, back)), { recursive: true }).catch(() => {});
+      await moveNoClobber(path.join(work, rel), path.join(dir, back)).catch(() => false);
+    }
+    await dropEmptyTree(work);
+    throw err;
+  }
+  await dropEmptyTree(dir);
+  await fsp.rmdir(path.dirname(dir)).catch(() => {}); // the old game's folder, when it is left empty
+  // Before the rescan, so an old patch.json that travelled along is not imported over the edits.
+  if (kind === "patch") patchInfo.move(patchInfo.keyOf(titleId, folder), patchInfo.keyOf(to, folder));
+  // The marks stay with the line, so undoing the move brings them back.
+  const marks = marksOf(kind, id);
+  forgetMarks(kind, id);
+  await trashService.recordMove({
+    action: `${kind}-move`, by, from: dir, to: dest,
+    extra: { ...(kind === "patch" ? { rewrite: { type: "patch-title", from: titleId, to, folder } } : {}), ...(marks ? { marks } : {}) },
+  });
+  await refreshContent(kind);
+  debug.log("admin: %s %s/%s moved to %s", kind, titleId, folder, to);
+  return { from: titleId, to, folder };
+}
+
+
+/** Every game save as the admin page lists it. */
+export async function savesView() {
+  if (!savesEnabled()) return [];
+  const [saves, games] = await Promise.all([savesCatalog().list(), libraryGames().catch(() => [])]);
+  const names = new Map(games.map((g) => [g.titleId, g.name]));
+  return saves.filter((s) => s.titleId).map(({ id, titleId, name, ko, description, gameVersion, saveType, source, size, files }) =>
+    ({ id, titleId, game: names.get(titleId) ?? null, name, ko, description, gameVersion, saveType: saveType ?? null, source, size, files,
+      verified: itemVerified.verifiedAt("save", id) !== null }));
+}
+
 export function mountContentApi(router, requireSession) {
   const handle = (fn) => async (req, res) => {
     if (!requireSession(req, res)) return;
@@ -181,25 +284,7 @@ export function mountContentApi(router, requireSession) {
     }
   };
 
-  /** The folder of a game's patch or save, its root and title id, or a ContentError. */
-  async function find(kind, id) {
-    if (kind !== "patch" && kind !== "save") throw new ContentError(404, "content.badKind");
-    const found = await locateContent(kind, id);
-    if (!found) throw new ContentError(404, "content.noItem");
-    return found;
-  }
-  const refreshed = refreshContent;
-
-  router.get("/api/saves", handle(async (req, res) => {
-    if (!savesEnabled()) return res.json({ saves: [] });
-    const [saves, games] = await Promise.all([savesCatalog().list(), libraryGames().catch(() => [])]);
-    const names = new Map(games.map((g) => [g.titleId, g.name]));
-    res.json({
-      saves: saves.filter((s) => s.titleId).map(({ id, titleId, name, ko, description, gameVersion, saveType, source, size, files }) =>
-        ({ id, titleId, game: names.get(titleId) ?? null, name, ko, description, gameVersion, saveType: saveType ?? null, source, size, files,
-          verified: itemVerified.verifiedAt("save", id) !== null })),
-    });
-  }));
+  router.get("/api/saves", handle(async (_req, res) => res.json({ saves: await savesView() })));
 
   router.post("/api/content/:kind/meta", handle(async (req, res) => {
     const { kind } = req.params;
@@ -212,79 +297,18 @@ export function mountContentApi(router, requireSession) {
       debug.log("admin: patch %s edited", where.key);
       return res.json({ ok: true });
     }
-    const { dir } = await find(kind, String(req.body?.id ?? ""));
-    const file = path.join(dir, "meta.json");
-    let old = {};
-    try {
-      old = JSON.parse(await fsp.readFile(file, "utf8"));
-    } catch (err) {
-      if (err.code !== "ENOENT") throw new ContentError(409, "content.unreadable", { file: path.basename(file) });
-    }
-    await fsp.writeFile(file, `${JSON.stringify(saveMeta(old, req.body), null, 1)}\n`);
-    await refreshed(kind);
-    debug.log("admin: save %s edited", path.relative(savesDir, dir));
+    if (kind !== "save") throw new ContentError(404, "content.badKind");
+    await editSaveMeta(String(req.body?.id ?? ""), req.body);
     res.json({ ok: true });
   }));
 
   router.post("/api/content/:kind/move", handle(async (req, res) => {
-    const { kind } = req.params;
-    const { root, dir, titleId, folder } = await find(kind, String(req.body?.id ?? ""));
-    const to = String(req.body?.titleId ?? "").trim().toUpperCase();
-    if (!isBase(to)) throw new ContentError(400, "content.badTarget");
-    if (to === titleId) throw new ContentError(400, "content.sameGame");
-    const dest = inside(root, to, folder);
-    if (!dest || fs.existsSync(dest)) throw new ContentError(409, "content.folderTaken");
-    // Built beside the destination, then renamed into place in one step.
-    const work = path.join(root, to, `.moving-${crypto.randomBytes(4).toString("hex")}`);
-    await fsp.mkdir(work, { recursive: true });
-    try {
-      for (const rel of await filesUnder(dir)) {
-        const next = kind === "patch" ? movedPatchPath(rel, titleId, to) : rel;
-        await fsp.mkdir(path.dirname(path.join(work, next)), { recursive: true });
-        await fsp.rename(path.join(dir, rel), path.join(work, next));
-      }
-      // Never onto a folder that appeared meanwhile.
-      if (!(await moveNoClobber(work, dest))) throw new ContentError(409, "content.folderTaken");
-    } catch (err) {
-      // What was moved into the work folder goes back first; only an empty work folder is removed.
-      for (const rel of await filesUnder(work).catch(() => [])) {
-        const back = kind === "patch" ? movedPatchPath(rel, to, titleId) : rel;
-        await fsp.mkdir(path.dirname(path.join(dir, back)), { recursive: true }).catch(() => {});
-        await moveNoClobber(path.join(work, rel), path.join(dir, back)).catch(() => false);
-      }
-      await dropEmptyTree(work);
-      throw err;
-    }
-    await dropEmptyTree(dir);
-    await fsp.rmdir(path.dirname(dir)).catch(() => {}); // the old game's folder, when it is left empty
-    // Before the rescan, so an old patch.json that travelled along is not imported over the edits.
-    if (kind === "patch") patchInfo.move(patchInfo.keyOf(titleId, folder), patchInfo.keyOf(to, folder));
-    // The marks stay with the line, so undoing the move brings them back.
-    const marks = marksOf(kind, String(req.body.id));
-    forgetMarks(kind, String(req.body.id));
-    await trashService.recordMove({
-      action: `${kind}-move`, by: trashService.actorOf(req), from: dir, to: dest,
-      extra: { ...(kind === "patch" ? { rewrite: { type: "patch-title", from: titleId, to, folder } } : {}), ...(marks ? { marks } : {}) },
-    });
-    await refreshed(kind);
-    debug.log("admin: %s %s/%s moved to %s", kind, titleId, folder, to);
+    await moveContent(req.params.kind, String(req.body?.id ?? ""), req.body?.titleId, trashService.actorOf(req));
     res.json({ ok: true });
   }));
 
   router.post("/api/content/:kind/remove", handle(async (req, res) => {
-    const { kind } = req.params;
-    const id = String(req.body?.id ?? "");
-    const found = await find(kind, id);
-    const { titleId, folder } = found;
-    let out;
-    try {
-      out = await trashContent(kind, id, found, trashService.actorOf(req));
-    } catch (err) {
-      if (err instanceof trashService.TrashError) throw new ContentError(err.status, null, {}, err.message);
-      throw err;
-    }
-    debug.log("admin: %s %s/%s moved to the trash", kind, titleId, folder);
-    res.json({ ok: true, trash: out.id });
+    res.json({ ok: true, trash: await removeContent(req.params.kind, String(req.body?.id ?? ""), trashService.actorOf(req)) });
   }));
 
   router.post("/api/content/:kind/verified", handle(async (req, res) => {

@@ -62,7 +62,7 @@ export const itemCapabilities = [
     safety: "write",
     mcp: true,
     http: { method: "PATCH", path: "/api/admin/items/:kind/:id/fields" },
-    also: ["POST /admin/api/homebrew/verified", "POST /admin/api/homebrew/kind", "POST /admin/api/homebrew/enabled", "POST /admin/api/homebrew/cores"],
+    also: ["POST /admin/api/content/:kind/verified", "POST /admin/api/homebrew/verified", "POST /admin/api/homebrew/kind", "POST /admin/api/homebrew/enabled", "POST /admin/api/homebrew/cores"],
     handler: async (_ctx, { kind, id, key, value }) =>
       fields(async () => ({ fields: await (await import("../meta/item-fields.js")).setField(kind, id, key, value, { via: "mcp", device: null, deviceName: null }) })),
   }),

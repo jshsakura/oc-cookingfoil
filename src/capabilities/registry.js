@@ -35,11 +35,14 @@ import { vitaPluginsCapabilities } from "./vita-plugins.js";
 import { watchCapabilities } from "./watch.js";
 import { nszCapabilities } from "./nsz.js";
 import { libraryCheckCapabilities } from "./library-check.js";
+import { retroUpkeepCapabilities } from "./retro-upkeep.js";
+import { contentCapabilities } from "./content.js";
+import { patchInfoCapabilities } from "./patch-info.js";
 import { itemCapabilities } from "./items.js";
 import { homebrewCapabilities } from "./homebrew.js";
 
 // Area modules, each exporting an array of defineCapability() results.
-const ENTRIES = [...itemCapabilities, ...homebrewCapabilities, ...pluginsCapabilities, ...serverCapabilities, ...gamesCapabilities, ...gameArtCapabilities, ...patchesCapabilities, ...libraryCapabilities, ...libraryFilesCapabilities, ...filesCapabilities, ...retroCapabilities, ...retroConfigCapabilities, ...retroGamesCapabilities, ...retroArtCapabilities, ...trashCapabilities, ...devicesCapabilities, ...wishlistCapabilities, ...chatGamesCapabilities, ...accountsCapabilities, ...serverAdminCapabilities, ...alertsCapabilities, ...integrationsCapabilities, ...firmwareCapabilities, ...vitaLibraryCapabilities, ...vitaPluginsCapabilities, ...watchCapabilities, ...nszCapabilities, ...libraryCheckCapabilities];
+const ENTRIES = [...retroUpkeepCapabilities, ...contentCapabilities, ...patchInfoCapabilities, ...itemCapabilities, ...homebrewCapabilities, ...pluginsCapabilities, ...serverCapabilities, ...gamesCapabilities, ...gameArtCapabilities, ...patchesCapabilities, ...libraryCapabilities, ...libraryFilesCapabilities, ...filesCapabilities, ...retroCapabilities, ...retroConfigCapabilities, ...retroGamesCapabilities, ...retroArtCapabilities, ...trashCapabilities, ...devicesCapabilities, ...wishlistCapabilities, ...chatGamesCapabilities, ...accountsCapabilities, ...serverAdminCapabilities, ...alertsCapabilities, ...integrationsCapabilities, ...firmwareCapabilities, ...vitaLibraryCapabilities, ...vitaPluginsCapabilities, ...watchCapabilities, ...nszCapabilities, ...libraryCheckCapabilities];
 
 /** A registry over checked capabilities. Throws listing every duplicate. */
 export function buildRegistry(entries) {

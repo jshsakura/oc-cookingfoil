@@ -48,7 +48,7 @@ function member(g, rep, group) {
   };
 }
 
-function publicGroup(group, systems, lang) {
+export function publicGroup(group, systems, lang) {
   const picked = picks.get(group.id);
   const rep = representative(group, picked);
   const pickedNow = Boolean(picked) && rep.id === picked && rep !== group.members[0];
@@ -67,7 +67,7 @@ function publicGroup(group, systems, lang) {
 }
 
 /** Other arcade sets in the folder that load this one (as their parent or BIOS). */
-const dependentsOf = (catalog, g) =>
+export const dependentsOf = (catalog, g) =>
   g.keepFileName ? catalog.games.filter((o) => o !== g && o.system === g.system && o.extras.some((x) => x.rel === g.rel)).map((o) => o.file) : [];
 
 export function mountRetroVariantsApi(router, requireSession) {
