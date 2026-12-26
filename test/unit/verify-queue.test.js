@@ -77,6 +77,11 @@ function makeQueue(store, opts = {}) {
   });
 }
 
+/** Waits for something the queue does on its own timer, up to 30 s. */
+async function until(reached) {
+  for (let i = 0; i < 3000 && !reached(); i++) await new Promise((r) => setTimeout(r, 10));
+}
+
 async function settle(q) {
   await q.sync();
   await q.idle();
@@ -239,7 +244,7 @@ test("a hash stopped for a download resumes after the NCAs it already read", asy
     throw Object.assign(new Error("aborted"), { name: "AbortError" });
   };
   await settle(q);
-  await new Promise((r) => setTimeout(r, 80));
+  await until(() => calls.filter((c) => c.rel === "big.nsp").length >= 2);
   await q.idle();
   assert.deepEqual(calls.filter((c) => c.rel === "big.nsp"), [{ rel: "big.nsp", hash: true }, { rel: "big.nsp", hash: true }]);
   assert.deepEqual(knowns.at(-1), { aa: true });
@@ -277,7 +282,7 @@ test("nothing starts while a console downloads; it resumes once downloads are qu
   assert.equal(q.view().status, "downloads");
 
   dl = { active: 0, lastEndedAt: Date.now() };
-  await new Promise((r) => setTimeout(r, 150));
+  await until(() => calls.length >= 1);
   await q.idle();
   assert.equal(calls.length, 1);
 });
@@ -362,7 +367,7 @@ test("after the stop for failures the queue tries again by itself", async () => 
   assert.equal(q.view().status, "paused");
   assert.ok(q.view().resumeAt > Date.now() - 1000);
   for (let i = 0; i < 5; i++) verdicts[`f${i}.nsp`] = "ok";
-  await new Promise((r) => setTimeout(r, 80));
+  await until(() => calls.length >= 10);
   await q.idle();
   assert.equal(calls.length, 10);
   assert.equal(q.view().status, "idle");
@@ -421,7 +426,7 @@ test("stopping from the activity menu aborts the file in progress and starts not
   assert.equal(calls.length, 1);
 
   q.onLibraryUpdate();
-  await new Promise((r) => setTimeout(r, 20));
+  await until(() => calls.length >= 4);
   await q.idle();
   assert.deepEqual(calls.map((c) => c.rel), ["c.nsp", "c.nsp", "b.nsp", "a.nsp"]);
   assert.equal(q.view().status, "idle");
@@ -538,7 +543,7 @@ test("a file dated decades ahead is checked now, and no wait goes past what a ti
   process.on("warning", onWarning);
   try {
     await settle(q);
-    await new Promise((r) => setTimeout(r, 50));
+    await until(() => calls.length >= 1);
   } finally {
     process.off("warning", onWarning);
   }

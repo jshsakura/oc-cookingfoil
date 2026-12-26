@@ -367,13 +367,17 @@ test("failures of calls already running when a pause begins do not deepen it", a
 
 test("a rejection that arrives while the plugin is starting keeps it off once the start ends", async () => {
   const d = makeDataDir();
-  const body = "export default { start() { return new Promise((r) => setTimeout(r, 25)); }, async metadata() {} };";
+  // The start ends when the test lets it, so the rejection always arrives while it is starting.
+  const body = "export default { start() { return new Promise((r) => { globalThis.__slowStart = r; }); }, async metadata() {} };";
   writePlugin(d, "slow", { body });
-  const { registry } = newRegistry(d);
+  const { registry } = newRegistry(d, { limits: { startMs: 30_000 } });
   await registry.init();
   const on = registry.setEnabled("slow", true);
-  await new Promise((r) => setTimeout(r, 5));
-  await Promise.all([on, registry.pluginRejected("slow", new Error("late floating"))]);
+  for (let i = 0; i < 3000 && !globalThis.__slowStart; i++) await new Promise((r) => setTimeout(r, 10));
+  const rejected = registry.pluginRejected("slow", new Error("late floating"));
+  globalThis.__slowStart();
+  delete globalThis.__slowStart;
+  await Promise.all([on, rejected]);
   const p = registry.list().find((x) => x.id === "slow");
   assert.equal(p.enabled, false);
   assert.equal(p.state, "crash-disabled", "an unhandled rejection reads as a crash on the page");
@@ -394,7 +398,7 @@ test("a start that ends after its time limit is stopped, and what it registered 
   await registry.setEnabled("late", true);
   assert.equal(stateOf(registry, "late"), "failed");
   await registry.setEnabled("late", true);
-  await new Promise((r) => setTimeout(r, 250));
+  for (let i = 0; i < 3000 && globalThis.__lateStops < 2; i++) await new Promise((r) => setTimeout(r, 10));
   assert.equal(globalThis.__lateStops, 2, "both abandoned instances were stopped");
   assert.deepEqual(registry.capabilities(), []);
   assert.equal(registry._instance("late"), null);

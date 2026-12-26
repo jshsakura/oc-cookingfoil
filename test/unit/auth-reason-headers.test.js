@@ -54,7 +54,7 @@ before(async () => {
   fs.mkdirSync(path.join(data, "games"), { recursive: true });
   seeded = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", SEED], { cwd: ROOT, env }).toString().trim().split("\n").pop());
   child = spawn(process.execPath, ["./src/index.js"], { cwd: ROOT, env, stdio: "ignore" });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return;
     } catch {

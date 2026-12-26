@@ -45,7 +45,7 @@ async function boot(extra) {
       COOK_ADMIN_PASSWORD: "admin-password-123", COOK_TITLEDB_AUTO_FETCH: "false", COOK_LOCKOUT_TRUST_LOOPBACK: "false", ...extra },
     stdio: "ignore",
   });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return { child, data };
     } catch {

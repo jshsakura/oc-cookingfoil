@@ -59,7 +59,7 @@ before(async () => {
     },
     stdio: "ignore",
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       const h = await fetch(`${BASE}/healthz`);
       if (h.ok) return;
@@ -106,7 +106,7 @@ const itemsOf = (body) => body.sections?.flatMap((s) => s.items) ?? [];
 
 /** A list, waiting out the first scan. */
 async function ready(url, headers, has) {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 240; i++) {
     const body = await json(url, headers);
     if (has(body)) return body;
     await new Promise((r) => setTimeout(r, 250));

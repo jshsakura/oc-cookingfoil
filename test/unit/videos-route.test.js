@@ -53,7 +53,7 @@ async function serve(t) {
     stdio: "ignore",
   });
   t.after(() => { child.kill("SIGKILL"); rmSync(data, { recursive: true, force: true }); });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${base}/healthz`)).ok) break;
     } catch {

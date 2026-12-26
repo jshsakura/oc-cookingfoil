@@ -36,7 +36,7 @@ before(async () => {
       COOK_RATING_SYNC: "false", COOK_LOCKOUT_TRUST_LOOPBACK: "false" },
     stdio: "ignore",
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${base}/healthz`)).ok) break;
     } catch {

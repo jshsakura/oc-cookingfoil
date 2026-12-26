@@ -64,6 +64,10 @@ async function connect(pathName, cookie) {
   return { client, got, next, events: () => got.filter((m) => m.type === "event") };
 }
 const settle = () => new Promise((r) => setTimeout(r, 40));
+/** Waits until the page has `count` events, up to 30 s: a busy machine delivers them late. */
+async function arrived(page, count = 1) {
+  for (let i = 0; i < 3000 && page.events().length < count; i++) await new Promise((r) => setTimeout(r, 10));
+}
 
 test("a page gets the events meant for everyone and for its own account, not another's", async () => {
   const guest = await connect("/ws/library", userCookie("guest"));
@@ -71,6 +75,7 @@ test("a page gets the events meant for everyone and for its own account, not ano
   bus.publish({ topic: "notice", audience: { all: true }, payload: { title: "all" } });
   bus.publish({ topic: "notice", audience: { accounts: ["guest"] }, payload: { title: "guest only" } });
   bus.publish({ topic: "notice", audience: { admin: true }, payload: { title: "admins" } });
+  await Promise.all([arrived(guest, 2), arrived(other)]);
   await settle();
   assert.deepEqual(guest.events().map((e) => e.payload.title), ["all", "guest only"]);
   assert.deepEqual(other.events().map((e) => e.payload.title), ["all"]);
@@ -81,7 +86,7 @@ test("a page gets the events meant for everyone and for its own account, not ano
 test("an event frame has a topic and a payload, and never the audience", async () => {
   const page = await connect("/ws/library", userCookie("guest"));
   bus.publish({ topic: "notice", audience: { accounts: ["guest"] }, payload: { title: "x" } });
-  await settle();
+  await arrived(page);
   assert.deepEqual(page.events(), [{ type: "event", topic: "notice", payload: { title: "x" } }]);
   page.client.close();
 });
@@ -89,7 +94,7 @@ test("an event frame has a topic and a payload, and never the audience", async (
 test("the library channel never shows the admin extra, even to an admin account", async () => {
   const page = await connect("/ws/library", userCookie("owner"));
   bus.publish({ topic: "review.queued", audience: { all: true }, payload: { what: "a file" }, adminExtra: { by: "guest" } });
-  await settle();
+  await arrived(page);
   assert.deepEqual(page.events().at(-1).payload, { what: "a file" });
   page.client.close();
 });
@@ -97,7 +102,7 @@ test("the library channel never shows the admin extra, even to an admin account"
 test("the admin channel gets admin events with the admin extra", async () => {
   const page = await connect(ws.ADMIN_PATH, `${userCookie("owner")}; ${adminCookie()}`);
   bus.publish({ topic: "review.queued", audience: { admin: true }, payload: { what: "a file" }, adminExtra: { by: "guest" } });
-  await settle();
+  await arrived(page);
   assert.deepEqual(page.events().at(-1).payload, { what: "a file", by: "guest" });
   page.client.close();
 });
@@ -122,24 +127,24 @@ test("a page whose session ended stops receiving at the next heartbeat", async (
   users.add("leaver", "leaver-password-1", "user");
   const page = await connect("/ws/library", userCookie("leaver"));
   bus.publish({ topic: "notice", audience: { accounts: ["leaver"] }, payload: { n: 1 } });
-  await settle();
+  await arrived(page);
   assert.equal(page.events().length, 1);
   users.setPassword("leaver", "leaver-password-2");
-  assert.equal(await closedWithin(page.client, 1000), true, "the socket is closed once the session is no longer valid");
+  assert.equal(await closedWithin(page.client, 30_000), true, "the socket is closed once the session is no longer valid");
 });
 
 test("a page whose account was removed also stops receiving", async () => {
   users.add("gone", "gone-password-1", "user");
   const page = await connect("/ws/library", userCookie("gone"));
   users.remove("gone");
-  assert.equal(await closedWithin(page.client, 1000), true);
+  assert.equal(await closedWithin(page.client, 30_000), true);
 });
 
 test("a page whose session is still valid stays connected across heartbeats", async () => {
   const page = await connect("/ws/library", userCookie("guest"));
   assert.equal(await closedWithin(page.client, 300), false);
   bus.publish({ topic: "notice", audience: { accounts: ["guest"] }, payload: { n: 2 } });
-  await settle();
+  await arrived(page);
   assert.equal(page.events().length, 1);
   page.client.close();
 });

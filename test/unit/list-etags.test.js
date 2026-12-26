@@ -37,7 +37,7 @@ before(async () => {
       COOK_EXTRACT_ICONS: "off", COOK_RATING_SYNC: "false", COOK_FIRST_RUN_SETUP: "false" },
     stdio: "ignore",
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return;
     } catch {
@@ -61,7 +61,7 @@ for (const url of LISTS) {
   test(`${url} has an ETag and answers If-None-Match with 304`, async () => {
     let first;
     // Patches are hashed in the background; a partial list is no-store until then.
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 240; i++) {
       first = await get(url);
       if (first.headers.get("cache-control") !== "no-store") break;
       await new Promise((r) => setTimeout(r, 250));

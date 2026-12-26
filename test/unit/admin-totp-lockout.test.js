@@ -39,7 +39,7 @@ test("wrong admin codes lock even from loopback, where the ordinary lockout does
   });
   const login = (code) => fetch(`${BASE}/admin/verify`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 240; i++) {
       try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 250));
     }

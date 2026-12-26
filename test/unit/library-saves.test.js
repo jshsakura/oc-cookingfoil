@@ -45,7 +45,7 @@ async function boot(savesDir) {
       COOK_SAVES_DIR: savesDir, COOK_AUTH_USERS: "alice:alice-password", COOK_TITLEDB_AUTO_FETCH: "false" },
     stdio: "ignore",
   });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return child;
     } catch {

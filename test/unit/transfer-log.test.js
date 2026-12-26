@@ -15,6 +15,13 @@ const { routeOf, isLanPeer, trackTransfers, dispositionName, extentOf, requester
 
 const DEVICE = "AB12CD34" + "0".repeat(55) + "1";
 const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+// The tests that close a transfer by hand: long enough that the log's own timer never closes one first,
+// which a short quiet period did on a busy machine, between two requests of one download.
+const QUIET = 60_000;
+/** Waits for something the server does after the client is done, up to 30 s. */
+async function until(reached) {
+  for (let i = 0; i < 3000 && !reached(); i++) await tick(10);
+}
 const servers = [];
 after(() => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } });
 
@@ -101,16 +108,16 @@ test("who: the device key (as an 8-character prefix), else the account, else the
 });
 
 test("parallel Range requests for one file are one transfer, with the whole file and the peak", async () => {
-  const { log, lines } = memoryLog();
+  const { log, lines } = memoryLog({ quietMs: QUIET });
   const base = await harness(log);
   const size = 4 * 1024 * 1024;
   const q = size / 4;
   const parts = await Promise.all([0, 1, 2, 3].map((i) =>
     get(`${base}/file/${size}`, { Range: `bytes=${i * q}-${(i + 1) * q - 1}`, "X-Device-Key": DEVICE, "User-Agent": "CookingFoil/0.3.72" })));
   assert.deepEqual(parts.map((p) => p.status), [206, 206, 206, 206]);
-  await tick(20);
+  await until(() => log.active()[0]?.requests === 4);
   assert.equal(log.active().length, 1);
-  log.sweep(Date.now() + 1000);
+  log.sweep(Date.now() + QUIET);
   const [rec] = log.snapshot().recent;
   assert.equal(log.snapshot().recent.length, 1);
   assert.equal(rec.requests, 4);
@@ -127,7 +134,7 @@ test("parallel Range requests for one file are one transfer, with the whole file
 });
 
 test("a request cut off midway counts what really went out, and the file is not complete", async () => {
-  const { log } = memoryLog();
+  const { log } = memoryLog({ quietMs: QUIET });
   const base = await harness(log);
   const size = 8 * 1024 * 1024;
   const received = await new Promise((resolve, reject) => {
@@ -140,8 +147,7 @@ test("a request cut off midway counts what really went out, and the file is not 
     });
     req.on("error", (e) => (e.code === "ECONNRESET" ? null : reject(e)));
   });
-  await tick(100);
-  log.sweep(Date.now() + 1000);
+  await until(() => { log.sweep(Date.now() + QUIET); return log.snapshot().recent.length > 0; });
   const [rec] = log.snapshot().recent;
   assert.ok(rec, "the cut request is recorded (it is over a megabyte)");
   assert.ok(rec.bytes >= received, `${rec.bytes} >= ${received}`);
@@ -151,20 +157,18 @@ test("a request cut off midway counts what really went out, and the file is not 
 });
 
 test("only downloads count: a Range request or a megabyte; small, failed and HEAD requests do not", async () => {
-  const { log } = memoryLog();
+  const { log } = memoryLog({ quietMs: QUIET });
   const base = await harness(log);
   await get(`${base}/file/1000`, { "X-Device-Key": DEVICE });
   await get(`${base}/missing`, { Range: "bytes=0-10" });
   await new Promise((r) => http.request(`${base}/file/2000000`, { method: "HEAD", agent: false }, (res) => { res.resume(); res.on("end", r); }).end());
-  await tick(20);
-  log.sweep(Date.now() + 1000);
+  await until(() => { log.sweep(Date.now() + QUIET); return log.openCount() === 0; });
   assert.equal(log.snapshot().recent.length, 0);
   assert.equal(log.openCount(), 0);
 
   await get(`${base}/file/1000`, { Range: "bytes=0-499" });
   await get(`${base}/file/${1024 * 1024}`);
-  await tick(20);
-  log.sweep(Date.now() + 1000);
+  await until(() => { log.sweep(Date.now() + QUIET); return log.snapshot().recent.length >= 2; });
   const recs = log.snapshot().recent;
   assert.equal(recs.length, 2);
   assert.deepEqual(recs.map((r) => r.bytes).sort((a, b) => a - b), [500, 1024 * 1024]);

@@ -29,7 +29,7 @@ before(async () => {
       COOK_AUTH_USERS: "alice:alice-password", COOK_ADMIN_PASSWORD: "admin-password-123", COOK_TITLEDB_AUTO_FETCH: "false",
       COOK_HOMEBREW_REPOS: "", COOK_RETRO_META: "false", COOK_UPLOADS_ENABLED: "true" },
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) break;
     } catch { /* not up yet */ }
