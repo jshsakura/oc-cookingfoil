@@ -35,7 +35,6 @@ export const OPT_OUT = {
   "GET /api/backups/unit": "console-backup",
   "GET /api/backups/games": "console-backup",
   "GET /api/backups/games/:id/:art": "console-backup",
-  "GET /api/vita/library/:id": "console-ui",
   "GET /api/vita/library/:id/icon": "console-ui",
   "GET /api/vita/library/:id/banner": "console-ui",
   "GET /api/vita/library/:id/screenshot/:n": "console-ui",

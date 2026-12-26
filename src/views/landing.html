@@ -5882,8 +5882,11 @@
           } catch { return null; }
         };
         async function loadGames() {
-          if (!games) games = (await getJson("/api/backups/games?platform=vita"))?.games ?? null;
-          if (!library) library = (await getJson("/api/vita/library"))?.data?.games ?? [];
+          // Both at once; one that failed stays null and is asked for again the next time the tab opens.
+          [games, library] = await Promise.all([
+            games ?? getJson("/api/backups/games?platform=vita").then((d) => d?.games ?? null),
+            library ?? getJson("/api/vita/library").then((d) => d?.data?.games ?? null),
+          ]);
           return games;
         }
         async function loadApps() {

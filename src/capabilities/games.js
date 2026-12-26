@@ -59,7 +59,7 @@ export const gamesCapabilities = [
     id: "games_search",
     area: "games",
     title: "Search library games",
-    description: "Find base games in the library by part of any name (Korean initials work), or by a full or partial title ID. Use the title ID it returns with other game tools.",
+    description: "Finds Switch base games by part of any name (Korean initials work) or title ID, for the other game tools. PS Vita games: vita_library_list. Retro: retro_games_search.",
     input: {
       type: "object",
       properties: {

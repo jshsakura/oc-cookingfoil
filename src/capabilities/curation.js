@@ -3,14 +3,13 @@
  * (meta/featured.js), the library's file browser, and setting a tidy-up suggestion aside.
  */
 import { defineCapability } from "./define.js";
+import { fitRows, lean } from "./page.js";
 import { arr, bool, int, nullable, obj, str, titleId } from "./shape.js";
 
 const KINDS = ["base", "update", "dlc", "patch", "save", "homebrew", "other"];
 // The icon address is for the page; an agent names a file by rel and an item by id.
 const SHOWN = ["name", "kind", "rel", "size", "mtime", "ext", "titleId", "game", "version", "integrity", "id", "source", "repo"];
 const ROUTE_PAGE = 500;
-// Under the 12 KB an answer may be (mcp/envelope.js), with room for the counts around the rows.
-const ITEMS_BYTES = 9000;
 const REL_NOTE = "A base, update or dlc file's rel is its path in the games folder, as library_files_remove, nsz_run_files and library_verify_run take it. A patch, save or homebrew item is named by its id to its own actions.";
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const ROW = obj({ id: str(), title: str(), bannerTitleId: nullable(titleId()), titleIds: arr(titleId()) });
@@ -73,7 +72,7 @@ export const curationCapabilities = [
     id: "library_browse",
     area: "library",
     title: "Find files the server hands out",
-    description: "Finds files across the library by name, game, size, date or file-check result, with counts per kind. For games use games_search; the patch, save and homebrew lists carry their detail.",
+    description: "Finds Switch files by name, game, size, date or file-check result, with counts per kind. To find a game use games_search; PS Vita games are not here, vita_library_list has them.",
     input: {
       type: "object",
       properties: {
@@ -93,20 +92,22 @@ export const curationCapabilities = [
       },
     },
     output: obj({
-      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why" }),
+      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why (a code), finding (label and body, when the words are about this file alone)" }),
       total: int("files that match"),
       offset: int("how many were skipped"),
       next: nullable(int("the offset to ask for next; null when these were the last")),
       relNote: str("which actions take a file's rel"),
+      reasons: { type: "object", description: "what a why code means, label and body, for the files that carry no finding of their own" },
       counts: { type: "object", description: "matches per kind: base, update, dlc, patch, save, homebrew, other" },
       pending: bool("the stray-file scan has not finished its first pass; ask again shortly"),
-    }, { optional: ["items", "offset", "next", "relNote", "pending"] }),
+    }, { optional: ["items", "offset", "next", "relNote", "reasons", "pending"] }),
     safety: "read",
     http: { method: "GET", path: "/admin/api/library/browse" },
     also: ["GET /admin/api/library/files"],
     handler: async (_ctx, input = {}) => {
       const { browseView } = await import("../routes/admin/library-browse-api.js");
       const { BadParam } = await import("../meta/library-browse.js");
+      const { namesTheFile } = await import("../meta/integrity-help.js");
       const { kind, integrity, ext, countsOnly, offset = 0, limit = 20, ...rest } = input;
       const joined = Object.fromEntries(Object.entries({ kind, integrity, ext }).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, v.join(",")]));
       const ask = (extra) => browseView({ ...rest, ...joined, ...extra }, "en");
@@ -120,17 +121,18 @@ export const curationCapabilities = [
         const got = await ask({ page: first, perPage: ROUTE_PAGE, fields: SHOWN.join(",") });
         let rows = got.items.slice(offset % ROUTE_PAGE);
         if (rows.length < limit && first < got.pages) rows = [...rows, ...(await ask({ page: first + 1, perPage: ROUTE_PAGE, fields: SHOWN.join(",") })).items];
-        // Only as many as fit the answer are sent, and next says where they stopped, so none is skipped.
-        const items = [];
-        let bytes = 0;
-        for (const row of rows.slice(0, limit)) {
-          const lean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
-          bytes += Buffer.byteLength(JSON.stringify(lean)) + 1;
-          if (items.length && bytes > ITEMS_BYTES) break;
-          items.push(lean);
-        }
-        const next = offset + items.length;
-        return { items, total: got.total, offset, next: next < got.total ? next : null, counts: got.counts, relNote: REL_NOTE, ...(got.pending ? { pending: true } : {}) };
+        const reasons = {};
+        const lines = rows.slice(0, limit).map((row) => {
+          if (!row.why) return lean(row);
+          const { reason, label, help } = row.why;
+          const words = { label, body: help?.body ?? null };
+          if (namesTheFile(reason)) return lean({ ...row, why: reason, finding: words });
+          reasons[reason] = words;
+          return lean({ ...row, why: reason });
+        });
+        const { items, next } = fitRows(lines, { offset, limit, total: got.total });
+        const told = Object.fromEntries(Object.entries(reasons).filter(([code]) => items.some((i) => i.why === code)));
+        return { items, total: got.total, offset, next, counts: got.counts, relNote: REL_NOTE, ...(Object.keys(told).length ? { reasons: told } : {}), ...(got.pending ? { pending: true } : {}) };
       } catch (err) {
         if (err instanceof BadParam) throw fail(400, `${err.message}; help library_browse lists each argument`);
         throw err;

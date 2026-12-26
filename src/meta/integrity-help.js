@@ -27,6 +27,12 @@ export function summary(finding) {
 
 const wordsFor = (lang) => INTEGRITY_WORDS[lang] ?? INTEGRITY_WORDS[String(lang ?? "").split("-")[0]] ?? INTEGRITY_WORDS[FALLBACK_LANG];
 
+/** Whether the help for `reason` names one file's own facts (how much is there, which parts), so two files' words differ. Pure. */
+export function namesTheFile(reason) {
+  const body = INTEGRITY_WORDS[FALLBACK_LANG].help[reason]?.body;
+  return Boolean(body) && body({ p: 1, parts: "a" }) !== body({ p: 2, parts: "b" });
+}
+
 /** The finding with its label and help in `lang` (its base language, then English), or null. */
 export function explain(finding, lang) {
   const s = summary(finding);

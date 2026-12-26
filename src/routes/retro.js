@@ -135,7 +135,7 @@ import * as retroNames from "../retro/names.js";
 import { sdPaths, overlayCfg, gameCfg, retargetOverride } from "../retro/bezel-config.js";
 import { bezelCredit } from "../retro/credits.js";
 import { regionOf } from "../retro/arcade.js";
-import { buildManifest, coreFiles, listPack, HashCache, manifestView, wantsOnDemand } from "../retro/base-pack.js";
+import { buildManifest, readSettled, coreFiles, listPack, HashCache, manifestView, wantsOnDemand } from "../retro/base-pack.js";
 import { appDb } from "../db/database.js";
 import { hashStore } from "../db/stores.js";
 import { sendTar, tarEntries } from "../helpers/tar-stream.js";
@@ -197,13 +197,18 @@ const packDir = () => packDirOf(retroDir);
 let hashCache = null;
 let manifest = null; // { version, files, sources, builtAt, off }
 let building = null;
+let changes = 0; // how often the pack was seen to change, so a build under way knows its listing is old
 
 function rebuildManifest() {
   if (building) return building;
   hashCache ??= new HashCache(hashStore(appDb(), "retro"));
-  const off = coreSettings.off();
-  building = buildManifest(packDir(), hashCache, { off })
-    .then((m) => (manifest = { ...m, builtAt: Date.now(), off: coreSettings.offKey() }))
+  let off = null;
+  const read = () => {
+    off = coreSettings.offKey();
+    return buildManifest(packDir(), hashCache, { off: coreSettings.off() });
+  };
+  building = readSettled(read, () => `${changes} ${coreSettings.offKey()}`)
+    .then(({ value }) => (manifest = { ...value, builtAt: Date.now(), off }))
     .finally(() => (building = null));
   return building;
 }
@@ -211,6 +216,7 @@ function rebuildManifest() {
 /** The pack's files changed (a config edited on the admin page): the next request reads them again. */
 export function basePackChanged() {
   manifest = null;
+  changes++;
 }
 
 /** The manifest; stale ones refresh in the background, the first waits a little then reports pending. */
@@ -944,14 +950,18 @@ export default function retroRouter() {
     const fromDisk = async () => new Map((await listPack(packDir(), { off: coreSettings.off() })).map((f) => [f.path, f])).get(sd);
     // A file renamed on disk is missing from a manifest read before the rename: look at the disk once more.
     const listed = (fresh && fresh.get(sd)) ?? await fromDisk();
-    if (!listed) return res.status(404).json({ error: "not in the base pack" });
+    if (!listed) {
+      // A build under way may have listed it before it went.
+      if (building) basePackChanged();
+      return res.status(404).json({ error: "not in the base pack" });
+    }
     if (fresh && !fresh.has(sd)) {
-      manifest = null;
+      basePackChanged();
       rebuildManifest().catch((err) => debug.error("retro: base pack manifest failed: %s", err.message));
     }
     if (!fs.existsSync(listed.abs)) {
       // Taken off the disk after the manifest was read: the next manifest must not list it again.
-      if (fresh) manifest = null;
+      basePackChanged();
       rebuildManifest().catch((err) => debug.error("retro: base pack manifest failed: %s", err.message));
       return res.status(404).json({ error: "not in the base pack" });
     }
