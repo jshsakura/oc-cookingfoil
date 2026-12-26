@@ -28,6 +28,8 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "jobs_list", "server_status", "server_overview", "trash_list", "trash_journal", "plugin_list", "agent_list", "account_list", "backup_stats", "backup_games",
     "device_list", "integration_list", "alerts_get", "settings_get", "games_wishlist", "game_art", "games_show", "games_recommend",
     "firmware_status",
+    "transfers_list", "client_logs_list", "client_log_get", "client_release", "admin_edits_list", "nsz_status", "nsz_log",
+    "library_verify", "library_dropbox", "description_get", "inbox_list",
     ...Object.keys(AUTO_WRITES),
   ),
   ...approve(
@@ -35,8 +37,11 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "retro_cores_fetch_missing", "retro_cores_update", "retro_core_fetch", "retro_config_set", "retro_config_undo", "trash_restore", "trash_undo", "trash_empty",
     "settings_set", "integration_set", "account_set", "device_set", "sends_set", "alerts_set", "server_restart", "server_task", "library_rescan",
     "retro_core_enabled", "retro_core_source", "retro_core_repo", "agent_order", "agent_clear", "firmware_refresh", "vita_plugin_follow", "vita_plugin_check",
+    "client_release_check", "denials_clear", "nsz_scan", "nsz_run", "nsz_run_files", "nsz_item", "library_verify_run", "library_dropbox_sweep",
+    "description_set", "description_reset", "inbox_set",
   ),
-  ...blocked("library_files_remove", "patches_remove", "game_art_remove", "trash_release", "job_cancel", "vita_plugin_unfollow"),
+  ...blocked("library_files_remove", "patches_remove", "game_art_remove", "trash_release", "job_cancel", "vita_plugin_unfollow",
+    "nsz_clear_finished", "nsz_purge_kept", "votes_clear"),
 ]));
 
 /**
