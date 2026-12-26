@@ -28,6 +28,17 @@ test('the admin renames the assistant in the settings sheet and the greeting and
     expect(saved.settings.chatName.value).toBe('모찌');
     expect(saved.settings.chatPersona.value).toBe('차분한 사서처럼 말합니다.');
     expect(saved.settings.speechUrl.value).toBe('tcp://192.0.2.10:10300');
+
+    // Another save leaves the address alone; emptied, it is off.
+    await page.request.post('/admin/api/server-settings', { data: { speechUrl: 'tcp://192.0.2.20:10300' } });
+    const address = async () => (await (await page.request.get('/admin/api/server-settings')).json()).settings.speechUrl.value;
+    const save = async () => { const done = page.waitForResponse((r) => r.url().endsWith('/admin/api/server-settings') && r.request().method() === 'POST'); await page.locator('#ch-persona-form button[type=submit]').click(); expect((await done).ok()).toBe(true); };
+    await page.locator('#ch-gear').click();
+    await save();
+    expect(await address()).toBe('tcp://192.0.2.20:10300');
+    await page.locator('#ch-speech-in').fill('');
+    await save();
+    expect(await address()).toBe('');
     expect(errors).toEqual([]);
   } finally {
     await page.request.post('/admin/api/server-settings', { data: { chatEnabled: false, chatName: null, chatPersona: null, speechUrl: null } });
