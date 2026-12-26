@@ -1,10 +1,13 @@
 /**
  * What the admin curates by hand: the rows of picked games on the consoles' home screen
- * (meta/featured.js), a file search over the library, and setting a tidy-up suggestion aside.
+ * (meta/featured.js), the library's file browser, and setting a tidy-up suggestion aside.
  */
 import { defineCapability } from "./define.js";
 import { arr, bool, int, nullable, obj, str, titleId } from "./shape.js";
 
+const KINDS = ["base", "update", "dlc", "patch", "save", "homebrew", "other"];
+// The icon address is for the page; an agent names a file by rel and an item by id.
+const SHOWN = ["name", "kind", "rel", "size", "mtime", "ext", "titleId", "game", "version", "integrity", "id", "source", "repo"];
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const ROW = obj({ id: str(), title: str(), bannerTitleId: nullable(titleId()), titleIds: arr(titleId()) });
 const ROW_IN = { type: "object", description: "one row: title (40 characters at most), titleIds (base title ids, 40 at most), and optionally id and bannerTitleId" };
@@ -63,33 +66,51 @@ export const curationCapabilities = [
     },
   }),
   defineCapability({
-    id: "library_files_search",
+    id: "library_browse",
     area: "library",
-    title: "Search the library's game files",
-    description: "Finds game files in the library by part of their path, file name or title id, for the paths that library_files_remove, nsz_run_files and library_verify_run take.",
+    title: "Find files the server hands out",
+    description: "Finds game files, patches, saves, homebrew and stray files by name, game, size, date or file-check result, a page at a time, with how many of each kind match.",
     input: {
       type: "object",
       properties: {
-        q: { type: "string", minLength: 2, maxLength: 100, description: "Part of a file's path, name or title id, any letter case; at least two characters" },
-        limit: { type: "integer", minimum: 1, maximum: 100, description: "How many files to return at most; 40 when left out" },
+        kind: { type: "array", items: { type: "string", enum: KINDS }, description: "Which kinds to list; base games when left out. other is stray files in the games folder" },
+        q: { type: "string", maxLength: 200, description: "Part of a file's name or path, a game's name or a title id, any letter case" },
+        game: { type: "string", description: "A title id: only that game's base, updates, DLC, patches and saves" },
+        integrity: { type: "array", items: { type: "string", enum: ["ok", "modified", "damaged", "unchecked"] }, description: "Only game files with one of these file-check results" },
+        ext: { type: "array", items: { type: "string" }, description: "Only files with one of these extensions, such as nsp or xci" },
+        minSize: { type: "integer", minimum: 0, description: "Only files of at least this many bytes in size" },
+        maxSize: { type: "integer", minimum: 0, description: "Only files of at most this many bytes in size" },
+        modifiedSince: { type: "string", description: "Only files changed since this time: an ISO date or epoch seconds" },
+        sort: { type: "string", enum: ["name", "size", "mtime"], description: "What to order the files by; name when left out" },
+        order: { type: "string", enum: ["asc", "desc"], description: "Ascending or descending; asc when left out" },
+        page: { type: "integer", minimum: 1, description: "Which page, from 1; the answer's pages says how many there are" },
+        perPage: { type: "integer", minimum: 1, maximum: 100, description: "How many files a page holds; 30 when left out" },
+        countsOnly: { type: "boolean", description: "true for the counts per kind and the total alone, without the files" },
       },
-      required: ["q"],
     },
     output: obj({
-      files: arr({ type: "object", description: "one file: rel (its path under the games folder), name, titleId, kind, version and size" }),
-      matched: int("files that match"),
-      total: int("game files in the library"),
-    }),
+      items: arr({ type: "object", description: "one file: name, kind, rel (under its kind's own folder), size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, and why for a modified or damaged one" }),
+      total: int("files that match"),
+      page: int(), perPage: int(), pages: int(),
+      counts: { type: "object", description: "matches per kind: base, update, dlc, patch, save, homebrew, other" },
+      pending: bool("the stray-file scan has not finished its first pass; ask again shortly"),
+    }, { optional: ["items", "page", "perPage", "pages", "pending"] }),
     safety: "read",
-    http: { method: "GET", path: "/admin/api/library/files" },
-    handler: async (_ctx, { q: raw, limit }) => {
-      const libraryCache = await import("../meta/library-cache.js");
-      await libraryCache.get();
-      const q = String(raw ?? "").trim().toLowerCase().slice(0, 100);
-      const all = libraryCache.files();
-      const hits = q.length < 2 ? [] : all.filter((f) => [f.rel, f.name, f.titleId].some((s) => (s ?? "").toLowerCase().includes(q)));
-      hits.sort((a, b) => a.rel.localeCompare(b.rel, "ko"));
-      return { files: hits.slice(0, limit ?? 40).map(({ rel, name, titleId: id, kind, version, size }) => ({ rel, name, titleId: id ?? null, kind: kind ?? null, version: version ?? null, size })), matched: hits.length, total: all.length };
+    http: { method: "GET", path: "/admin/api/library/browse" },
+    also: ["GET /admin/api/library/files"],
+    handler: async (_ctx, input = {}) => {
+      const { browseView } = await import("../routes/admin/library-browse-api.js");
+      const { BadParam } = await import("../meta/library-browse.js");
+      const { kind, integrity, ext, countsOnly, perPage, ...rest } = input;
+      const joined = Object.fromEntries(Object.entries({ kind, integrity, ext }).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, v.join(",")]));
+      try {
+        const out = await browseView({ ...rest, ...joined, perPage: perPage ?? 30, counts_only: countsOnly === true ? "1" : undefined, fields: countsOnly === true ? undefined : SHOWN.join(",") }, "en");
+        const { sort: _sort, order: _order, ...shown } = out;
+        return shown;
+      } catch (err) {
+        if (err instanceof BadParam) throw fail(400, `${err.message}; help library_browse lists each argument`);
+        throw err;
+      }
     },
   }),
   defineCapability({

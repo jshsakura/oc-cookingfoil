@@ -101,7 +101,17 @@ export function defaultSources({ verify = verifyQueue } = {}) {
   };
 }
 
-export function mountLibraryBrowseApi(router, requireSession, {
+// The route's browser once it is mounted, with the sources and the stray-file scanner it was given; the default one otherwise.
+let view = null;
+
+/** The browser's answer to a raw query (the route's parameters by name), in `lang`. Throws BadParam on a wrong one. */
+export async function browseView(rawQuery, lang = "en") {
+  view ??= createBrowser();
+  return view(parseQuery(rawQuery), lang);
+}
+
+/** The browser over these sources: (checked query, lang) → the answer. A rescan of the library also looks again for stray files. */
+function createBrowser({
   sources = defaultSources(),
   other = createOtherScanner({ root: romsDirPath, ignore: [...new Set([...nestedDirs(romsDirPath, [patchesDir, savesDir, homebrewDir, retroDir, dataDir, incomingDir]), ...(incomingInGames ? [incomingInGames] : [])])], ttlMs: OTHER_TTL_MS }),
   onLibraryUpdate = libraryCache.onUpdate,
@@ -133,6 +143,23 @@ export function mountLibraryBrowseApi(router, requireSession, {
     return { items: [...games, ...patches, ...saves, ...homebrew, ...others], pending };
   }
 
+  // What one checked query answers, for the route and for the library_browse action alike.
+  const view = async (query, lang) => {
+    const { items, pending } = await everything();
+    const out = browse(items, query);
+    // A modified or damaged file on this page says why, in the asker's language: modified is not damage,
+    // and a hash mismatch is only possibly damage.
+    const why = (it) => (it.rel && (it.integrity === "modified" || it.integrity === "damaged") ? explainIntegrity(verify.get?.(it.rel), lang) : null);
+    const page = out.items?.map((it) => { const w = why(it); return w ? { ...it, why: w } : it; });
+    return { ...out, ...(page ? { items: page } : {}), ...(pending ? { pending: true } : {}) };
+  };
+
+  return view;
+}
+
+export function mountLibraryBrowseApi(router, requireSession, options) {
+  view = createBrowser(options);
+
   router.get("/api/library/browse", async (req, res) => {
     if (!requireSession(req, res)) return;
     res.set("Cache-Control", "no-store");
@@ -144,14 +171,7 @@ export function mountLibraryBrowseApi(router, requireSession, {
       throw err;
     }
     try {
-      const { items, pending } = await everything();
-      const out = browse(items, query);
-      // A modified or damaged file on this page says why, in the admin's language: modified is not damage,
-      // and a hash mismatch is only possibly damage.
-      const lang = requestLang(req);
-      const why = (it) => (it.rel && (it.integrity === "modified" || it.integrity === "damaged") ? explainIntegrity(verify.get?.(it.rel), lang) : null);
-      const page = out.items?.map((it) => { const w = why(it); return w ? { ...it, why: w } : it; });
-      res.json({ ...out, ...(page ? { items: page } : {}), ...(pending ? { pending: true } : {}) });
+      res.json(await view(query, requestLang(req)));
     } catch (err) {
       debug.error("admin: library browse: %s", err.message);
       res.status(500).json({ error: apiWord(req, "failed"), code: "failed" });

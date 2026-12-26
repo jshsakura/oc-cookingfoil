@@ -56,7 +56,7 @@ test("the patch, save and retro upkeep actions are served, the token-refused one
   const served = new Map(servedTools().map((c) => [c.id, c]));
   for (const id of ["patches_list", "patch_get", "patch_updates", "patch_set", "saves_list", "save_set", "content_move", "save_remove", "retro_game_name_set", "retro_game_details",
     "retro_game_details_set", "retro_game_remove", "retro_ratings_refresh", "retro_variants", "retro_variant_pick", "retro_variant_trash", "retro_trash_list", "retro_trash_restore",
-    "featured_get", "featured_set", "library_files_search", "library_suggestion_keep", "retro_core_system_set", "retro_core_remove"]) assert.ok(served.has(id), id);
+    "featured_get", "featured_set", "library_browse", "library_suggestion_keep", "retro_core_system_set", "retro_core_remove"]) assert.ok(served.has(id), id);
   for (const id of ["patch_set", "content_move", "save_remove", "retro_game_remove"]) assert.deepEqual([served.get(id).token, served.get(id).mcp], [false, true], id);
 });
 
@@ -169,9 +169,14 @@ test("the home screen's rows are replaced whole: the preview names what goes and
   await refuses(registry.byId("featured_set").handler({}, { collections: [{ title: "x", titleIds: ["0100AAAA00010800"] }] }), 400);
 });
 
-test("a file search needs two characters, and a suggestion that is not there is a 404", async () => {
-  const out = await call("library_files_search", { q: "zz" });
-  assert.deepEqual([out.files, out.matched], [[], 0]);
+test("one browser finds patches and saves by kind and game, counts alone when asked, and a suggestion that is not there is a 404", async () => {
+  assert.equal(registry.byId("library_files_search"), undefined, "one action finds files, not two");
+  const out = await call("library_browse", { kind: ["patch", "save"], q: "full" });
+  assert.deepEqual([out.total, out.items[0].kind, out.items[0].titleId, "icon" in out.items[0]], [1, "save", TID, false]);
+  const counts = await call("library_browse", { kind: ["patch", "save", "base"], countsOnly: true });
+  assert.deepEqual([counts.items, typeof counts.counts.patch, typeof counts.total], [undefined, "number", "number"]);
+  await refuses(registry.byId("library_browse").handler({}, { game: "nope" }), 400);
+  await refuses(registry.byId("library_browse").handler({}, { minSize: 10, maxSize: 1 }), 400);
   await refuses(registry.byId("library_suggestion_keep").preview({}, { id: "nope" }), 404);
   await refuses(registry.byId("library_suggestion_keep").handler({}, { id: "nope" }), 404);
 });
