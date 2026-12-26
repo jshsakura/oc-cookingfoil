@@ -2,6 +2,7 @@
  * What the server knows about a PS Vita game beyond its param.sfo, kept as files under ${COOK_DATA_DIR}/vita-meta/:
  *
  *   <TITLE_ID>.json            { release_date, publisher, developer, genres, score, players, languages, description }
+ *   <TITLE_ID>/icon.<ext>      its square picture, shown instead of the one its files carry
  *   <TITLE_ID>/banner.<ext>    the wide picture for the top of a console's home
  *   <TITLE_ID>/screenshots/<n>.<ext>   screenshots in name order
  *
@@ -16,6 +17,8 @@ export const META_DIR = path.join(dataDir, "vita-meta");
 const IMAGE_RE = /^(.+)\.(jpe?g|png|webp)$/i;
 const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
 const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max && !/\p{Cc}/u.test(v.trim()) ? v.trim() : null);
+// A description may hold line breaks, and no other control character.
+const prose = (v, max) => (typeof v === "string" && text(v.replace(/\n/g, " "), max) ? v.trim() : null);
 const int = (v, min, max) => (Number.isInteger(v) && v >= min && v <= max ? v : null);
 const list = (v, ok, max) => {
   if (!Array.isArray(v)) return null;
@@ -37,7 +40,7 @@ export function cleanMeta(raw) {
     score: int(r.score, 0, 100),
     players: int(r.players, 1, 16),
     languages: list(r.languages, (l) => typeof l === "string" && LANG_RE.test(l), 40),
-    description: text(r.description, 4000),
+    description: prose(r.description, 4000),
   };
 }
 
@@ -64,11 +67,16 @@ async function imagesIn(dir) {
   return names.filter((n) => IMAGE_RE.test(n)).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
 }
 
-/** The banner file of a title, or null. */
-export async function bannerOf(id) {
-  const names = (await imagesIn(path.join(META_DIR, id))).filter((n) => /^banner\./i.test(n));
-  return names.length ? path.join(META_DIR, id, names[0]) : null;
+async function pictureNamed(id, name) {
+  const found = (await imagesIn(path.join(META_DIR, id))).find((n) => path.parse(n).name.toLowerCase() === name);
+  return found ? path.join(META_DIR, id, found) : null;
 }
+
+/** The banner file of a title, or null. */
+export const bannerOf = (id) => pictureNamed(id, "banner");
+
+/** The icon file placed for a title, or null. */
+export const iconOf = (id) => pictureNamed(id, "icon");
 
 /** The screenshot files of a title, in name order. */
 export async function screenshotsOf(id) {

@@ -125,7 +125,6 @@ export const platformOfApp = (e) => (e.install_type === "vpk" || e.install_type 
 const viewerPlatform = (platform) => platform ?? "switch";
 /** The web, which is no console, may list the Vita's apps by asking (?platform=vita); a console never chooses. */
 const webAsks = (req) => (req.query.platform === "vita" ? "vita" : null);
-const PICTURE_PATH = /^\/[^/]+\/(icon|banner|screenshot)(\/|$)/;
 
 const ID_RE = /^(gh|m)-[0-9a-f]{12}$/;
 const POLL_MS = 15 * 60 * 1000; // the tracker itself asks GitHub once per COOK_HOMEBREW_CHECK_HOURS
@@ -557,7 +556,7 @@ const vpkRow = (e, link, voter, hasIcon) => ({
 });
 
 /** A Vita plugin as the list gives it: where it goes and the config.txt sections it is added under. */
-const pluginRow = (e, link) => ({
+const pluginRow = (e, link, voter) => ({
   description: null,
   ...e,
   title_id: null,
@@ -569,6 +568,7 @@ const pluginRow = (e, link) => ({
   icon_url: null,
   ...withDirect("download_url", `/api/homebrew/${e.id}/download`, link),
   ...NO_SHORTCUT,
+  ...votes.fields("homebrew", e.id, voter),
 });
 
 export function homebrewRouter({ service = defaultService, platformOf = requestPlatform } = {}) {
@@ -590,7 +590,7 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     const icons = await Promise.all(vpks.map((e) => hasVpkIcon(service, e)));
     const list = viewer === "vita" ? [
       ...vpks.map(({ enabled: _on, ...e }, i) => vpkRow(e, link, voter, icons[i])),
-      ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link)) : []),
+      ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link, voter)) : []),
     ] : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
       description: null,
       install_dir: null,
@@ -639,10 +639,9 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     // An app of another platform is not there for this console: a Vita never gets a .nro, nor a Switch a .vpk.
     service.list().then((list) => {
       const e = list.find((x) => x.id === id);
-      // The web, which may list either platform, still fetches only its pictures of the other one.
+      // The web, which is no console and may list either platform, fetches either's.
       const viewer = platformOf(req);
-      const picture = viewer == null && PICTURE_PATH.test(req.path);
-      if (e && platformOfApp(e) !== viewerPlatform(viewer) && !picture) return res.status(404).json({ error: "no such homebrew" });
+      if (e && viewer != null && platformOfApp(e) !== viewer) return res.status(404).json({ error: "no such homebrew" });
       next();
     }, next);
   });
