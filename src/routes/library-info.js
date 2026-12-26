@@ -133,7 +133,7 @@ export async function withPlugins(info, lang, variantsOf = async () => (await im
 
 /**
  * The web page's views, in its own ids, as the server offers them now: the Switch's by what is on hand to give out, the Vita's
- * all five while the server keeps a Vita library (an empty one says so inside the view), retro's while it holds a ROM.
+ * all four while the server keeps a Vita library (an empty one says so inside the view), retro's while it holds a ROM.
  * The page is drawn with them, so its menu is the same from the first paint to the last.
  */
 export async function webViews() {
@@ -147,7 +147,7 @@ export async function webViews() {
     ...(patches ? ["patches"] : []),
     ...(saves ? ["saves"] : []),
     ...(homebrewEnabled() ? ["tools", "ports"] : []),
-    ...(vitaDir ? ["vita-home", "vita-games", "vita-saves", "vita-homebrew", "vita-plugins"] : []),
+    ...(vitaDir ? ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"] : []),
     ...(retro ? ["retro", "retro-home"] : []),
   ];
 }

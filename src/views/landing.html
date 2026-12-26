@@ -307,9 +307,8 @@
       .mp-group h4 .count { font-weight: 600; color: var(--secondary); font-size: 12px; }
       .mp-group .mp-note { margin: 4px 0 0; font-size: 12px; color: var(--secondary); }
       .mp-group .xitem:first-of-type { border-top: none; margin-top: 4px; }
-      .stats-panel, .vita-stats { margin-bottom: 30px; }
-      /* The placeholder and the number take the same height, so the card does not change size when the count arrives. */
-      .vita-stats .stat .value { min-height: 28px; }
+      .stats-panel { margin-bottom: 30px; }
+      .modal-actions .btn[hidden] { display: none; }
       [data-tab-panel][hidden] { display: none; }
 
       /* HERO: the newest arrival on the dark band the client opens with */
@@ -1513,7 +1512,7 @@
           <p class="empty" id="ports-empty" hidden></p>
         </div>
 
-        <div data-tab-panel="vita-home" hidden>
+        <div data-tab-panel="vita-games" hidden>
           <section class="client-card" id="vita-client-card" hidden aria-labelledby="vita-client-title">
             <img class="client-icon" id="vita-client-icon" alt="" width="96" height="96" decoding="async">
             <div class="client-text">
@@ -1523,23 +1522,27 @@
             </div>
             <button type="button" class="client-get" id="vita-client-get" data-i18n="client.get"></button>
           </section>
-          <section class="panel vita-stats">
+          <section class="panel stats-panel">
             <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
             <div class="stats">
-              <div class="stat"><div class="label" data-i18n="tab.games"></div><div class="value sk" id="vita-stat-games">—</div></div>
-              <div class="stat"><div class="label" data-i18n="tab.saves"></div><div class="value sk" id="vita-stat-saves">—</div></div>
-              <div class="stat"><div class="label" data-i18n="tab.homebrew"></div><div class="value sk" id="vita-stat-homebrew">—</div></div>
-              <div class="stat"><div class="label" data-i18n="tab.plugins"></div><div class="value sk" id="vita-stat-plugins">—</div></div>
-              <div class="stat"><div class="label" data-i18n="tab.retro"></div><div class="value sk" id="vita-stat-retro">—</div></div>
+              <div class="stat"><div class="label" data-i18n="stat.games"></div><div class="value sk" id="vita-stat-games">—</div><div class="sub" data-i18n="stat.games_sub"></div></div>
+              <div class="stat"><div class="label" data-i18n="stat.updates"></div><div class="value sk" id="vita-stat-updates">—</div><div class="sub" data-i18n="stat.updates_sub"></div></div>
+              <div class="stat"><div class="label" data-i18n="stat.dlc"></div><div class="value sk" id="vita-stat-dlc">—</div><div class="sub" data-i18n="stat.dlc_sub"></div></div>
+              <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="vita-stat-size">—</div><div class="sub sk" id="vita-stat-size-sub">—</div></div>
             </div>
           </section>
-        </div>
-
-        <div data-tab-panel="vita-games" hidden>
-          <h2><span data-i18n="tab.games"></span><span class="rule"></span><span class="count" id="vita-games-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="vita-games-search" type="search" autocomplete="off" /></div>
+          <h2><span data-i18n="section.library"></span><span class="rule"></span><span class="count" id="vita-games-count">0</span></h2>
+          <div class="toolbar">
+            <input class="search" id="vita-games-search" type="search" autocomplete="off" />
+            <select class="sort-select" id="vita-games-sort">
+              <option value="added" data-i18n="sort.added_desc"></option>
+              <option value="name"  data-i18n="sort.name_asc"></option>
+              <option value="size"  data-i18n="sort.size_desc"></option>
+            </select>
+          </div>
           <div class="games" id="vita-games-list" aria-busy="true"></div>
           <p class="empty" id="vita-games-empty" hidden></p>
+          <div class="pager" id="vita-games-pager"></div>
         </div>
 
         <div data-tab-panel="vita-saves" hidden>
@@ -1761,7 +1764,6 @@
           "tab.extras": "패치·세이브",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
-          "tab.dashboard": "대시보드",
           "client.vitaTitle": "CookingFoil 클라이언트 (PS Vita)",
           "client.vitaHint": "VPK 를 받아 Vita 에 설치하면 앱 안에서 이 서버로 연결해 게임, 홈브류, 플러그인, 레트로를 받습니다.",
           "tab.plugins": "플러그인",
@@ -2129,7 +2131,6 @@
           "tab.extras": "Patches & saves",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
-          "tab.dashboard": "Dashboard",
           "client.vitaTitle": "CookingFoil client (PS Vita)",
           "client.vitaHint": "Install the VPK on your Vita; the app connects to this server for games, homebrew, plugins and retro.",
           "tab.plugins": "Plugins",
@@ -2496,7 +2497,6 @@
           "tab.extras": "パッチ・セーブ",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
-          "tab.dashboard": "ダッシュボード",
           "client.vitaTitle": "CookingFoil クライアント (PS Vita)",
           "client.vitaHint": "VPK を Vita にインストールすると、アプリがこのサーバーに接続してゲームや自作アプリ、プラグイン、レトロを受け取れます。",
           "tab.plugins": "プラグイン",
@@ -2863,7 +2863,6 @@
           "tab.extras": "補丁・存檔",
           "tab.switch": "Switch",
           "tab.vita": "PS Vita",
-          "tab.dashboard": "儀表板",
           "client.vitaTitle": "CookingFoil 用戶端 (PS Vita)",
           "client.vitaHint": "把 VPK 安裝到 Vita 後，應用程式會連到此伺服器下載遊戲、自製軟體、外掛與復古遊戲。",
           "tab.plugins": "插件",
@@ -5897,9 +5896,10 @@
         const ROWS = {
           "vita-games": () => [
             ...(library ?? []).map((g) => ({ card: true, icon: g.icon_url && g.icon_url + "?size=lg", name: g.name, size: g.size,
-              pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]] })),
+              added: (g.added_at ?? 0) * 1000, open: () => openGame(g), pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]] })),
             ...(games ?? []).filter((g) => g.platform !== "psp" && !(library ?? []).some((l) => l.id === g.id) && ["app", "patch"].some((k) => has(g, k)))
-              .map((g) => ({ card: true, icon: g.icon, name: g.title || g.id, size: g.bytes, pills: [] })),
+              .map((g) => ({ card: true, icon: g.icon, name: g.title || g.id, size: g.bytes, added: g.updatedAt ?? 0, pills: [],
+                open: () => openBackup(g) })),
           ],
           "vita-saves": () => (games ?? []).filter((g) => has(g, "savedata") || has(g, "psp-save"))
             .map((g) => ({ icon: g.icon, name: g.title || g.id, meta: [psp(g), t("vita.savedAt", ymd(g.updatedAt))] })),
@@ -5908,9 +5908,50 @@
           "vita-plugins": () => (apps ?? []).filter((a) => a.install_type === "plugin")
             .map((a) => ({ icon: null, name: a.name, meta: [a.display_version, ...(a.sections ?? [])], line: a.description })),
         };
+        const REGION = { US: "us", EU: "eu", JP: "jp", AS: "asia", ASIA: "asia", KR: "kr" };
+        const regionName = (r) => (REGION[r] ? t("region." + REGION[r]) : r);
+        const FILE_NAME = { patch: "stat.updates", dlc: "stat.dlc" };
+        // One of a game's files beside the app, with its own download.
+        function fileRow(file) {
+          const r = document.createElement("div"); r.className = "xitem";
+          const head = document.createElement("div");
+          const name = document.createElement("div"); name.className = "xname"; name.textContent = t(FILE_NAME[file.kind]);
+          const meta = document.createElement("div"); meta.className = "xmeta"; meta.textContent = fmtBytes(file.size);
+          head.append(name, meta);
+          const dl = document.createElement("a"); dl.className = "btn"; dl.textContent = t("extras.download"); dl.setAttribute("download", ""); dl.dataset.icon = "download"; dl.href = file.url;
+          r.append(head, dl);
+          return r;
+        }
+        // A game this server only has a backup of: what the backup says, nothing to download.
+        function openBackup(g) {
+          opening++;
+          xmodal.show({ icon: g.icon, title: g.title || g.id, desc: t("modal.noDesc"),
+            meta: [[t("modal.titleId"), g.id], [t("xm.version"), g.version], [t("modal.region"), regionName(g.region)], [t("modal.size"), fmtBytes(g.bytes)]] });
+        }
+        // A library game's window: its row, with the description and screenshots the list leaves out.
+        let opening = 0;
+        async function openGame(row) {
+          const mine = ++opening;
+          const g = (await getJson("/api/vita/library/" + row.id))?.data?.game ?? row;
+          if (mine !== opening || current !== "vita-games") return;
+          const day = String(g.release_date ?? "");
+          xmodal.show({
+            icon: g.icon_url && g.icon_url + "?size=lg", banner: g.banner_url, shots: g.screenshots ?? [], title: g.name, sub: g.publisher,
+            pills: [g.patch_version && [t("pill.update"), "update"], g.dlc_count && ["DLC " + g.dlc_count, "dlc"]].filter(Boolean),
+            meta: [
+              [t("modal.titleId"), g.id], [t("xm.version"), g.patch_version || g.version], [t("modal.region"), regionName(g.region)], [t("modal.size"), fmtBytes(g.size)],
+              [t("modal.release"), day.length === 8 ? `${day.slice(0, 4)}-${day.slice(4, 6)}-${day.slice(6)}` : ""], [t("modal.developer"), g.developer],
+              [t("modal.category"), (g.genres ?? []).join(", ")], [t("modal.score"), g.score], [t("modal.languages"), (g.languages ?? []).map(langName).join(", ")],
+            ],
+            desc: g.description || t("modal.noDesc"),
+            sections: [{ title: t("modal.extras"), items: (g.files ?? []).filter((x) => FILE_NAME[x.kind]).map(fileRow) }],
+            download: g.files?.find((x) => x.kind === "app")?.url,
+          });
+        }
         // A game as the Switch's games grid draws one: its icon filling the square, the size on it, then name and pills.
         function card(it) {
-          const c = document.createElement("div"); c.className = "game";
+          const c = document.createElement("button"); c.type = "button"; c.className = "game";
+          c.addEventListener("click", it.open);
           const poster = document.createElement("div"); poster.className = "poster";
           const cover = document.createElement("img"); cover.className = "cover"; cover.alt = ""; cover.loading = "lazy"; cover.decoding = "async";
           cover.src = it.icon || coverPlaceholder();
@@ -5941,37 +5982,85 @@
           g.append(r);
           return g;
         }
-        function render(view) {
+        const byName = (a, b) => String(a.name).localeCompare(String(b.name), lang, { numeric: true });
+        const ORDER = { added: (a, b) => b.added - a.added || byName(a, b), size: (a, b) => (b.size ?? 0) - (a.size ?? 0) || byName(a, b), name: byName };
+        // The games come a page of whole rows at a time, as the Switch's do.
+        let page = 1, shownPer = 0;
+        function showPage(list, n, scroll = false) {
+          const box = $("vita-games-list");
+          shownPer = fitPerPage(box);
+          const pages = Math.max(1, Math.ceil(list.length / shownPer));
+          page = Math.min(Math.max(1, n), pages);
+          const from = (page - 1) * shownPer;
+          const shown = list.slice(from, from + shownPer);
+          box.replaceChildren(...shown.map(row));
+          renderPager($("vita-games-pager"), page, pages, list.length, from + 1, from + shown.length, (to) => showPage(list, to, true));
+          if (scroll) box.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        function render(view, n = 1) {
+          loading.delete(view);
           const q = folded($(view + "-search").value.trim());
           const list = ROWS[view]().filter((it) => !q || folded(it.name).includes(q))
-            .sort((a, b) => String(a.name).localeCompare(String(b.name), lang, { numeric: true }));
-          $(view + "-list").replaceChildren(...list.map(row));
+            .sort(view === "vita-games" ? ORDER[$("vita-games-sort").value] : byName);
+          if (view === "vita-games") showPage(list, n);
+          else $(view + "-list").replaceChildren(...list.map(row));
           $(view + "-count").textContent = list.length.toLocaleString();
           $(view + "-empty").hidden = list.length > 0;
           $(view + "-empty").innerHTML = t(q ? "homebrew.empty" : view + ".none");
           $(view + "-list").setAttribute("aria-busy", "false");
         }
+        // Views whose lists are on their way: what is typed or picked meanwhile is read when they arrive.
+        const loading = new Set();
+        const redraw = (view) => { if (!loading.has(view)) render(view); };
         async function open(view) {
-          if (view === "vita-home") { await dashboard(); return; }
+          loading.add(view);
+          if (view === "vita-games") {
+            showClient();
+            const box = $("vita-games-list");
+            if (!box.firstChild && (!games || !library)) {
+              box.replaceChildren(...skeletonCards(fitPerPage(box)));
+              box.setAttribute("aria-busy", "true");
+              $("vita-games-empty").hidden = true;
+            }
+          }
           await (view === "vita-games" || view === "vita-saves" ? loadGames() : loadApps());
-          if (current === view) render(view);
+          if (current !== view) return;
+          render(view, view === "vita-games" ? page : 1);
+          if (view === "vita-games") showStats();
         }
-        // The dashboard: the Vita client's download and what the account's Vita can get.
-        async function dashboard() {
-          const [, a, b, r] = await Promise.all([loadGames(), loadApps(), getJson("/api/client/latest?platform=vita"), getJson("/api/retro/games?platform=vita&pageSize=1")]);
-          const mine = (kind) => ROWS[kind]().length;
-          for (const [id, n] of [["games", mine("vita-games")], ["saves", mine("vita-saves")], ["homebrew", mine("vita-homebrew")], ["plugins", mine("vita-plugins")], ["retro", r?.total ?? 0]]) {
-            const el = $("vita-stat-" + id); el.classList.remove("sk"); animateCount(el, n);
+        function showStats() {
+          const files = (library ?? []).flatMap((g) => g.files ?? []);
+          const sum = (rows, of) => rows.reduce((n, x) => n + (Number(of(x)) || 0), 0);
+          for (const [id, n] of [["games", ROWS["vita-games"]().length], ["updates", files.filter((x) => x.kind === "patch").length], ["dlc", sum(library ?? [], (g) => g.dlc_count)]]) {
+            const el = $("vita-stat-" + id);
+            if (!el.classList.contains("sk")) { el.textContent = n.toLocaleString(); continue; }
+            el.classList.remove("sk"); animateCount(el, n);
           }
-          if (b?.version) {
-            const meta = () => { $("vita-client-meta").textContent = t("client.version", b.version, (b.size / 1048576).toFixed(1)); };
-            meta(); onLang.push(meta);
-            $("vita-client-icon").src = `/api/client/icon?v=${encodeURIComponent((b.sha256 || "").slice(0, 12))}`;
-            $("vita-client-card").hidden = false;
-          }
+          for (const id of ["size", "size-sub"]) $("vita-stat-" + id).classList.remove("sk");
+          $("vita-stat-size").textContent = fmtBytes(sum(library ?? [], (g) => g.size));
+          $("vita-stat-size-sub").textContent = t("stat.size_sub", files.length);
+        }
+        // The Vita client's download, above the games as the Switch's is.
+        let client = null;
+        async function showClient() {
+          if (client) return;
+          const b = await getJson("/api/client/latest?platform=vita");
+          if (!b?.version || client) return;
+          client = b;
+          const meta = () => { $("vita-client-meta").textContent = t("client.version", b.version, (b.size / 1048576).toFixed(1)); };
+          meta(); onLang.push(meta);
+          $("vita-client-icon").src = `/api/client/icon?v=${encodeURIComponent((b.sha256 || "").slice(0, 12))}`;
+          $("vita-client-card").hidden = false;
         }
         $("vita-client-get").addEventListener("click", () => { location.href = "/api/client/cookingfoil.vpk"; });
-        for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => render(view), 120));
+        for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => redraw(view), 120));
+        $("vita-games-sort").addEventListener("change", () => redraw("vita-games"));
+        // A resize changes how many cards fit a page; the first card on screen stays.
+        window.addEventListener("resize", debounce(() => {
+          if (current !== "vita-games" || !shownPer || $("vita-games-list").getAttribute("aria-busy") === "true") return;
+          const per = fitPerPage($("vita-games-list"));
+          if (per !== shownPer) render("vita-games", Math.floor(((page - 1) * shownPer) / per) + 1);
+        }, 150));
         return { open, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
       })();
 
@@ -5981,13 +6070,13 @@
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-home", "vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
-        "vita-home": "tab.dashboard", "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins" };
+        "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins" };
       const TAB_HASH = { games: "all", preview: "preview", retro: "retro", "retro-home": "retro-home", patches: "patches", saves: "saves", tools: "tools", ports: "ports",
-        "vita-home": "vita-home", "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins" };
+        "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
-      const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" ? "vita-games" : h);
+      const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
       // Views this server offers; the rest arrive with /api/library/info's features.
       // The views the server offers, as it drew the menu: the same from the first paint to the last.
       const available = new Set(__VIEWS__);
@@ -6040,7 +6129,7 @@
       window.addEventListener("hashchange", () => showTab(tabFromHash(location.hash.slice(1))));
       // Kept until the features arrive: a retro or saves link can't open before then.
       for (const id of ["genre-chips", "steam-chips", "retro-systems", "modal-screens", "xm-screens"]) scrollRow($(id));
-      const requestedTab = tabFromHash(location.hash.slice(1)) || (() => { try { return localStorage.getItem(TAB_KEY); } catch { return null; } })();
+      const requestedTab = tabFromHash(location.hash.slice(1)) || (() => { try { return tabFromHash(localStorage.getItem(TAB_KEY)); } catch { return null; } })();
       showTab(requestedTab);
 
       // Turns on its own every six seconds unless the pointer or focus is on it.

@@ -23,16 +23,13 @@ test('the top tabs are Switch, PS Vita and retro, and PS Vita lists what the acc
   await page.goto('/');
   await expect(page.locator('.tabs [data-tab]:visible')).toHaveText(['Switch', 'PS Vita', '레트로']);
   await expect(page.locator('.tabs [data-tab]:visible .tab-ico')).toHaveCount(3);
-  await page.route('**/api/retro/games?*', (r) => r.fulfill({ json: { total: 7, page: 1, pageSize: 1, games: [] } }));
   await page.route('**/api/client/latest?platform=vita', (r) => r.fulfill({ json: { version: '00.32', size: 4782027, sha256: 'a'.repeat(64), url: '/api/client/cookingfoil.vpk' } }));
   await page.locator('.tabs [data-tab="vita"]').click();
-  await expect(page).toHaveURL(/#vita-home$/);
-  await expect(page.locator('#subtabs [data-view]')).toHaveText(['대시보드', '게임', '세이브', '홈브류', '플러그인']);
+  // As on the Switch's tab: the app's download, the counts and the games themselves on the page the tab opens.
+  await expect(page).toHaveURL(/#vita$/);
+  await expect(page.locator('#subtabs [data-view]')).toHaveText(['게임', '세이브', '홈브류', '플러그인']);
   await expect(page.locator('#vita-stat-games')).toHaveText('1');
-  await expect(page.locator('#vita-stat-homebrew')).toHaveText('1');
-  await expect(page.locator('#vita-stat-retro')).toHaveText('7');
   await expect(page.locator('#vita-client-meta')).toContainText('00.32');
-  await page.locator('#subtabs [data-view="vita-games"]').click();
   await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Vita Game']);
   await expect(page.locator('#vita-games-list .game .pill')).toHaveCount(0);
   await page.locator('#subtabs [data-view="vita-saves"]').click();
@@ -60,7 +57,7 @@ test('the menu is the same before and after the lists load: every tab has its na
   });
   await expect(page.locator('.tabs [data-tab]:visible')).toHaveText(['Switch', 'PS Vita', '레트로']);
   const before = await menu();
-  expect(before.sub).toEqual(['대시보드', '게임', '세이브', '홈브류', '플러그인']);
+  expect(before.sub).toEqual(['게임', '세이브', '홈브류', '플러그인']);
   expect(await page.locator('.menu-skel, .tabs .sk, #subtabs .sk').count()).toBe(0);
   release();
   await expect(page.locator('#vita-stat-games')).not.toHaveClass(/sk/);
@@ -88,6 +85,7 @@ test('PS Vita games lists the library first, and a backed-up game the library al
   await page.route('**/api/homebrew?*', (r) => r.fulfill({ json: { homebrew: [] } }));
   await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
   await page.goto('/#vita');
+  await page.locator('#vita-games-sort').selectOption('name');
   await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Library Only', 'Vita Game']);
   await expect(page.locator('#vita-games-list .game').last().locator('.pill')).toHaveText(['업데이트']);
   await expect(page.locator('#vita-games-list .game').last().locator('.size-badge')).toHaveText('3.00 MB');
@@ -105,4 +103,61 @@ test('a library that failed to load is asked for again when the tab opens again,
   await expect(page.locator('#vita-games-list')).toBeHidden();
   await page.evaluate(() => { location.hash = '#vita'; });
   await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Library Only']);
+});
+
+test('the Vita games page counts, sorts, pages and opens a game as the Switch page does', async ({ page }) => {
+  const LIBRARY = Array.from({ length: 60 }, (_, i) => {
+    const id = `PCSE${String(i + 1).padStart(5, '0')}`;
+    const url = `/api/vita/library/${id}`;
+    const patch = i === 59;
+    return { id, name: `Game ${String(i + 1).padStart(2, '0')}`, version: '01.00', patch_version: patch ? '01.05' : null, region: 'KR', size: 1048576 * (i === 4 ? 9 : 1), icon_url: null, dlc_count: patch ? 2 : 0, added_at: 1700000000 + i,
+      files: [{ kind: 'app', name: 'a.vpk', size: 1048576, url: url + '/app' }, ...(patch ? [{ kind: 'patch', name: 'p.zip', size: 2097152, url: url + '/patch' }] : [])] };
+  });
+  await page.route('**/api/backups/games?platform=vita', (r) => r.fulfill({ json: { games: [] } }));
+  await page.route('**/api/vita/library', (r) => r.fulfill({ json: { success: true, data: { games: LIBRARY }, error: null, meta: { total: 60 } } }));
+  await page.route('**/api/vita/library/PCSE00060', (r) => r.fulfill({ json: { success: true, data: { game: { ...LIBRARY[59], description: 'What it is about.', screenshots: [] } }, error: null } }));
+  await page.route('**/api/client/latest?platform=vita', (r) => r.fulfill({ status: 404, json: {} }));
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  // The address of the page that was only counts before still opens the games.
+  await page.goto('/#vita-home');
+  await expect(page.locator('#vita-stat-games')).toHaveText('60');
+  await expect(page.locator('#vita-stat-updates')).toHaveText('1');
+  await expect(page.locator('#vita-stat-dlc')).toHaveText('2');
+  await expect(page.locator('#vita-stat-size-sub')).toHaveText('파일 61개');
+
+  const names = page.locator('#vita-games-list .game .name');
+  await expect(names.first()).toHaveText('Game 60');
+  const perPage = await names.count();
+  expect(perPage).toBeLessThan(60);
+  await page.locator('#vita-games-pager .pager-btn.next').click();
+  await expect(names.first()).toHaveText(`Game ${60 - perPage}`);
+  await page.locator('#vita-games-sort').selectOption('size');
+  await expect(names.first()).toHaveText('Game 05');
+  await page.locator('#vita-games-search').fill('game 60');
+  await expect(names).toHaveText(['Game 60']);
+
+  await page.locator('#vita-games-list .game').click();
+  await expect(page.locator('#xm-title')).toHaveText('Game 60');
+  await expect(page.locator('#xm-desc')).toHaveText('What it is about.');
+  await expect(page.locator('#xm-meta')).toContainText('한국');
+  await expect(page.locator('#xm-download')).toHaveAttribute('href', '/api/vita/library/PCSE00060/app');
+  await expect(page.locator('#xm-sections .xitem a')).toHaveAttribute('href', '/api/vita/library/PCSE00060/patch');
+});
+
+test('a sort picked before the Vita games arrive shows no empty list, and holds once they do', async ({ page }) => {
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => { release = r; });
+  const row = (id: string, name: string, size: number) => ({ id, name, version: '01.00', patch_version: null, region: 'US', size, icon_url: null, dlc_count: 0, added_at: 1700000000 - size, files: [] });
+  await page.route('**/api/backups/games?platform=vita', (r) => r.fulfill({ json: { games: [{ ...GAMES[0], id: 'PCSH00009', title: 'Backed Up', region: 'ASIA', bytes: 1 }] } }));
+  await page.route('**/api/vita/library', async (r) => { await gate; await r.fulfill({ json: { success: true, data: { games: [row('PCSE00001', 'Small', 10), row('PCSE00002', 'Large', 20)] }, error: null, meta: { total: 2 } } }); });
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await page.goto('/#vita');
+  await page.locator('#vita-games-sort').selectOption('size');
+  await expect(page.locator('#vita-games-empty')).toBeHidden();
+  await expect(page.locator('#vita-games-list')).toHaveAttribute('aria-busy', 'true');
+  release();
+  await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Large', 'Small', 'Backed Up']);
+  await page.locator('#vita-games-list .game').last().click();
+  await expect(page.locator('#xm-meta')).toContainText('아시아');
+  await expect(page.locator('#xm-download')).toBeHidden();
 });
