@@ -51,7 +51,7 @@ const NOT_SET_UP = "chat is not set up";
 export const consoleOf = (req) => (req.apiToken || !req.pairedDevice ? null : req.pairedDevice);
 
 /** The account holding a console: { owner, name } with owner as the web chat names it, or null when no active account does. */
-function accountHolding(deviceKey) {
+export function accountHolding(deviceKey) {
   const held = deviceOwner(deviceKey);
   if (held?.state !== "bound" || !held.active) return null;
   return { owner: store.deviceAddedBy(deviceKey), name: held.owner.displayName };
