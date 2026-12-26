@@ -27,33 +27,49 @@ async function filesOf(prefix) {
   return files.filter(Boolean).sort((a, b) => b.name.localeCompare(a.name));
 }
 
+/** What GET /admin/api/client-logs sends; capabilities/watch.js client_logs_list reads it too. */
+export async function clientLogsView() {
+  const labels = new Map(store.devicesSnapshot().approved.map((d) => [d.deviceKey.slice(0, 8).toLowerCase(), d.label]));
+  const prefixes = (await fsp.readdir(LOGS_DIR).catch(() => [])).filter((p) => PREFIX_RE.test(p));
+  const consoles = await Promise.all(prefixes.map(async (prefix) => ({ prefix, label: labels.get(prefix) ?? null, files: await filesOf(prefix) })));
+  return {
+    consoles: consoles.filter((c) => c.files.length).sort((a, b) => (b.files[0]?.at ?? 0) - (a.files[0]?.at ?? 0)),
+    // Who pressed "send a bug report" how often: the account without its kind ("user:", "google:").
+    bugReports: bugReports().map((r) => ({ ...r, label: labels.get(r.prefix) ?? null, owner: String(r.owner ?? "").replace(/^[a-z]+:/, "") })),
+  };
+}
+
+/**
+ * Up to `max` bytes of one log, from byte `from` (null: its last `max` bytes): { size, from, bytes }.
+ * "bad" for a name that is not a log's, null when there is no such log.
+ */
+export async function readClientLog(prefix, file, { from = 0, max = MAX_READ } = {}) {
+  if (!PREFIX_RE.test(String(prefix)) || !FILE_RE.test(String(file))) return "bad";
+  const handle = await fsp.open(path.join(LOGS_DIR, prefix, file), "r").catch(() => null);
+  if (!handle) return null;
+  try {
+    const { size } = await handle.stat();
+    const start = from === null ? Math.max(0, size - max) : Math.min(Math.max(0, from), size);
+    const buf = Buffer.alloc(Math.min(max, size - start));
+    const { bytesRead } = await handle.read(buf, 0, buf.length, start);
+    return { size, from: start, bytes: buf.subarray(0, bytesRead) };
+  } finally {
+    await handle.close();
+  }
+}
+
 export function mountClientLogsApi(router, requireSession) {
   router.get("/api/client-logs", async (req, res) => {
     if (!requireSession(req, res)) return;
-    res.set("Cache-Control", "no-store");
-    const labels = new Map(store.devicesSnapshot().approved.map((d) => [d.deviceKey.slice(0, 8).toLowerCase(), d.label]));
-    const prefixes = (await fsp.readdir(LOGS_DIR).catch(() => [])).filter((p) => PREFIX_RE.test(p));
-    const consoles = await Promise.all(prefixes.map(async (prefix) => ({ prefix, label: labels.get(prefix) ?? null, files: await filesOf(prefix) })));
-    res.json({
-      consoles: consoles.filter((c) => c.files.length).sort((a, b) => (b.files[0]?.at ?? 0) - (a.files[0]?.at ?? 0)),
-      // Who pressed "send a bug report" how often: the account without its kind ("user:", "google:").
-      bugReports: bugReports().map((r) => ({ ...r, label: labels.get(r.prefix) ?? null, owner: String(r.owner ?? "").replace(/^[a-z]+:/, "") })),
-    });
+    res.set("Cache-Control", "no-store").json(await clientLogsView());
   });
 
   router.get("/api/client-logs/:prefix/:file", async (req, res) => {
     if (!requireSession(req, res)) return;
-    const { prefix, file } = req.params;
-    if (!PREFIX_RE.test(prefix) || !FILE_RE.test(file)) return res.status(400).json({ error: "bad log name" });
-    const handle = await fsp.open(path.join(LOGS_DIR, prefix, file), "r").catch(() => null);
-    if (!handle) return res.status(404).json({ error: "no such log" });
-    try {
-      const buf = Buffer.alloc(MAX_READ);
-      const { bytesRead } = await handle.read(buf, 0, MAX_READ, 0);
-      res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-      res.type("text/plain; charset=utf-8").send(buf.subarray(0, bytesRead));
-    } finally {
-      await handle.close();
-    }
+    const got = await readClientLog(req.params.prefix, req.params.file);
+    if (got === "bad") return res.status(400).json({ error: "bad log name" });
+    if (!got) return res.status(404).json({ error: "no such log" });
+    res.set({ "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    res.type("text/plain; charset=utf-8").send(got.bytes);
   });
 }

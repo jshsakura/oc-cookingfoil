@@ -18,17 +18,25 @@ const view = (status) => {
   return { ...status, mode, offered: published, rejected, manual, github };
 };
 
+/** What GET /admin/api/client-release sends; capabilities/watch.js client_release reads it too. */
+export const clientReleaseView = () => view(clientRelease.status());
+
+/** Looks for a newer build now and brings it in; the view after. */
+export async function checkClientRelease() {
+  const status = await clientRelease.check({ force: true });
+  await latestBuild();
+  return view(status);
+}
+
 export function mountClientReleaseApi(router, requireSession) {
   router.get("/api/client-release", (req, res) => {
     if (!requireSession(req, res)) return;
-    res.set("Cache-Control", "no-store").json(view(clientRelease.status()));
+    res.set("Cache-Control", "no-store").json(clientReleaseView());
   });
   router.post("/api/client-release/check", async (req, res, next) => {
     if (!requireSession(req, res)) return;
     try {
-      const status = await clientRelease.check({ force: true });
-      await latestBuild();
-      res.set("Cache-Control", "no-store").json(view(status));
+      res.set("Cache-Control", "no-store").json(await checkClientRelease());
     } catch (err) {
       next(err);
     }

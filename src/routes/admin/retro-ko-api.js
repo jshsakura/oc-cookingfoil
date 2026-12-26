@@ -61,6 +61,14 @@ export async function decideRetroKoGuess(id, approve) {
   return "ok";
 }
 
+/** The guess a decision would settle, { id, system, name, ko, en }, or "no-game" / "no-guess". */
+export async function retroKoGuess(id) {
+  const g = (await retroCatalog.current(retroDir)).byId.get(String(id ?? ""));
+  if (!g) return "no-game";
+  const guess = koMatch.pendingGuess(g);
+  return guess ? { id: g.id, system: g.system, name: g.name, ko: guess.ko, en: guess.en ?? null } : "no-guess";
+}
+
 /** Starts reading the content hashes of new and changed ROM files (one pass at a time). */
 export async function startRetroKoIndex() {
   romIndex.queue((await retroCatalog.current(retroDir)).games);

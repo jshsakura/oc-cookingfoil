@@ -18,10 +18,13 @@ export const STANDALONE = new Set(["help"]);
 /** What each area tool covers. Every area with a served capability needs a line. */
 export const AREA_TEXT = {
   games: "Switch games: search, details, art, patches, wishlist.",
-  library: "Library folders and files, and the trash.",
+  library: "Library folders and files, the file check, the drop box, and the trash.",
   retro: "Retro (RetroArch) games, cores, Korean names, ROM patches and box art.",
   jobs: "Background jobs and their progress.",
-  admin: "Consoles, accounts, alerts, settings, restart.",
+  admin: "Consoles, accounts, alerts, settings, restart, downloads and their speed, console logs.",
+  homebrew: "Homebrew apps and ports, and the PS Vita plugins the server follows.",
+  nsz: "The NSZ conversion queue: what waits, runs and failed, and the originals it keeps.",
+  inbox: "Notes and files people sent the admin.",
   plugins: "Plugins, their state and field value sources. Switching one on is for the admin page.",
 };
 

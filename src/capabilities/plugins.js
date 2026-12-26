@@ -66,6 +66,7 @@ export const pluginsCapabilities = [
       variants: { type: "object", description: "per file as asked: a list of { id, label, note?, confirm?, query }" },
     }),
     safety: "read",
+    mcp: true,
     http: { method: "POST", path: "/api/library/variants" },
     handler: async (_ctx, input) => {
       const { pluginVariants } = await import("../plugins/instance.js");

@@ -32,9 +32,12 @@ import { pluginsCapabilities } from "./plugins.js";
 import { firmwareCapabilities } from "./firmware.js";
 import { vitaLibraryCapabilities } from "./vita-library.js";
 import { vitaPluginsCapabilities } from "./vita-plugins.js";
+import { watchCapabilities } from "./watch.js";
+import { nszCapabilities } from "./nsz.js";
+import { libraryCheckCapabilities } from "./library-check.js";
 
 // Area modules, each exporting an array of defineCapability() results.
-const ENTRIES = [...pluginsCapabilities, ...serverCapabilities, ...gamesCapabilities, ...gameArtCapabilities, ...patchesCapabilities, ...libraryCapabilities, ...libraryFilesCapabilities, ...filesCapabilities, ...retroCapabilities, ...retroConfigCapabilities, ...retroGamesCapabilities, ...retroArtCapabilities, ...trashCapabilities, ...devicesCapabilities, ...wishlistCapabilities, ...chatGamesCapabilities, ...accountsCapabilities, ...serverAdminCapabilities, ...alertsCapabilities, ...integrationsCapabilities, ...firmwareCapabilities, ...vitaLibraryCapabilities, ...vitaPluginsCapabilities];
+const ENTRIES = [...pluginsCapabilities, ...serverCapabilities, ...gamesCapabilities, ...gameArtCapabilities, ...patchesCapabilities, ...libraryCapabilities, ...libraryFilesCapabilities, ...filesCapabilities, ...retroCapabilities, ...retroConfigCapabilities, ...retroGamesCapabilities, ...retroArtCapabilities, ...trashCapabilities, ...devicesCapabilities, ...wishlistCapabilities, ...chatGamesCapabilities, ...accountsCapabilities, ...serverAdminCapabilities, ...alertsCapabilities, ...integrationsCapabilities, ...firmwareCapabilities, ...vitaLibraryCapabilities, ...vitaPluginsCapabilities, ...watchCapabilities, ...nszCapabilities, ...libraryCheckCapabilities];
 
 /** A registry over checked capabilities. Throws listing every duplicate. */
 export function buildRegistry(entries) {

@@ -198,6 +198,13 @@ export const trashCapabilities = [
     title: "Undo a library move",
     description: "Moves a journaled file back to where it was, only while its old place is free and it is unchanged. A file sorted from the drop box then stays there.",
     input: { type: "object", properties: { id: MOVE_ARG }, required: ["id"] },
+    output: obj({ id: str("the undone move"), fromRoot: str(), from: str("where the file is again"), toRoot: str(), to: str(), warning: nullable(str("what besides the file could not be put back")) }, { optional: ["fromRoot", "from", "toRoot", "to", "warning"] }),
+    preview: async (_ctx, input) => {
+      const move = (await (await service()).journal({ limit: 1000 })).items.find((m) => m.id === input.id);
+      if (!move) throw Object.assign(new Error(`no move ${input.id} among the last 1000; trash_journal lists them`), { status: 404 });
+      return { move, changes: move.undoable ? "Moves the file from to (in toRoot) back to from (in fromRoot)." : `Nothing: it cannot be undone (${move.reason}).` };
+    },
+    previewOutput: obj({ move: MOVE, changes: str("what approving would do") }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/trash/undo" },
     handler: async (ctx, input) => (await service()).undo(input.id, byOf(ctx)),
@@ -208,6 +215,13 @@ export const trashCapabilities = [
     title: "Let the drop box sort a file again",
     description: "A file an undo put back in the drop box stays there; this lets the drop box sort it again on its next pass. Takes the id of the undone move.",
     input: { type: "object", properties: { id: MOVE_ARG }, required: ["id"] },
+    output: obj({ id: str(), released: bool("false when it was released before") }),
+    preview: async (_ctx, input) => {
+      const move = (await (await service()).journal({ limit: 1000 })).held.find((m) => m.id === input.id);
+      if (!move) throw Object.assign(new Error(`no undone move ${input.id} is held in the drop box; trash_journal lists them under held`), { status: 404 });
+      return { move, changes: "The drop box sorts this file again on its next pass." };
+    },
+    previewOutput: obj({ move: MOVE, changes: str("what approving would do") }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/trash/release" },
     handler: async (ctx, input) => (await service()).release(input.id, byOf(ctx)),

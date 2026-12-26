@@ -1,7 +1,7 @@
 /**
  * The Vita taiHEN plugins the server follows on GitHub (routes/admin/vita-plugins-api.js) as tools: which repositories, under
- * which config.txt sections each is added, and what its last check found. They are the admin page's alone (token: false):
- * a plugin is code a console runs with full rights, so no agent token adds or removes one.
+ * which config.txt sections each is added, and what its last check found. An agent may list them; following, checking and
+ * unfollowing are the admin page's alone (token: false): a plugin is code a console runs with full rights.
  */
 import { defineCapability } from "./define.js";
 import { arr, bool, int, nullable, obj, str } from "./shape.js";
@@ -46,7 +46,6 @@ export const vitaPluginsCapabilities = [
     input: { type: "object", properties: {} },
     output: obj({ sources: arr(SOURCE, "in the order they were added") }),
     safety: "read",
-    token: false,
     http: { method: "GET", path: "/admin/api/vita-plugins" },
     handler: async () => ({ sources: await (await lazy()).statuses() }),
   }),
