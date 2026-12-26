@@ -5,6 +5,7 @@
  */
 import * as media from "./homebrew-media.js";
 import * as descriptions from "./homebrew-descriptions.js";
+import * as names from "./homebrew-names.js";
 import * as kinds from "./homebrew-kinds.js";
 import * as cores from "./homebrew-cores.js";
 import * as verified from "./homebrew-verified.js";
@@ -19,6 +20,7 @@ export async function forgetExtras(id) {
   const steps = [
     () => media.forget(key),
     () => descriptions.reset(key),
+    () => names.reset(key),
     () => kinds.set(key, "tool"),
     () => cores.set(key, 3),
     () => verified.set(key, false),
