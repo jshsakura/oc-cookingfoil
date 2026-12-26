@@ -432,6 +432,7 @@
       .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
       .stat { background: var(--sunk); border-radius: 14px; padding: 12px 16px; cursor: pointer; transition: background 0.15s ease; }
       .stat:hover { background: var(--line); }
+      button.stat[hidden] { display: none; }
       button.stat { border: 0; font: inherit; color: inherit; text-align: left; display: grid; align-content: start; }
       .stat .label { font-size: 12px; font-weight: 600; color: var(--secondary); margin-bottom: 2px; }
       .stat .value { font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
@@ -1561,14 +1562,26 @@
 
         <div data-tab-panel="vita-homebrew" hidden>
           <h2><span data-i18n="tab.homebrew"></span><span class="rule"></span><span class="count" id="vita-homebrew-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="vita-homebrew-search" type="search" autocomplete="off" /></div>
+          <div class="toolbar"><input class="search" id="vita-homebrew-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="vita-homebrew-sort" data-xsort="vita-homebrew">
+            <option value="updated" data-i18n="sort.added_desc"></option>
+            <option value="name" data-i18n="sort.name_asc"></option>
+            <option value="size" data-i18n="sort.size_desc"></option>
+          </select>
+          </div>
           <div class="xlist" id="vita-homebrew-list" aria-busy="true"></div>
           <p class="empty" id="vita-homebrew-empty" hidden></p>
         </div>
 
         <div data-tab-panel="vita-plugins" hidden>
           <h2><span data-i18n="tab.plugins"></span><span class="rule"></span><span class="count" id="vita-plugins-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="vita-plugins-search" type="search" autocomplete="off" /></div>
+          <div class="toolbar"><input class="search" id="vita-plugins-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="vita-plugins-sort" data-xsort="vita-plugins">
+            <option value="updated" data-i18n="sort.added_desc"></option>
+            <option value="name" data-i18n="sort.name_asc"></option>
+            <option value="size" data-i18n="sort.size_desc"></option>
+          </select>
+          </div>
           <div class="xlist" id="vita-plugins-list" aria-busy="true"></div>
           <p class="empty" id="vita-plugins-empty" hidden></p>
         </div>
@@ -4179,6 +4192,7 @@
         sectionFiles = files;
         featuredRows = Array.isArray(body.featured) ? body.featured : [];
         genreNames = body.genres && typeof body.genres === "object" ? body.genres : {};
+        vita.genresNamed();
         scoreNames = body.score_labels && typeof body.score_labels === "object" ? body.score_labels : {};
         if (state.genre && ![...next.values()].some((keys) => keys.includes(state.genre))) state.genre = "";
         const nextFeatured = JSON.stringify(featuredRows);
@@ -5390,7 +5404,7 @@
         if (!sel.value) sel.value = "updated";
         sel.addEventListener("change", () => {
           try { localStorage.setItem(XSORT_KEY + view, sel.value); } catch { /* this visit only */ }
-          if (view === "patches" || view === "saves") extras.resort(view); else homebrew.resort(view);
+          if (view === "patches" || view === "saves") extras.resort(view); else if (view.startsWith("vita-")) vita.resort(view); else homebrew.resort(view);
         });
       }
       const xorder = (view) => $(view + "-sort").value || "updated";
@@ -5763,22 +5777,28 @@
           }
           return apps;
         }
+        const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.kind === "port" ? "tab.ports" : "tab.tools");
+        const versionOf = (a) => { const v = a.display_version || a.version; return v && "v" + v; };
+        // Where an app lands: under sdmc: on a Switch; a Vita plugin's path carries its own drive.
+        const placeOf = (a) => (a.install_type === "plugin" ? a.install_path : a.install_dir ? `sdmc:/${a.install_dir}/` : a.install_path ? `sdmc:/${a.install_path}` : null);
         const byApp = (app) => (apps ?? []).find((a) => a.app === app);
         // An app in detail: what it is, and the patches and saves made for it, each downloadable.
         function detail(a) {
+          const page = a.repo_url || a.source_url;
           return {
             icon: a.icon_url,
             title: a.name || a.app,
             // As on the client: who made it and the latest version under the name, then what it is and its size.
-            sub: [a.author, a.version && "v" + a.version].filter(Boolean).join(" · "),
+            sub: [a.author, versionOf(a)].filter(Boolean).join(" · "),
             check: { kind: "homebrew", it: a },
-            pills: [[t(a.kind === "port" ? "tab.ports" : "tab.tools")], [fmtBytes(a.size)]],
+            pills: [[kindName(a)], [fmtBytes(a.size)], ...(a.sections ?? []).map((s) => [s])],
             meta: [
-              [t("xm.latest"), a.version && "v" + a.version],
+              [t("xm.latest"), versionOf(a)],
               [t("xm.author"), a.author],
               [t("xm.size"), fmtBytes(a.size)],
               [t("xm.released"), ymd(a.released_at)],
-              [t("xm.kind"), t(a.kind === "port" ? "tab.ports" : "tab.tools")],
+              [t("xm.kind"), kindName(a)],
+              [t("modal.titleId"), a.title_id],
               [t("xm.files"), Array.isArray(a.files) ? a.files.length : (a.archive?.entries?.length || "")],
               [t("xm.languages"), Array.isArray(a.languages) ? a.languages.map(langName).join(", ") : ""],
               [t("xm.firmware"), a.required_firmware],
@@ -5787,19 +5807,19 @@
               [t("xm.repoUpdated"), ymd(a.updated_at)],
             ],
             desc: a.description || t("modal.noDesc"),
-            where: a.install_dir ? `sdmc:/${a.install_dir}/` : a.install_path ? `sdmc:/${a.install_path}` : null,
-            source: a.repo_url ? { label: t("xm.repo"), name: a.repo_url.replace(/^https?:\/\/(www\.)?/, ""), url: a.repo_url } : null,
+            where: placeOf(a),
+            source: page ? { label: t("xm.repo"), name: page.replace(/^https?:\/\/(www\.)?/, ""), url: page } : null,
             sections: [
               // The release's own notes, as GitHub shows them (plain text: the markdown is not rendered).
               { title: t("xm.releaseNotes"), items: a.release_notes ? [Object.assign(document.createElement("p"), { className: "xm-notes", textContent: a.release_notes })] : [] },
-              { title: t("xm.appPatches"), items: extras.itemsOf("patches", a.app).map((it) => extras.row("patches", it)) },
-              { title: t("xm.appSaves"), items: extras.itemsOf("saves", a.app).map((it) => extras.row("saves", it)) },
+              { title: t("xm.appPatches"), items: !a.app ? [] : extras.itemsOf("patches", a.app).map((it) => extras.row("patches", it)) },
+              { title: t("xm.appSaves"), items: !a.app ? [] : extras.itemsOf("saves", a.app).map((it) => extras.row("saves", it)) },
             ],
             // A folder app is its whole folder (or the zip it is kept as); the .nro alone would not run.
             download: a.bundle_url || a.archive?.url || a.download_url,
             banner: a.banner_url || null,
             shots: Array.isArray(a.screenshots) ? a.screenshots : [],
-            art: { kind: "homebrew", id: a.id, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },
+            art: a.install_type === "plugin" ? null : { kind: "homebrew", id: a.id, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },
           };
         }
         function card(a) {
@@ -5817,7 +5837,7 @@
           const meta = document.createElement("div"); meta.className = "xmeta";
           const p = counts.patches.get(a.app) ?? 0;
           const s = counts.saves.get(a.app) ?? 0;
-          meta.textContent = [a.version && "v" + a.version, a.author, fmtBytes(a.size), (p || s) && t("homebrew.extras", p, s)].filter(Boolean).join(" · ");
+          meta.textContent = [versionOf(a), a.author, ...(a.sections ?? []), fmtBytes(a.size), (p || s) && t("homebrew.extras", p, s)].filter(Boolean).join(" · ");
           info.append(name, meta);
           if (a.description) { const line = document.createElement("div"); line.className = "xline"; line.textContent = a.description.split("\n")[0]; info.append(line); }
           const more = document.createElement("span"); more.className = "more"; more.textContent = t("xm.more");
@@ -5828,9 +5848,12 @@
         }
         function render(view) {
           const kind = view === "ports" ? "port" : "tool";
+          draw(view, (apps ?? []).filter((a) => (a.kind === "port" ? "port" : "tool") === kind));
+        }
+        // `of` as `view`'s rows, searched and sorted by its own toolbar. The Vita's homebrew and plugins are drawn by it too.
+        function draw(view, of) {
           const q = folded($(view + "-search").value.trim());
-          const list = (apps ?? [])
-            .filter((a) => (a.kind === "port" ? "port" : "tool") === kind)
+          const list = of
             .filter((a) => !q || [a.name, a.app, a.author, a.description].some((x) => folded(x).includes(q)))
             .sort((x, y) => {
               const byName = (a, b) => String(a.name || a.app).localeCompare(String(b.name || b.app), lang, { numeric: true });
@@ -5890,7 +5913,7 @@
           return c;
         }
         return {
-          load, open, portsNewestFirst, shelfCard,
+          load, open, portsNewestFirst, shelfCard, draw, skeleton,
           resort(view) { if (apps) render(view); },
           nameOf: (app) => byApp(app)?.name || app,
           hasApp: (app) => apps === null || loadFailed ? null : Boolean(byApp(app)),
@@ -5925,7 +5948,7 @@
           return games;
         }
         async function loadApps() {
-          if (!apps) apps = (await getJson(`/api/homebrew?platform=vita&with=plugins&lang=${encodeURIComponent(lang)}`))?.homebrew ?? [];
+          if (!apps) apps = (await getJson(`/api/homebrew?platform=vita&with=plugins&lang=${encodeURIComponent(lang)}`))?.homebrew ?? null;
           return apps;
         }
         const psp = (g) => (g.platform === "psp" ? "PSP" : null);
@@ -5939,11 +5962,10 @@
           ],
           "vita-saves": () => (games ?? []).filter((g) => has(g, "savedata") || has(g, "psp-save"))
             .map((g) => ({ icon: g.icon, name: g.title || g.id, meta: [psp(g), t("vita.savedAt", ymd(g.updatedAt))] })),
-          "vita-homebrew": () => (apps ?? []).filter((a) => a.install_type === "vpk")
-            .map((a) => ({ icon: a.icon_url, name: a.name, meta: [a.display_version || a.version, a.title_id, fmtBytes(a.size)], line: a.description })),
-          "vita-plugins": () => (apps ?? []).filter((a) => a.install_type === "plugin")
-            .map((a) => ({ icon: null, name: a.name, meta: [a.display_version, ...(a.sections ?? [])], line: a.description })),
         };
+        // Drawn and opened as the Switch's homebrew is.
+        const APPS = { "vita-homebrew": "vpk", "vita-plugins": "plugin" };
+        const appsOf = (view) => (apps ?? []).filter((a) => a.install_type === APPS[view]);
         const REGION = { US: "us", EU: "eu", JP: "jp", AS: "asia", ASIA: "asia", KR: "kr" };
         const regionName = (r) => (REGION[r] ? t("region." + REGION[r]) : r);
         const FILE_NAME = { patch: "stat.updates", dlc: "stat.dlc" };
@@ -6036,6 +6058,7 @@
         }
         function render(view, n = 1) {
           loading.delete(view);
+          if (APPS[view]) { homebrew.draw(view, appsOf(view)); return; }
           const q = folded($(view + "-search").value.trim());
           const list = ROWS[view]().filter((it) => !q || folded(it.name).includes(q))
             .sort(view === "vita-games" ? ORDER[$("vita-games-sort").value] : byName);
@@ -6060,30 +6083,33 @@
               $("vita-games-empty").hidden = true;
             }
           }
+          if (APPS[view] && !apps) homebrew.skeleton(view);
           await (view === "vita-games" || view === "vita-saves" ? loadGames() : loadApps());
           if (current !== view) return;
           render(view, view === "vita-games" ? page : 1);
           if (view === "vita-games") { showStats(); showOthers(); }
         }
+        // `n` undefined: the answer did not come, which is not a zero.
         const countUp = (id, n) => {
           const el = $("vita-stat-" + id);
+          if (n === undefined) { el.classList.remove("sk"); el.textContent = "—"; return; }
           if (!el.classList.contains("sk")) { el.textContent = n.toLocaleString(); return; }
           el.classList.remove("sk"); animateCount(el, n);
         };
         // What the tab's other views and the retro one hold; each tile opens its view.
         async function showOthers() {
-          countUp("saves", ROWS["vita-saves"]().length);
-          const [, r] = await Promise.all([loadApps(), available.has("retro") ? getJson("/api/retro/games?platform=vita&pageSize=1") : null]);
-          countUp("homebrew", ROWS["vita-homebrew"]().length);
-          countUp("plugins", ROWS["vita-plugins"]().length);
-          countUp("retro", r?.total ?? 0);
+          countUp("saves", games ? ROWS["vita-saves"]().length : undefined);
+          const [, r] = await Promise.all([loadApps(), available.has("retro") ? getJson("/api/retro/games?pageSize=1") : null]);
+          countUp("homebrew", apps ? appsOf("vita-homebrew").length : undefined);
+          countUp("plugins", apps ? appsOf("vita-plugins").length : undefined);
+          countUp("retro", r?.total);
         }
         // The Switch's charts over the Vita's files, then what only the store facts tell: where, when and whose, and the largest.
         function showCharts() {
           const all = library ?? [];
           const sum = (kind) => all.reduce((n, g) => n + (g.files?.find((f) => f.kind === kind)?.size ?? 0), 0);
           const cards = all.length ? libraryCards({
-            totals: { base: { n: all.length, bytes: sum("app") }, update: { n: all.filter((g) => g.patch_version).length, bytes: sum("patch") }, dlc: { n: all.reduce((n, g) => n + (g.dlc_count ?? 0), 0), bytes: sum("dlc") } },
+            totals: { base: { n: all.length, bytes: sum("app") }, update: { n: all.filter((g) => g.files?.some((f) => f.kind === "patch")).length, bytes: sum("patch") }, dlc: { n: all.reduce((n, g) => n + (g.dlc_count ?? 0), 0), bytes: sum("dlc") } },
             added: all.map((g) => g.added_at), genres: all.flatMap((g) => g.genres ?? []),
           }) : [];
           const add = (label, body) => { if (body) cards.push(chartCard(t(label).replace(/^[^:：]*[:：]\s*/, ""), "", body)); };
@@ -6118,7 +6144,7 @@
           $("vita-client-card").hidden = false;
         }
         $("vita-client-get").addEventListener("click", () => { location.href = "/api/client/cookingfoil.vpk"; });
-        for (const view of Object.keys(ROWS)) $(view + "-search").addEventListener("input", debounce(() => redraw(view), 120));
+        for (const view of [...Object.keys(ROWS), ...Object.keys(APPS)]) $(view + "-search").addEventListener("input", debounce(() => redraw(view), 120));
         for (const b of document.querySelectorAll("#vita-stats [data-view]")) {
           b.hidden = !available.has(b.dataset.view);
           b.addEventListener("click", () => showTab(b.dataset.view));
@@ -6130,7 +6156,13 @@
           const per = fitPerPage($("vita-games-list"));
           if (per !== shownPer) render("vita-games", Math.floor(((page - 1) * shownPer) / per) + 1);
         }, 150));
-        return { open, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
+        // An app's pictures or words changed: the list is read again.
+        addEventListener("cf-art-changed", (e) => {
+          if (e.detail?.kind !== "homebrew") return;
+          apps = null;
+          if (APPS[current]) open(current);
+        });
+        return { open, resort(view) { if (apps) render(view); }, genresNamed() { if (current === "vita-games" && library) showCharts(); }, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
       })();
 
       // All games or the client preview: one at a time, remembered and linkable (#all, #preview).

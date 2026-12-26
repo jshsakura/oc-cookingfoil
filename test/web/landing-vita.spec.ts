@@ -7,8 +7,8 @@ const GAMES = [
   { id: 'ULUS10041', platform: 'psp', title: 'PSP Game', region: 'US', version: '1.01', bytes: 2048, updatedAt: Date.UTC(2026, 10, 2), units: ['psp-game:ULUS10041'], icon: null, cover: null },
 ];
 const APPS = [
-  { id: 'm-aaaaaaaaaaaa', install_type: 'vpk', name: 'Vita App', display_version: '1.2', version: '01.02', title_id: 'VAPP00001', size: 4096, icon_url: null, description: 'An app.' },
-  { id: 'm-bbbbbbbbbbbb', install_type: 'plugin', name: 'Vita Plugin', display_version: '2.0', sections: ['*main'], icon_url: null, description: null },
+  { id: 'm-aaaaaaaaaaaa', install_type: 'vpk', name: 'Vita App', display_version: '1.2', version: '01.02', title_id: 'VAPP00001', size: 4096, icon_url: null, description: 'An app.\nIn two lines.', author: 'Someone', release_notes: 'Fixed.', download_url: '/api/homebrew/m-aaaaaaaaaaaa/download' },
+  { id: 'm-bbbbbbbbbbbb', install_type: 'plugin', name: 'Vita Plugin', display_version: '2.0', sections: ['*main'], size: 2048, install_path: 'ur0:tai/plugin.suprx', source_url: 'https://github.com/example/plugin', icon_url: null, description: 'A plugin.', download_url: '/api/homebrew/m-bbbbbbbbbbbb/download' },
 ];
 
 test('the top tabs are Switch, PS Vita and retro, and PS Vita lists what the account\'s Vita gets', async ({ page }) => {
@@ -37,7 +37,7 @@ test('the top tabs are Switch, PS Vita and retro, and PS Vita lists what the acc
   await page.locator('#subtabs [data-view="vita-homebrew"]').click();
   await expect(page.locator('#vita-homebrew-list .xname')).toHaveText(['Vita App']);
   await page.locator('#subtabs [data-view="vita-plugins"]').click();
-  await expect(page.locator('#vita-plugins-list .xmeta')).toHaveText('2.0 · *main');
+  await expect(page.locator('#vita-plugins-list .xmeta')).toHaveText('v2.0 · *main · 2.00 KB');
   expect(asked).toEqual(['games', 'apps']);
 });
 
@@ -183,4 +183,33 @@ test('the Vita stats draw the library and its store facts, and each other view o
   await expect(page.locator('#vita-stat-plugins')).toHaveText('1');
   await page.locator('#vita-stats [data-view="vita-homebrew"]').click();
   await expect(page.locator('#vita-homebrew-list')).toContainText('App');
+});
+
+test('a Vita app and a plugin open in the same window as a Switch app, with what they are and their download', async ({ page }) => {
+  await page.route('**/api/homebrew?platform=vita**', (r) => r.fulfill({ json: { homebrew: APPS } }));
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await page.goto('/#vita-homebrew');
+  await page.locator('#vita-homebrew-list .xrow').click();
+  await expect(page.locator('#xm-desc')).toHaveText('An app. In two lines.');
+  await expect(page.locator('#xm-pills')).toContainText('홈브류');
+  await expect(page.locator('#xm-meta')).toContainText('VAPP00001');
+  await expect(page.locator('#xm-sections')).toContainText('Fixed.');
+  await expect(page.locator('#xm-download')).toHaveAttribute('href', '/api/homebrew/m-aaaaaaaaaaaa/download');
+  await page.keyboard.press('Escape');
+  await page.locator('#subtabs [data-view="vita-plugins"]').click();
+  await page.locator('#vita-plugins-list .xrow').click();
+  await expect(page.locator('#xm-where')).toContainText('ur0:tai/plugin.suprx');
+  await expect(page.locator('#xm-source a')).toHaveAttribute('href', 'https://github.com/example/plugin');
+  await expect(page.locator('#xm-download')).toHaveAttribute('href', '/api/homebrew/m-bbbbbbbbbbbb/download');
+});
+
+test('Vita homebrew that failed to load is asked for again, and its count is no zero', async ({ page }) => {
+  let fail = true;
+  await page.route('**/api/homebrew?platform=vita**', (r) => (fail ? r.fulfill({ status: 500, json: {} }) : r.fulfill({ json: { homebrew: APPS } })));
+  await page.goto('/#vita');
+  await expect(page.locator('#vita-stat-homebrew')).toHaveText('—');
+  await expect(page.locator('#vita-stat-homebrew')).not.toHaveClass(/sk/);
+  fail = false;
+  await page.locator('#subtabs [data-view="vita-homebrew"]').click();
+  await expect(page.locator('#vita-homebrew-list .xname')).toHaveText(['Vita App']);
 });

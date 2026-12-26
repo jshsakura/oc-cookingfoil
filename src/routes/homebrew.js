@@ -125,7 +125,6 @@ export const platformOfApp = (e) => (e.install_type === "vpk" || e.install_type 
 const viewerPlatform = (platform) => platform ?? "switch";
 /** The web, which is no console, may list the Vita's apps by asking (?platform=vita); a console never chooses. */
 const webAsks = (req) => (req.query.platform === "vita" ? "vita" : null);
-const PICTURE_PATH = /^\/[^/]+\/(icon|banner|screenshot)(\/|$)/;
 
 const ID_RE = /^(gh|m)-[0-9a-f]{12}$/;
 const POLL_MS = 15 * 60 * 1000; // the tracker itself asks GitHub once per COOK_HOMEBREW_CHECK_HOURS
@@ -639,10 +638,9 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     // An app of another platform is not there for this console: a Vita never gets a .nro, nor a Switch a .vpk.
     service.list().then((list) => {
       const e = list.find((x) => x.id === id);
-      // The web, which may list either platform, still fetches only its pictures of the other one.
+      // The web, which is no console and may list either platform, fetches either's.
       const viewer = platformOf(req);
-      const picture = viewer == null && PICTURE_PATH.test(req.path);
-      if (e && platformOfApp(e) !== viewerPlatform(viewer) && !picture) return res.status(404).json({ error: "no such homebrew" });
+      if (e && viewer != null && platformOfApp(e) !== viewer) return res.status(404).json({ error: "no such homebrew" });
       next();
     }, next);
   });
