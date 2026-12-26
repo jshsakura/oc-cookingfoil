@@ -3,8 +3,9 @@
  * (helpers/transfer-log.js), the logs consoles sent, the console client's release, and the log of
  * admin edits. An admin who runs the server through an agent reads these instead of the pages.
  *
- * Where a request came from (addresses, the refusal list) is not here: tokens may not read it
- * (TOKEN_BLOCKED_READ_RE in routes/admin-page.js).
+ * Where a request came from is not here: tokens may not read it (TOKEN_BLOCKED_READ_RE in
+ * routes/admin-page.js). A download no console or account stood behind is named by its address in
+ * the transfer log; transfers_list leaves the address and the country out.
  */
 import { defineCapability } from "./define.js";
 import { arr, bool, int, nullable, num, obj, oneOf, str } from "./shape.js";
@@ -23,12 +24,17 @@ const TRANSFER = obj({
   peakConnections: int("the most requests at once"),
   route: oneOf(["tunnel", "direct", "lan", "other"], "how the console reached the server"),
   client: str("the client's name and version, empty when it sent none"),
-  who: obj({ kind: str("device, account or ip"), id: str(), label: str() }),
-  remote: obj({ scope: str("private or public"), country: nullable(str()) }),
+  who: obj({ kind: str("device, account or ip"), id: str("empty for ip: an address is not named"), label: str() }),
+  remote: obj({ scope: str("private or public"), country: nullable(str("always null here")) }),
   activeMs: num("time requests were in flight"),
   mbps: nullable(num("megabits a second over activeMs")),
   complete: bool("every byte of the file was sent"),
 }, { optional: ["inflight"] });
+
+/** A transfer without where it came from: an address is not named, and no row says its country. */
+const withoutOrigin = (t) => ({ ...t, who: t.who.kind === "ip" ? { kind: "ip", id: "", label: "" } : t.who, remote: { scope: t.remote.scope, country: null } });
+/** An edit without the console's key; its name stays. */
+const withoutKey = ({ device: _device, ...edit }) => edit;
 
 const LOG_FILE = obj({ name: str("the file, as client_log_get takes it"), size: int("bytes"), at: num("epoch ms") });
 
@@ -57,7 +63,8 @@ export const watchCapabilities = [
     handler: async (_ctx, input = {}) => {
       const { default: log, ROUTES, MAX_RECENT } = await import("../helpers/transfer-log.js");
       const n = Math.trunc(Number(input.limit));
-      return log.snapshot({ route: ROUTES.includes(input.route) ? input.route : null, limit: Number.isFinite(n) ? Math.min(MAX_RECENT, Math.max(1, n)) : 50 });
+      const view = log.snapshot({ route: ROUTES.includes(input.route) ? input.route : null, limit: Number.isFinite(n) ? Math.min(MAX_RECENT, Math.max(1, n)) : 50 });
+      return { ...view, active: view.active.map(withoutOrigin), recent: view.recent.map(withoutOrigin) };
     },
   }),
   defineCapability({
@@ -135,13 +142,13 @@ export const watchCapabilities = [
   defineCapability({
     id: "admin_edits_list",
     area: "admin",
-    title: "List what the admin changed",
-    description: "The log of changes made from the admin page and by tools, newest first: who, when and what. Read it to see what was changed before something went wrong.",
+    title: "List edits to items and keys",
+    description: "The log of edits to an item's fields (a game's name, a patch's text) and to the console keys file, newest first: when, what and the value before and after.",
     input: { type: "object", properties: { limit: { type: "integer", description: "How many edits to return, newest first; 50 when left out" } } },
-    output: obj({ edits: arr({ type: "object", description: "one change: at, by and what it changed" }, "newest first") }),
+    output: obj({ edits: arr({ type: "object", description: "one edit: at, via, deviceName, kind, id, key, before and after" }, "newest first") }),
     safety: "read",
     http: { method: "GET", path: "/admin/api/admin-edits" },
-    handler: async (_ctx, input = {}) => ({ edits: (await import("../meta/admin-edits.js")).recent(input.limit ?? 50) }),
+    handler: async (_ctx, input = {}) => ({ edits: (await import("../meta/admin-edits.js")).recent(input.limit ?? 50).map(withoutKey) }),
   }),
   defineCapability({
     id: "denials_clear",

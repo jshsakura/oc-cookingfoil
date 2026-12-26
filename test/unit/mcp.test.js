@@ -91,8 +91,8 @@ for (const mode of ["auto", "legacy"]) {
   });
 }
 
-// Emptying the trash, and the two that delete the originals the NSZ queue kept after a verified conversion.
-const DESTRUCTIVE = ["nsz_clear_finished", "nsz_purge_kept", "trash_empty"];
+// Emptying the trash is the one. Everything else that removes a file moves it to the trash first.
+const DESTRUCTIVE = ["trash_empty"];
 
 test("a write or a destructive action is served only with a preview of what it would change", () => {
   assert.ok(servedTools().every((c) => (c.token || c.mcp) && (c.safety === "read" || (c.preview && c.previewOutput))));

@@ -80,10 +80,10 @@ export const retroCapabilities = [
     input: { type: "object", properties: {} },
     output: obj({ started: bool(), reason: oneOf(["off", "busy", "recovery", "nothing"], "why no job started"), cores: arr(str("core id"), "the cores the job fetches") }, { optional: ["reason"] }),
     preview: async () => {
-      const cores = [...new Set((await coresView()).systems.filter((s) => s.core && ["will-install", "missing"].includes(s.coreState?.state) && s.coreState.reason !== "upload").map((s) => s.core))].sort();
+      const cores = [...new Set((await coresView()).systems.filter((s) => s.core && ["will-install", "missing", "failed", "not-in-nightly", "not-in-repo"].includes(s.coreState?.state) && s.coreState.reason !== "upload").map((s) => s.core))].sort();
       return { cores, changes: cores.length ? "Starts one job downloading these cores into the pack. Nothing in place is replaced." : "No console with games lacks a core the server may fetch; no job would start." };
     },
-    previewOutput: obj({ cores: arr(str("core id"), "cores a console with games lacks"), changes: CHANGES }),
+    previewOutput: obj({ cores: arr(str("core id"), "cores a console with games lacks, those that failed before included"), changes: CHANGES }),
     safety: "write",
     http: { method: "POST", path: "/admin/api/retro-cores/auto" },
     handler: async () => {

@@ -3,8 +3,9 @@
  * pausing it, and what it keeps. The queue's rows are worded for the admin page's language; a tool
  * gets them in English.
  *
- * Two actions delete for good, the originals kept after a conversion: nsz_purge_kept, whose route
- * refuses tokens (served by MCP alone, behind its preview), and nsz_clear_finished.
+ * Two actions move the originals kept after a conversion to the games trash and drop their rows:
+ * nsz_purge_kept, whose route refuses tokens (served by MCP alone, behind its preview), and
+ * nsz_clear_finished. trash_restore brings an original back until the trash is emptied.
  */
 import { defineCapability } from "./define.js";
 import { arr, bool, int, nullable, num, obj, oneOf, str } from "./shape.js";
@@ -95,7 +96,7 @@ export const nszCapabilities = [
     preview: async (_ctx, input = {}) => {
       const q = input.start ? await enabledQueue() : await queue();
       const { files, bytes } = await q.preview();
-      return { files, bytes, start: input.start === true, changes: input.start ? "Queues these files and starts converting them. Each original is replaced once its NSZ is verified." : "Queues these files. Nothing converts until the queue is started." };
+      return { files, bytes, start: input.start === true, changes: input.start ? "Queues these files and starts converting them. Each original is replaced once its NSZ is verified." : "Queues these files. They convert at once if the queue is running, else when it is started." };
     },
     previewOutput: obj({ files: int("files the settings allow that are not converted yet"), bytes: int(), start: bool(), changes: CHANGES }),
     safety: "write",
@@ -175,7 +176,7 @@ export const nszCapabilities = [
     id: "nsz_item",
     area: "nsz",
     title: "Move, retry or drop one NSZ row",
-    description: "One row of the queue: move it to the top, try it again after a failure, or take it off the queue. Taking a row off leaves its file as it is.",
+    description: "One row of the queue: move it to the top, try it again after a failure, or take it off the queue. Taking a row off stops its conversion and trashes its kept original.",
     input: {
       type: "object",
       properties: {
@@ -190,7 +191,7 @@ export const nszCapabilities = [
       if (id === "all" && op === "retry") return { row: null, changes: "Queues every failed row again." };
       const row = ID_RE.test(String(id)) ? q.find(id) : null;
       if (!row) throw fail(404, `no row ${id}; nsz_status lists them`);
-      const says = { top: "Moves it to the top; it converts next.", retry: "Queues it again.", remove: "Takes it off the queue. Its file stays as it is." };
+      const says = { top: "Moves it to the top; it converts next.", retry: "Queues it again.", remove: "Takes it off the queue: a conversion under way stops, and an original kept for it moves to the trash. The file in the library stays." };
       return { row: (await english([row]))[0], changes: says[op] };
     },
     previewOutput: obj({ row: nullable(ROW), changes: CHANGES }),
@@ -210,31 +211,31 @@ export const nszCapabilities = [
     id: "nsz_clear_finished",
     area: "nsz",
     title: "Clear finished NSZ rows",
-    description: "Takes the done and skipped rows off the queue. A done row's kept original is deleted with it, for good; the converted file stays in the library.",
+    description: "Takes the done and skipped rows off the queue. A done row's kept original moves to the trash with it; the converted file stays in the library.",
     input: { type: "object", properties: {} },
     output: obj({ ok: bool(), removed: int("rows taken off") }),
     preview: async () => {
       const v = (await queue()).view({ filter: "done", limit: 1 });
-      return { rows: v.total, kept: { count: v.kept.count, bytes: v.kept.bytes }, changes: "Takes the done and skipped rows off the queue and deletes the originals kept for them, for good." };
+      return { rows: v.total, kept: { count: v.kept.count, bytes: v.kept.bytes }, changes: "Takes the done and skipped rows off the queue and moves the originals kept for them to the trash." };
     },
     previewOutput: obj({ rows: int("done rows"), kept: obj({ count: int("kept originals"), bytes: int() }), changes: CHANGES }),
-    safety: "destructive",
+    safety: "write",
     http: { method: "POST", path: "/admin/api/nsz/clear-finished" },
     handler: async () => ({ ok: true, removed: await (await queue()).clearFinished() }),
   }),
   defineCapability({
     id: "nsz_purge_kept",
     area: "nsz",
-    title: "Delete the kept originals",
-    description: "Deletes every original the queue kept after a verified conversion, for good, to free the space now. The converted files stay; the rows stay in the queue.",
+    title: "Trash the kept originals",
+    description: "Moves every original the queue kept after a verified conversion to the trash and drops its row. The converted files stay; trash_empty then frees the space.",
     input: { type: "object", properties: {} },
-    output: obj({ ok: bool(), removed: int("originals deleted"), bytes: num("bytes freed") }),
+    output: obj({ ok: bool(), removed: int("originals moved to the trash"), bytes: num("their bytes") }),
     preview: async () => {
       const { kept } = (await queue()).view({ limit: 1 });
-      return { count: kept.count, bytes: kept.bytes, changes: "Deletes these kept originals for good. They cannot be restored; the converted files stay." };
+      return { count: kept.count, bytes: kept.bytes, changes: "Moves these kept originals to the trash and drops their rows. trash_restore brings one back until the trash is emptied." };
     },
     previewOutput: obj({ count: int("kept originals"), bytes: int(), changes: CHANGES }),
-    safety: "destructive",
+    safety: "write",
     mcp: true,
     http: { method: "POST", path: "/admin/api/nsz/purge-kept" },
     handler: async () => ({ ok: true, ...(await (await queue()).purgeKept()) }),

@@ -16,8 +16,15 @@ const TITLE_RE = /^[0-9A-F]{16}$/;
 
 const FLAGGED = { type: "object", description: "one file: path, verdict (modified, damaged, misnamed), reason, checks, size, at, and for modified or damaged files what it means and what to do" };
 
-/** The organizer's view without the folder's place on the server's disk. */
-const dropBoxView = ({ incoming: _incoming, ...rest }) => rest;
+/**
+ * The organizer's view without the server's disk: not the folder's place, and not the words of a
+ * failure, which quote paths (the error's code stays, and each held file's reason).
+ */
+const dropBoxView = ({ incoming: _incoming, error, errorCode, errorDetail: _detail, held, ...rest }) => ({
+  ...rest,
+  error: error ? (errorCode ?? "failed") : null,
+  held: (held ?? []).map(({ detail: _d, ...file }) => file),
+});
 
 async function verifyView() {
   const [{ explain }, view] = await Promise.all([import("../meta/integrity-help.js"), (await verify()).view()]);
@@ -101,7 +108,7 @@ export const libraryCheckCapabilities = [
     input: { type: "object", properties: {} },
     output: obj({
       sweptAt: nullable({ type: ["number", "string"], description: "when it last ran" }),
-      error: nullable(str("why the last pass stopped")),
+      error: nullable(str("the code of why the last pass stopped; the server's log has the words")),
       running: bool(),
       held: arr({ type: "object", description: "a file it could not place: its path and why" }),
       heldCount: int(),

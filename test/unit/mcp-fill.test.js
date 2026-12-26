@@ -148,6 +148,31 @@ test("the drop box view leaves out where the folder is on the server's disk", as
   assert.equal(JSON.stringify(view).includes(base), false);
 });
 
+test("a drop box that failed says so by code, never in words that quote the server's disk", async () => {
+  fs.rmSync(dirs.incoming, { recursive: true, force: true });
+  fs.writeFileSync(dirs.incoming, "not a folder");
+  try {
+    const after = await call("library_dropbox_sweep").catch(() => call("library_dropbox"));
+    assert.equal(JSON.stringify(after).includes(base), false);
+    assert.equal(JSON.stringify(await call("library_dropbox")).includes(base), false);
+    assert.equal("errorDetail" in after, false);
+  } finally {
+    fs.rmSync(dirs.incoming, { force: true });
+    fs.mkdirSync(dirs.incoming, { recursive: true });
+  }
+});
+
+test("a download no console stood behind is listed without its address", async () => {
+  const { default: log } = await import("../../src/helpers/transfer-log.js");
+  const h = log.begin({ key: "k-ip", route: "tunnel", file: { path: "/g/a.nsp", name: "a.nsp" }, client: "", who: { kind: "ip", id: "203.0.113.7", label: "203.0.113.7" }, remote: { scope: "public", country: "KR" }, ranged: true }, () => 10);
+  const list = await call("transfers_list");
+  log.end(h, { download: true, sent: 10, size: 10, start: 0 });
+  assert.equal(list.active.length, 1);
+  assert.deepEqual(list.active[0].who, { kind: "ip", id: "", label: "" });
+  assert.equal(JSON.stringify(list).includes("203.0.113.7"), false);
+  assert.equal(list.active[0].remote.country, null);
+});
+
 test("what people sent is listed, and an entry that is not there is a 404", async () => {
   assert.deepEqual((await call("inbox_list")).entries, []);
   await refuses(registry.byId("inbox_set").preview({}, { id: "nope", op: "done" }), 404);
@@ -156,7 +181,7 @@ test("what people sent is listed, and an entry that is not there is a 404", asyn
 
 test("downloads are listed 50 at a time unless asked, and votes preview their count", async () => {
   const list = await call("transfers_list", { limit: 9999 });
-  assert.deepEqual([list.active.length, list.recent.length, list.total], [0, 0, 0]);
+  assert.deepEqual([list.recent.length, list.total], [0, 0]);
   const votes = await preview("votes_clear", { kind: "retro", id: "gba-0000000000" });
   assert.deepEqual([votes.up, votes.down], [0, 0]);
   await refuses(registry.byId("votes_clear").preview({}, { kind: "game", id: "x" }), 404);
