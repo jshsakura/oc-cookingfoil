@@ -175,6 +175,8 @@ test("one browser finds patches and saves by kind and game, counts alone when as
   assert.deepEqual([out.total, out.items[0].kind, out.items[0].titleId, "icon" in out.items[0]], [1, "save", TID, false]);
   const counts = await call("library_browse", { kind: ["patch", "save", "base"], countsOnly: true });
   assert.deepEqual([counts.items, typeof counts.counts.patch, typeof counts.total], [undefined, "number", "number"]);
+  assert.deepEqual([out.offset, out.next, Object.values(out.items[0]).includes(null)], [0, null, false]);
+  assert.match(out.relNote, /library_files_remove/);
   await refuses(registry.byId("library_browse").handler({}, { game: "nope" }), 400);
   await refuses(registry.byId("library_browse").handler({}, { minSize: 10, maxSize: 1 }), 400);
   await refuses(registry.byId("library_suggestion_keep").preview({}, { id: "nope" }), 404);
@@ -199,4 +201,22 @@ test("a core that is in the pack goes to the retro trash, and the answer carries
   const out = await call("retro_core_remove", { core: "testcore" });
   assert.equal(fs.existsSync(abs), false);
   assert.ok((await call("retro_trash_list")).items.some((i) => i.entry === out.entry));
+});
+
+test("a long list of files comes in pieces that fit the answer, and next goes on without skipping one", async () => {
+  const many = 60;
+  for (let i = 0; i < many; i++) put("saves", `${OTHER}/save ${String(i).padStart(2, "0")} ${"long name ".repeat(18)}/save.dat`, "S");
+  savesCatalog().invalidate();
+  const seen = [];
+  let offset = 0;
+  let rounds = 0;
+  while (offset !== null && rounds++ < 40) {
+    const cap = registry.byId("library_browse");
+    const out = await cap.handler({}, { kind: ["save"], game: OTHER, offset, limit: 50 });
+    assert.ok(Buffer.byteLength(JSON.stringify(out)) < 12_000, "an answer stays under the budget");
+    assert.ok(out.items.length > 0);
+    seen.push(...out.items.map((i) => i.name));
+    offset = out.next;
+  }
+  assert.deepEqual([seen.length, new Set(seen).size, rounds > 1], [many, many, true]);
 });

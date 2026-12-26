@@ -8,6 +8,10 @@ import { arr, bool, int, nullable, obj, str, titleId } from "./shape.js";
 const KINDS = ["base", "update", "dlc", "patch", "save", "homebrew", "other"];
 // The icon address is for the page; an agent names a file by rel and an item by id.
 const SHOWN = ["name", "kind", "rel", "size", "mtime", "ext", "titleId", "game", "version", "integrity", "id", "source", "repo"];
+const ROUTE_PAGE = 500;
+// Under the 12 KB an answer may be (mcp/envelope.js), with room for the counts around the rows.
+const ITEMS_BYTES = 9000;
+const REL_NOTE = "A base, update or dlc file's rel is its path in the games folder, as library_files_remove, nsz_run_files and library_verify_run take it. A patch, save or homebrew item is named by its id to its own actions.";
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const ROW = obj({ id: str(), title: str(), bannerTitleId: nullable(titleId()), titleIds: arr(titleId()) });
 const ROW_IN = { type: "object", description: "one row: title (40 characters at most), titleIds (base title ids, 40 at most), and optionally id and bannerTitleId" };
@@ -69,7 +73,7 @@ export const curationCapabilities = [
     id: "library_browse",
     area: "library",
     title: "Find files the server hands out",
-    description: "Finds game files, patches, saves, homebrew and stray files by name, game, size, date or file-check result, a page at a time, with how many of each kind match.",
+    description: "Finds files across the library by name, game, size, date or file-check result, with counts per kind. For games use games_search; the patch, save and homebrew lists carry their detail.",
     input: {
       type: "object",
       properties: {
@@ -80,33 +84,53 @@ export const curationCapabilities = [
         ext: { type: "array", items: { type: "string" }, description: "Only files with one of these extensions, such as nsp or xci" },
         minSize: { type: "integer", minimum: 0, description: "Only files of at least this many bytes in size" },
         maxSize: { type: "integer", minimum: 0, description: "Only files of at most this many bytes in size" },
-        modifiedSince: { type: "string", description: "Only files changed since this time: an ISO date or epoch seconds" },
+        modifiedSince: { type: "string", description: "Only files changed since this time: a full ISO date such as 2026-12-01, or epoch seconds" },
         sort: { type: "string", enum: ["name", "size", "mtime"], description: "What to order the files by; name when left out" },
         order: { type: "string", enum: ["asc", "desc"], description: "Ascending or descending; asc when left out" },
-        page: { type: "integer", minimum: 1, description: "Which page, from 1; the answer's pages says how many there are" },
-        perPage: { type: "integer", minimum: 1, maximum: 100, description: "How many files a page holds; 30 when left out" },
+        offset: { type: "integer", minimum: 0, description: "How many files to skip; pass the last answer's next to go on from where it stopped" },
+        limit: { type: "integer", minimum: 1, maximum: 50, description: "How many files to return at most; 20 when left out, fewer when they would not fit" },
         countsOnly: { type: "boolean", description: "true for the counts per kind and the total alone, without the files" },
       },
     },
     output: obj({
-      items: arr({ type: "object", description: "one file: name, kind, rel (under its kind's own folder), size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, and why for a modified or damaged one" }),
+      items: arr({ type: "object", description: "one file, unknown fields left out: name, kind, rel, size, mtime (epoch seconds), ext, titleId, game, version, integrity, id, source, repo, why" }),
       total: int("files that match"),
-      page: int(), perPage: int(), pages: int(),
+      offset: int("how many were skipped"),
+      next: nullable(int("the offset to ask for next; null when these were the last")),
+      relNote: str("which actions take a file's rel"),
       counts: { type: "object", description: "matches per kind: base, update, dlc, patch, save, homebrew, other" },
       pending: bool("the stray-file scan has not finished its first pass; ask again shortly"),
-    }, { optional: ["items", "page", "perPage", "pages", "pending"] }),
+    }, { optional: ["items", "offset", "next", "relNote", "pending"] }),
     safety: "read",
     http: { method: "GET", path: "/admin/api/library/browse" },
     also: ["GET /admin/api/library/files"],
     handler: async (_ctx, input = {}) => {
       const { browseView } = await import("../routes/admin/library-browse-api.js");
       const { BadParam } = await import("../meta/library-browse.js");
-      const { kind, integrity, ext, countsOnly, perPage, ...rest } = input;
+      const { kind, integrity, ext, countsOnly, offset = 0, limit = 20, ...rest } = input;
       const joined = Object.fromEntries(Object.entries({ kind, integrity, ext }).filter(([, v]) => Array.isArray(v) && v.length).map(([k, v]) => [k, v.join(",")]));
+      const ask = (extra) => browseView({ ...rest, ...joined, ...extra }, "en");
       try {
-        const out = await browseView({ ...rest, ...joined, perPage: perPage ?? 30, counts_only: countsOnly === true ? "1" : undefined, fields: countsOnly === true ? undefined : SHOWN.join(",") }, "en");
-        const { sort: _sort, order: _order, ...shown } = out;
-        return shown;
+        if (countsOnly === true) {
+          const { counts, total, pending } = await ask({ counts_only: "1" });
+          return { counts, total, ...(pending ? { pending: true } : {}) };
+        }
+        // The route pages by number; an offset may sit anywhere, so the one or two route pages it spans are read.
+        const first = Math.floor(offset / ROUTE_PAGE) + 1;
+        const got = await ask({ page: first, perPage: ROUTE_PAGE, fields: SHOWN.join(",") });
+        let rows = got.items.slice(offset % ROUTE_PAGE);
+        if (rows.length < limit && first < got.pages) rows = [...rows, ...(await ask({ page: first + 1, perPage: ROUTE_PAGE, fields: SHOWN.join(",") })).items];
+        // Only as many as fit the answer are sent, and next says where they stopped, so none is skipped.
+        const items = [];
+        let bytes = 0;
+        for (const row of rows.slice(0, limit)) {
+          const lean = Object.fromEntries(Object.entries(row).filter(([, v]) => v !== null));
+          bytes += Buffer.byteLength(JSON.stringify(lean)) + 1;
+          if (items.length && bytes > ITEMS_BYTES) break;
+          items.push(lean);
+        }
+        const next = offset + items.length;
+        return { items, total: got.total, offset, next: next < got.total ? next : null, counts: got.counts, relNote: REL_NOTE, ...(got.pending ? { pending: true } : {}) };
       } catch (err) {
         if (err instanceof BadParam) throw fail(400, `${err.message}; help library_browse lists each argument`);
         throw err;
