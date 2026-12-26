@@ -79,6 +79,7 @@ import { notFound } from "./routes/not-found.js";
 import { needsSetup, setupCode } from "./security/setup.js";
 import devicePairRouter from "./routes/device-pair.js";
 import { consoleSendsRouter } from "./routes/device-sends.js";
+import deviceChatRouter from "./routes/device-chat.js";
 import { consoleWishlistRouter } from "./routes/wishlist.js";
 import raLinkRouter from "./routes/ra-link.js";
 import retroRouter from "./routes/retro.js";
@@ -397,6 +398,8 @@ expressApp.use("/pair", devicePairRouter());
 // A console reads and acks the downloads queued for it (routes/device-sends.js).
 expressApp.use("/api/device/sends", consoleSendsRouter());
 expressApp.use("/api/device/wishlist", consoleWishlistRouter());
+// One read-only question from a paired console to the chat, as its owner (routes/device-chat.js).
+expressApp.use("/api/device/chat", deviceChatRouter());
 // A console's own backups, for its account (off until COOK_BACKUPS_DIR exists).
 expressApp.use("/api/backups", backupsRouter());
 

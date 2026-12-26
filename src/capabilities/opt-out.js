@@ -58,6 +58,8 @@ export const OPT_OUT = {
   "GET /api/device/sends/": "console-ui",
   "POST /api/device/sends/ack": "console-ui",
   "GET /api/device/wishlist/": "console-ui",
+  // One read-only question from a paired console to the chat (routes/device-chat.js): the console's own keys only.
+  "POST /api/device/chat/": "console-ui",
   // Canonical client protocol: same handlers and token restrictions as the transitional aliases.
   "GET /api/library/banner/:titleId": "token-blocked",
   "GET /api/library/icon/:titleId": "token-blocked",

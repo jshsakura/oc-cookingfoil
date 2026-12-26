@@ -75,11 +75,25 @@ export const USER_REQUESTS = Object.freeze({
 
 export const USER_TIERS = Object.freeze(Object.fromEntries([...auto(...USER_READS), ...approve(...Object.keys(USER_REQUESTS))]));
 
+/**
+ * A paired console asking one question (routes/device-chat.js) gets only these, all reads: the
+ * library's games and retro games, recommendations and the guide. Narrower than USER_READS on
+ * purpose: no wishlist, no cards (a console draws none), no send, and nothing that becomes a
+ * request, since nobody at a console can wait for or settle one. Every entry must also be in
+ * USER_READS, so a console never does what its owner could not do on the web page.
+ */
+export const DEVICE_READS = Object.freeze(["help", "games_search", "game_get", "retro_games_search", "retro_game_get", "games_recommend"]);
+
+export const DEVICE_TIERS = Object.freeze(Object.fromEntries(auto(...DEVICE_READS)));
+
 /** What approving request `capId` does, or null for the generic words. */
 export const requestKind = (capId) => (Object.hasOwn(USER_REQUESTS, capId) ? USER_REQUESTS[capId] : null);
 
-/** The table a chat runs under: the admin's, or the allowlist of a person who is not the admin. */
-export const tiersFor = (admin) => (admin === true ? DEFAULT_TIERS : USER_TIERS);
+/**
+ * The table a chat runs under: the admin's, or the allowlist of a person who is not the admin.
+ * The "device" lane is a console's single question and gets DEVICE_TIERS whoever its owner is.
+ */
+export const tiersFor = (admin, lane) => (lane === "device" ? DEVICE_TIERS : admin === true ? DEFAULT_TIERS : USER_TIERS);
 
 const TIERS = new Set(["auto", "approve", "blocked"]);
 
