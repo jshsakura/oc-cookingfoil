@@ -284,10 +284,11 @@ export function createChatService({
      * holds reads only, so nothing is parked and nobody is told. Nothing is read from or written to
      * the conversations: `account` only names the host, and must not be a web account's. A model
      * that fails or says nothing is a 502 whose words never carry the model's own (they may name the key).
+     * `history` is what the console says was said before, [{ role, text }], already checked by the route.
      * onEvent gets the words while they are written, { type: "text", delta }, up to the same cap, and
      * { type: "clear" } when a lookup follows, since what was written before one is not the answer.
      */
-    async ask({ account, owner, name, message, lang, signal, onEvent = () => {} }) {
+    async ask({ account, owner, name, message, history = [], lang, signal, onEvent = () => {} }) {
       const cfg = llmConfig();
       if (!isConfigured(cfg)) throw new ChatError("not_configured", "chat is not set up", 503);
       if (typeof message !== "string" || !message.trim()) throw new ChatError("bad_message", "the message is empty");
@@ -306,7 +307,7 @@ export function createChatService({
       const out = await runTurn({
         llm: (o) => stream({ ...cfg, ...o }),
         host, ctx: { account, admin: false, name }, maxSteps: DEVICE_MAX_STEPS, showCards: false, signal, onEvent: show,
-        messages: [{ role: "system", content: devicePrompt(persona(), { lang }) }, { role: "user", content: message }],
+        messages: [{ role: "system", content: devicePrompt(persona(), { lang }) }, ...history.map((h) => ({ role: h.role, content: h.text })), { role: "user", content: message }],
       });
       if (out.error) debug.error("chat: a console's question failed: %s", String(out.error.message).split(cfg.apiKey).join("***"));
       const last = out.added.at(-1);

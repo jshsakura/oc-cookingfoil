@@ -11,13 +11,15 @@
  *   - it runs as the account that approved the console, under policy.DEVICE_TIERS: lookups in the
  *     library, recommendations and the guide. No write, no send, no wishlist change, and nothing
  *     that waits for a decision, so the admin is never asked anything on a console's behalf
- *   - one turn: no conversation is read or kept
+ *   - one turn: no conversation is read or kept here; the console keeps its own and sends the end of it as history
  *   - each console may ask RATE_MAX times per RATE_WINDOW_MS
  *
- *   POST /api/device/chat   { message, lang?, stream? }
+ *   POST /api/device/chat   { message, lang?, stream?, history? }
  *        message  text, 1 to 500 characters once trimmed
  *        lang     "en" (default) or "ko": the language of the answer
  *        stream   true: the answer as it is written, one JSON object a line (application/x-ndjson)
+ *        history  what was said before, oldest first: up to 8 of { role: "user" | "assistant", text }, text up to
+ *                 600 characters. Only words: it gives the console nothing it could not ask for
  *     → 200 { reply }       plain text, no markdown, at most 600 characters
  *       400 { error }       the body is not that
  *       401 { error }       not a paired console
@@ -37,6 +39,7 @@ import express from "express";
 import * as env from "../helpers/envs.js";
 import { chatService, ChatError } from "../chat/service.js";
 import { createKeyRate } from "../security/key-rate.js";
+import { DEVICE_REPLY_MAX } from "../chat/persona.js";
 import { tooManyRequests } from "../security/retry-after.js";
 import { deviceOwner } from "../security/device-owner.js";
 import * as store from "../security/store.js";
@@ -46,6 +49,10 @@ export const RATE_MAX = 10;
 export const RATE_WINDOW_MS = 10 * 60 * 1000;
 export const MESSAGE_MAX = 500;
 export const LANGS = ["en", "ko"];
+export const HISTORY_MAX = 8;
+const ROLES = ["user", "assistant"];
+// The longest thing either side can have said.
+const HISTORY_TEXT_MAX = Math.max(MESSAGE_MAX, DEVICE_REPLY_MAX);
 // A console waits on one plain answer, so the whole turn is given up after this long.
 const TURN_TIMEOUT_MS = 60_000;
 const NOT_SET_UP = "chat is not set up";
@@ -67,13 +74,22 @@ export function accountHolding(deviceKey) {
   return { owner: store.deviceAddedBy(deviceKey), name: held.owner.displayName };
 }
 
-/** The request body as { message, lang }, or null when it is not one. Pure. */
+/** What was said before as [{ role, text }], [] when nothing is sent, or null when it is not that. Pure. */
+export function parseHistory(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.length > HISTORY_MAX) return null;
+  const said = value.map((h) => ({ role: h?.role, text: typeof h?.text === "string" ? h.text.trim() : "" }));
+  return said.every((h) => ROLES.includes(h.role) && h.text && h.text.length <= HISTORY_TEXT_MAX) ? said : null;
+}
+
+/** The request body as { message, lang, history }, or null when it is not one. Pure. */
 export function parseQuestion(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
   const { message, lang = "en" } = body;
   if (typeof message !== "string" || !LANGS.includes(lang)) return null;
   const text = message.trim();
-  return text && text.length <= MESSAGE_MAX ? { message: text, lang } : null;
+  const history = parseHistory(body.history);
+  return text && text.length <= MESSAGE_MAX && history ? { message: text, lang, history } : null;
 }
 
 /** Opens `res` as lines of JSON, kept awake with empty lines: { onEvent } for service.ask, { end } for the last line. */
@@ -116,7 +132,7 @@ export default function deviceChatRouter({
 
   router.post("/", gate, express.json({ limit: "8kb" }), async (req, res) => {
     const question = parseQuestion(req.body);
-    if (!question) return res.status(400).json({ error: `send { message, lang }: message is 1 to ${MESSAGE_MAX} characters, lang is ${LANGS.join(" or ")}` });
+    if (!question) return res.status(400).json({ error: `send { message, lang }: message is 1 to ${MESSAGE_MAX} characters, lang is ${LANGS.join(" or ")}, history is up to ${HISTORY_MAX} of { role, text }` });
     const { deviceKey, owner, name } = req.chatConsole;
     const hit = rate.hit(deviceKey);
     if (!hit.ok) return tooManyRequests(res, hit.retryAfterSec).json({ error: `too many questions; try again in ${hit.retryAfterSec} seconds` });

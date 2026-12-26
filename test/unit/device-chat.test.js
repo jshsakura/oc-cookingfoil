@@ -21,7 +21,7 @@ const { DEFAULT_TIERS, DEVICE_READS, DEVICE_TIERS, USER_TIERS, AUTO_WRITES, deci
 const { devicePrompt, DEVICE_REPLY_MAX } = await import("../../src/chat/persona.js");
 const { plainText } = await import("../../src/chat/plain-text.js");
 const { createKeyRate } = await import("../../src/security/key-rate.js");
-const { default: deviceChatRouter, consoleOf, DELTA_MAX, MESSAGE_MAX, RATE_MAX, RATE_WINDOW_MS } = await import("../../src/routes/device-chat.js");
+const { default: deviceChatRouter, consoleOf, DELTA_MAX, HISTORY_MAX, MESSAGE_MAX, parseHistory, parseQuestion, RATE_MAX, RATE_WINDOW_MS } = await import("../../src/routes/device-chat.js");
 const { chatWho } = await import("../../src/routes/chat.js");
 const { registry } = await import("../../src/capabilities/registry.js");
 const store = await import("../../src/security/store.js");
@@ -404,4 +404,27 @@ test("CookingFoil's own MCP server, under the device table, offers the model exa
   assert.deepEqual(offered.sort(), [...DEVICE_READS].sort());
   const refused = await host.call({ account: "device:alice", admin: false }, { tool: "games", arguments: { action: "games_wishlist_set", args: { op: "add", titleId: "0100000000010000", name: "Test" } } });
   assert.equal(refused.status, "denied");
+});
+
+test("what was said before is up to 8 lines by the user and the assistant; anything else is refused", () => {
+  const said = (n) => Array.from({ length: n }, (_, i) => ({ role: i % 2 ? "assistant" : "user", text: ` line ${i} ` }));
+  assert.deepEqual(parseHistory(undefined), []);
+  assert.deepEqual(parseHistory([]), []);
+  assert.deepEqual(parseHistory(said(2)), [{ role: "user", text: "line 0" }, { role: "assistant", text: "line 1" }]);
+  assert.equal(parseHistory(said(HISTORY_MAX)).length, HISTORY_MAX);
+  for (const bad of [said(HISTORY_MAX + 1), "x", {}, [null], [{ role: "system", text: "x" }], [{ role: "tool", text: "x" }], [{ role: "user", text: " " }], [{ role: "user", text: 5 }], [{ role: "user", text: "a".repeat(601) }]]) {
+    assert.equal(parseHistory(bad), null);
+    assert.equal(parseQuestion({ message: "hi", history: bad }), null);
+  }
+});
+
+test("the model reads what was said before between its rules and the question, and nothing is kept", async () => {
+  const seen = [];
+  const service = createChatService({ dir: fs.mkdtempSync(path.join(data, "h-")), llmConfig: () => cfg, stream: scriptedModel([{ text: "ok" }], seen), makeHost: (o) => fakeHost(o, []) });
+  const ask = (more) => service.ask({ account: "device:u-1", owner: "u-1", name: "Alice", message: "and on Vita?", lang: "en", ...more });
+  await ask({ history: [{ role: "user", text: "find Ys" }, { role: "assistant", text: "Three games." }] });
+  await ask({});
+  assert.deepEqual(seen[0].messages.slice(1), [{ role: "user", content: "find Ys" }, { role: "assistant", content: "Three games." }, { role: "user", content: "and on Vita?" }]);
+  assert.equal(seen[0].messages[0].role, "system");
+  assert.equal(seen[1].messages.length, 2, "the next question starts from nothing");
 });
