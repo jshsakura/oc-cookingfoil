@@ -55,7 +55,8 @@ const refuses = (promise, status) => assert.rejects(promise, (err) => err.status
 test("the patch, save and retro upkeep actions are served, the token-refused ones by MCP alone", () => {
   const served = new Map(servedTools().map((c) => [c.id, c]));
   for (const id of ["patches_list", "patch_get", "patch_updates", "patch_set", "saves_list", "save_set", "content_move", "save_remove", "retro_game_name_set", "retro_game_details",
-    "retro_game_details_set", "retro_game_remove", "retro_ratings_refresh", "retro_variants", "retro_variant_pick", "retro_variant_trash", "retro_trash_list", "retro_trash_restore"]) assert.ok(served.has(id), id);
+    "retro_game_details_set", "retro_game_remove", "retro_ratings_refresh", "retro_variants", "retro_variant_pick", "retro_variant_trash", "retro_trash_list", "retro_trash_restore",
+    "featured_get", "featured_set", "library_files_search", "library_suggestion_keep", "retro_core_system_set", "retro_core_remove"]) assert.ok(served.has(id), id);
   for (const id of ["patch_set", "content_move", "save_remove", "retro_game_remove"]) assert.deepEqual([served.get(id).token, served.get(id).mcp], [false, true], id);
 });
 
@@ -150,4 +151,33 @@ test("versions: a game with one file is no group, and a pick names a group that 
   await refuses(registry.byId("retro_variant_pick").preview({}, { group: "nope", game: null }), 404);
   await refuses(registry.byId("retro_variant_trash").preview({}, { game: "gba-0000000000" }), 404);
   assert.match((await preview("retro_ratings_refresh")).changes, /ratings/);
+});
+
+test("the home screen's rows are replaced whole: the preview names what goes and stores nothing", async () => {
+  assert.deepEqual((await call("featured_get")).collections, []);
+  const p = await preview("featured_set", { collections: [{ title: "Picks", titleIds: [TID] }] });
+  assert.deepEqual([p.before.length, p.after[0].title, p.dropped], [0, "Picks", []]);
+  assert.deepEqual((await call("featured_get")).collections, [], "the preview stored nothing");
+  const [row] = (await call("featured_set", { collections: [{ title: "Picks", titleIds: [TID] }] })).collections;
+  assert.deepEqual((await call("featured_get")).names, { [TID]: null });
+  assert.deepEqual((await preview("featured_set", { collections: [] })).dropped, ["Picks"]);
+  assert.ok(row.id);
+  await refuses(registry.byId("featured_set").preview({}, { collections: [{ title: "", titleIds: [] }] }), 400);
+  await refuses(registry.byId("featured_set").handler({}, { collections: [{ title: "x", titleIds: ["0100AAAA00010800"] }] }), 400);
+});
+
+test("a file search needs two characters, and a suggestion that is not there is a 404", async () => {
+  const out = await call("library_files_search", { q: "zz" });
+  assert.deepEqual([out.files, out.matched], [[], 0]);
+  await refuses(registry.byId("library_suggestion_keep").preview({}, { id: "nope" }), 404);
+  await refuses(registry.byId("library_suggestion_keep").handler({}, { id: "nope" }), 404);
+});
+
+test("the core actions refuse a core or console that is not there, each saying where to look", async () => {
+  for (const [id, input] of [["retro_core_remove", { core: "nope" }], ["retro_core_system_set", { system: "gba", core: "nope" }], ["retro_core_system_set", { system: "nope", core: null }]]) {
+    await assert.rejects(registry.byId(id).preview({}, input), (err) => err.status === 404 && /retro_cores/.test(err.message), id);
+  }
+  for (const id of ["retro_core_official", "retro_core_user_version", "retro_rom_restore"]) assert.equal(registry.byId(id), undefined, `${id} stays the admin page's`);
+  const p = await preview("retro_core_system_set", { system: "gba", core: null });
+  assert.match(p.changes, /already/);
 });
