@@ -107,7 +107,7 @@ export function pageForOrigin(html, origin) {
 /** The page drawn with the views the server offers: the Vita and retro tabs are there or not from the first paint. Pure. */
 export function pageForViews(html, views) {
   return html
-    .replace("__TAB_VITA__", views.includes("vita-home") ? "" : " hidden")
+    .replace("__TAB_VITA__", views.includes("vita-games") ? "" : " hidden")
     .replace("__TAB_RETRO__", views.includes("retro") ? "" : " hidden")
     .replace("__VIEWS__", () => JSON.stringify(views));
 }

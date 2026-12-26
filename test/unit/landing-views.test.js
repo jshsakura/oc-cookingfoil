@@ -9,7 +9,7 @@ const raw = fillTemplate(readFileSync(path.join(import.meta.dirname, "../../src/
 const tab = (page, id) => new RegExp(`id="${id}"( hidden)?>`).exec(page);
 
 test("a server with the Vita and retro draws both tabs, and the page starts with every view it offers", () => {
-  const views = ["games", "preview", "vita-home", "vita-games", "retro", "retro-home"];
+  const views = ["games", "preview", "vita-games", "retro", "retro-home"];
   const page = pageForViews(raw, views);
   assert.equal(tab(page, "vita-tab")[1], undefined);
   assert.equal(tab(page, "retro-tab")[1], undefined);
