@@ -556,7 +556,7 @@ const vpkRow = (e, link, voter, hasIcon) => ({
 });
 
 /** A Vita plugin as the list gives it: where it goes and the config.txt sections it is added under. */
-const pluginRow = (e, link) => ({
+const pluginRow = (e, link, voter) => ({
   description: null,
   ...e,
   title_id: null,
@@ -568,6 +568,7 @@ const pluginRow = (e, link) => ({
   icon_url: null,
   ...withDirect("download_url", `/api/homebrew/${e.id}/download`, link),
   ...NO_SHORTCUT,
+  ...votes.fields("homebrew", e.id, voter),
 });
 
 export function homebrewRouter({ service = defaultService, platformOf = requestPlatform } = {}) {
@@ -589,7 +590,7 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     const icons = await Promise.all(vpks.map((e) => hasVpkIcon(service, e)));
     const list = viewer === "vita" ? [
       ...vpks.map(({ enabled: _on, ...e }, i) => vpkRow(e, link, voter, icons[i])),
-      ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link)) : []),
+      ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link, voter)) : []),
     ] : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
       description: null,
       install_dir: null,

@@ -8,7 +8,7 @@ const GAMES = [
 ];
 const APPS = [
   { id: 'm-aaaaaaaaaaaa', install_type: 'vpk', name: 'Vita App', display_version: '1.2', version: '01.02', title_id: 'VAPP00001', size: 4096, icon_url: null, description: 'An app.\nIn two lines.', author: 'Someone', release_notes: 'Fixed.', download_url: '/api/homebrew/m-aaaaaaaaaaaa/download' },
-  { id: 'm-bbbbbbbbbbbb', install_type: 'plugin', name: 'Vita Plugin', display_version: '2.0', sections: ['*main'], size: 2048, install_path: 'ur0:tai/plugin.suprx', source_url: 'https://github.com/example/plugin', icon_url: null, description: 'A plugin.', download_url: '/api/homebrew/m-bbbbbbbbbbbb/download' },
+  { id: 'm-bbbbbbbbbbbb', install_type: 'plugin', name: 'Vita Plugin', display_version: 'v2.0', sections: ['*main'], size: 2048, install_path: 'ur0:tai/plugin.suprx', source_url: 'https://github.com/example/plugin', icon_url: null, description: 'A plugin.', download_url: '/api/homebrew/m-bbbbbbbbbbbb/download' },
 ];
 
 test('the top tabs are Switch, PS Vita and retro, and PS Vita lists what the account\'s Vita gets', async ({ page }) => {

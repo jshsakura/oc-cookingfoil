@@ -5778,7 +5778,7 @@
           return apps;
         }
         const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.kind === "port" ? "tab.ports" : "tab.tools");
-        const versionOf = (a) => { const v = a.display_version || a.version; return v && "v" + v; };
+        const versionOf = (a) => { const v = a.display_version || a.version; return v && "v" + v.replace(/^v/i, ""); };
         // Where an app lands: under sdmc: on a Switch; a Vita plugin's path carries its own drive.
         const placeOf = (a) => (a.install_type === "plugin" ? a.install_path : a.install_dir ? `sdmc:/${a.install_dir}/` : a.install_path ? `sdmc:/${a.install_path}` : null);
         const byApp = (app) => (apps ?? []).find((a) => a.app === app);

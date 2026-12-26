@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import express from "express";
 import { zipStore } from "../../src/helpers/zip-store.js";
 import { sfo } from "./fixtures/vita-card.js";
 import { webSession } from "../support/web-session.js";
@@ -64,7 +65,7 @@ Object.assign(process.env, {
   COOK_TITLEDB_AUTO_FETCH: "false", COOK_PUBLIC_BASE_URL: "", COOK_LOCKOUT_TRUST_LOOPBACK: "false",
 });
 mkdirSync(path.join(root, "games"), { recursive: true });
-const { refreshManual } = await import("../../src/routes/homebrew.js");
+const { refreshManual, homebrewRouter } = await import("../../src/routes/homebrew.js");
 const { default: server } = await import("../../src/index.js");
 if (!server.listening) await new Promise((r) => server.once("listening", r));
 await refreshManual();
@@ -185,4 +186,27 @@ test("a Switch and the web never see a plugin among the Switch's apps, and a Swi
     assert.equal(rows.some((r) => r.install_type === "plugin"), false, who);
     assert.equal((await fetch(base + p.download_url, { headers })).status, headers === SWITCH ? 404 : 200, who);
   }
+});
+
+test("on the direct address a console still gets only its own platform's, by the console its token names", async () => {
+  const app = express();
+  app.use((req, _res, next) => { req.directSub = { dev: req.get("x-device-key") }; next(); });
+  app.use("/api/homebrew", homebrewRouter());
+  const lane = app.listen(0, "127.0.0.1");
+  await new Promise((r) => lane.once("listening", r));
+  const at = `http://127.0.0.1:${lane.address().port}/api/homebrew`;
+  const status = async (id, who) => (await fetch(`${at}/${id}/download`, { headers: { "X-Device-Key": who["X-Device-Key"], Connection: "close" } })).status;
+  const vpk = (await list(VITA)).find((r) => r.title_id === "FREETV001");
+  const [nro] = await list(SWITCH);
+  assert.deepEqual([await status(vpk.id, VITA), await status(vpk.id, SWITCH), await status(nro.id, SWITCH), await status(nro.id, VITA)], [200, 404, 200, 404]);
+  lane.close();
+});
+
+test("a plugin's row carries its votes, so one given is there when the list is read again", async () => {
+  const plugin = (rows) => rows.find((r) => r.install_type === "plugin");
+  const before = plugin(await list(VITA, "?with=plugins"));
+  const res = await fetch(`${base}/api/votes/homebrew/${before.id}`, { method: "POST", headers: { ...VITA, "Content-Type": "application/json" }, body: JSON.stringify({ vote: "up" }) });
+  assert.equal(res.status, 200, await res.text());
+  const row = plugin(await list(VITA, "?with=plugins"));
+  assert.notDeepEqual({ ...row }, { ...before }, "the vote shows on the row");
 });
