@@ -14,7 +14,7 @@ const fail = (status, message, extra = {}) => Object.assign(new Error(message), 
 const pack = () => import("../routes/admin/retro-pack-api.js");
 const tray = async () => {
   const [api, envs] = await Promise.all([import("../routes/uploads.js"), import("../helpers/envs.js")]);
-  if (!envs.uploadsEnabled) throw fail(503, "uploads are switched off; settings_set turns uploadsEnabled on");
+  if (!envs.uploadsEnabled) throw fail(409, "uploads are switched off; settings_set turns uploadsEnabled on");
   return api;
 };
 /** Runs a tray call; a refusal of the tray or of the trash keeps its status. */
@@ -39,15 +39,17 @@ export const packUploadCapabilities = [
     area: "retro",
     title: "Show what filling the RetroArch pack would do",
     description: "What retro_pack_fill would download and place, nothing downloaded: the pinned version, bytes still to fetch, files by state, and the last fill's job and recovery note.",
-    input: { type: "object", properties: { state: { type: "string", description: "Only the files in this state, as the states counts name them; leave out for those not yet in place" } } },
+    input: { type: "object", properties: { state: { type: "string", enum: ["install", "replace", "current", "operator", "modified"], description: "Only the files in this state; leave out for those a fill would place (install and replace)" } } },
     output: obj({
       version: str("the RetroArch version the server pins"),
       bundle: { type: "object", description: "the download: size, cached and remaining bytes" },
       states: { type: "object", description: "how many files are in each state" },
       items: arr({ type: "object", description: "one file: kind, rel, name, size and state" }),
       itemsLeft: int("files of that filter not shown"),
-      kept: { type: ["array", "object", "integer"], description: "what is kept as the operator's own and not replaced" },
-      needsBundle: bool("whether the fill has to download the bundle"),
+      kept: arr({ type: "object", description: "a file kept as the operator's own and not replaced: rel and state" }),
+      keptLeft: int("kept files not shown"),
+      needsBundle: bool("whether a fill has anything to download and place"),
+      missing: { type: ["array", "object", "integer", "null"], description: "folder files the pack lacks, which also make a fill needed" },
       busy: bool("a fill runs now"),
       job: JOB,
       recovery: { type: ["object", "null"], description: "a note an interrupted fill left: the files it could not put back, in stuck" },
@@ -56,11 +58,12 @@ export const packUploadCapabilities = [
     http: { method: "GET", path: "/admin/api/retro-pack" },
     handler: async (_ctx, { state } = {}) => {
       const v = await (await pack()).packView("en");
-      const items = (v.items ?? []).filter((i) => (state ? i.state === state : !["present", "kept", "ok"].includes(i.state)));
+      const items = (v.items ?? []).filter((i) => (state ? i.state === state : i.state === "install" || i.state === "replace"));
       return {
         version: v.version, bundle: v.bundle, states: byState(v.items ?? []),
         items: items.slice(0, 40).map(({ kind, rel, name, size, state: st }) => ({ kind, rel, name, size, state: st })), itemsLeft: Math.max(0, items.length - 40),
-        kept: v.kept ?? [], needsBundle: v.needsBundle === true, busy: v.busy === true, job: v.job ?? null, recovery: v.recovery ?? null,
+        kept: (v.kept ?? []).slice(0, 40), keptLeft: Math.max(0, (v.kept ?? []).length - 40), needsBundle: v.needsBundle === true, missing: v.missing ?? null,
+        busy: v.busy === true, job: v.job ?? null, recovery: v.recovery ? { stuck: v.recovery.stuck ?? [] } : null,
       };
     },
   }),
@@ -77,7 +80,7 @@ export const packUploadCapabilities = [
       const block = api.fillBlock("en");
       return {
         version: v.version, remaining: v.bundle?.remaining ?? null, states: byState(v.items ?? []), blocked: block?.code ?? null,
-        changes: block ? `It cannot start now: ${WHY[block.code] ?? block.code}.` : "Downloads the bundle and places the files that are missing or the server's own to replace; files kept as the operator's stay. Then covers and bezels. Follow it with jobs_list or retro_pack.",
+        changes: block ? `It cannot start now: ${WHY[block.code] ?? block.code}.` : v.needsBundle !== true ? "The pack is whole already: nothing is downloaded or placed; only missing covers and bezels are fetched." : "Downloads the bundle and places the files that are missing or the server's own to replace; files kept as the operator's stay. Then covers and bezels. Follow it with jobs_list or retro_pack.",
       };
     },
     previewOutput: obj({ version: str(), remaining: nullable(int("bytes still to download")), states: { type: "object", description: "how many files are in each state now" }, blocked: nullable(str("why it cannot start: fillStuck, fillRunning or busyFill")), changes: str() }),
@@ -89,7 +92,7 @@ export const packUploadCapabilities = [
       try {
         out = await (await pack()).startFill("en");
       } catch (err) {
-        throw fail(502, `the fill did not start: ${coreErrorText("en", err)}`);
+        throw fail(409, `the fill did not start: ${coreErrorText("en", err)}`);
       }
       if (out.block) throw fail(409, `the fill did not start: ${WHY[out.block.code] ?? out.block.code}`);
       const { startedAt, step } = out.job;
@@ -150,7 +153,7 @@ export const packUploadCapabilities = [
     safety: "write",
     mcp: true,
     http: { method: "POST", path: "/api/uploads/:id/apply" },
-    handler: async (_ctx, { id, replace }) => trayCall(async () => (await tray()).applyUpload(id, { force: replace === true, by: { type: "admin", name: "mcp" } })),
+    handler: async (ctx, { id, replace }) => trayCall(async () => (await tray()).applyUpload(id, { force: replace === true, by: ctx?.by ?? { type: "token", name: "mcp" } })),
   }),
   defineCapability({
     id: "uploads_remove",
@@ -167,6 +170,6 @@ export const packUploadCapabilities = [
     safety: "write",
     mcp: true,
     http: { method: "DELETE", path: "/api/uploads/:id" },
-    handler: async (_ctx, { id }) => trayCall(async () => (await tray()).dropUpload(id, { type: "admin", name: "mcp" })),
+    handler: async (ctx, { id }) => trayCall(async () => (await tray()).dropUpload(id, ctx?.by ?? { type: "token", name: "mcp" })),
   }),
 ];

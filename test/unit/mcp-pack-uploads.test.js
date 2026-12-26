@@ -60,7 +60,10 @@ test("a recovery note blocks the fill until it is cleared, and clearing it touch
   fs.writeFileSync(note, JSON.stringify({ stuck: ["retroarch.nro"] }));
   assert.equal((await preview("retro_pack_fill")).blocked, "fillStuck");
   await assert.rejects(registry.byId("retro_pack_fill").handler({}, {}), (err) => err.status === 409 && /retro_pack_recovery_dismiss/.test(err.message));
-  assert.deepEqual((await call("retro_pack")).recovery.stuck, ["retroarch.nro"]);
+  fs.writeFileSync(note, JSON.stringify({ stuck: ["retroarch.nro"], prev: path.join(dirs.data, "retro-pack-prev") }));
+  assert.deepEqual((await call("retro_pack")).recovery, { stuck: ["retroarch.nro"] }, "the note's folder on the server is not passed on");
+  const shown = await call("retro_pack");
+  assert.ok(shown.items.every((i) => i.state === "install" || i.state === "replace"), "left out, the filter shows what a fill would place");
   assert.deepEqual((await preview("retro_pack_recovery_dismiss")).stuck, ["retroarch.nro"]);
   assert.ok(fs.existsSync(note), "the preview kept the note");
   await call("retro_pack_recovery_dismiss");
@@ -113,12 +116,14 @@ test("an upload is dropped without touching the games folder, and an id that is 
   }
 });
 
-test("with uploads switched off the list says so, and a write answers 503 naming the setting that turns it on", async () => {
+test("with uploads switched off the list says so, and a write is refused naming the setting that turns it on", async () => {
   try {
     envs.applyServerSettings({ uploadsEnabled: false });
     assert.deepEqual([(await call("uploads_list")).enabled, (await call("uploads_list")).uploads], [false, []]);
-    await assert.rejects(registry.byId("uploads_apply").preview({}, { id: "aaaaaaaaaaaaaaaa" }), (err) => err.status === 503 && /settings_set/.test(err.message));
-    await refuses(registry.byId("uploads_remove").handler({}, { id: "aaaaaaaaaaaaaaaa" }), 503);
+    await assert.rejects(registry.byId("uploads_apply").preview({}, { id: "aaaaaaaaaaaaaaaa" }), (err) => err.status === 409 && /settings_set/.test(err.message));
+    const { errorResult } = await import("../../src/mcp/envelope.js");
+    const sent = await registry.byId("uploads_remove").handler({}, { id: "aaaaaaaaaaaaaaaa" }).catch((err) => JSON.stringify(errorResult(err)));
+    assert.match(sent, /settings_set/, "the reason reaches the agent, not a server-failure line");
   } finally {
     envs.applyServerSettings();
   }
