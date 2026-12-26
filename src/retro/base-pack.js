@@ -123,6 +123,18 @@ export async function buildManifest(packDir, cache, { off } = {}) {
   return { version, files: out, sources: new Map(files.map((f) => [f.path, f])) };
 }
 
+/**
+ * What `read` gave once nothing changed under it: { value, state }. When `stateOf()` differs after a read, what
+ * was read may be from before the change, so it is read again, `tries` times at most.
+ */
+export async function readSettled(read, stateOf, tries = 5) {
+  for (let left = tries; ; left--) {
+    const state = stateOf();
+    const value = await read();
+    if (left <= 1 || stateOf() === state) return { value, state };
+  }
+}
+
 const CORE_NRO_RE = /^retroarch\/cores\/([a-z0-9_]+)_libretro_libnx\.nro$/;
 const CORE_INFO_RE = /^retroarch\/info\/([a-z0-9_]+)_libretro\.info$/;
 
