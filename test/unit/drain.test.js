@@ -19,6 +19,11 @@ const tick = (ms) => new Promise((r) => setTimeout(r, ms));
 const servers = [];
 after(() => { for (const s of servers) { s.closeAllConnections?.(); s.close(); } });
 
+/** Waits until `reached()`, up to 30 s: a request is in flight when the server says so, not after a fixed time. */
+async function until(reached) {
+  for (let i = 0; i < 3000 && !reached(); i++) await tick(10);
+}
+
 /** A server with the drain gate, a slow streaming route and a stuck one. */
 async function harness(opts = {}) {
   const drainer = createDrainer({ retryAfter: () => 20, grace: () => 2, ...opts });
@@ -121,8 +126,8 @@ test("/healthz still answers during the drain and says so", async () => {
 
 test("a download already running finishes, closes its connection and is announced", async () => {
   const { drainer, base } = await harness();
-  const pending = get(`${base}/stream?ms=300`);
-  await tick(100);
+  const pending = get(`${base}/stream?ms=1000`);
+  await until(() => drainer.status().inflight === 1);
   assert.equal(drainer.status().inflight, 1);
   const st = drainer.start();
   const idle = drainer.whenIdle();
@@ -139,12 +144,12 @@ test("headers written during the drain carry the notice and Connection: close", 
   const drainer = createDrainer({ retryAfter: () => 20, grace: () => 2 });
   const app = express();
   app.use(drainer.middleware());
-  app.get("/late", (_req, res) => setTimeout(() => res.send("ok"), 200));
+  app.get("/late", (_req, res) => setTimeout(() => res.send("ok"), 1000));
   const server = app.listen(0, "127.0.0.1");
   servers.push(server);
   await new Promise((r) => server.once("listening", r));
   const pending = get(`http://127.0.0.1:${server.address().port}/late`);
-  await tick(50);
+  await until(() => drainer.status().inflight === 1);
   const st = drainer.start();
   const r = await pending;
   assert.equal(r.status, 200);
@@ -155,7 +160,7 @@ test("headers written during the drain carry the notice and Connection: close", 
 test("the grace limit cuts a request that never ends", async () => {
   const { drainer, base } = await harness({ grace: () => 0.3 });
   const pending = get(`${base}/stuck`);
-  await tick(100);
+  await until(() => drainer.status().inflight === 1);
   drainer.start();
   const started = Date.now();
   assert.deepEqual(await drainer.whenIdle(), { cut: 1 });
@@ -166,9 +171,9 @@ test("the grace limit cuts a request that never ends", async () => {
 
 test("the status counts downloads in flight, never who is downloading", async () => {
   const { drainer, base } = await harness();
-  const a = get(`${base}/stream?ms=300`, { range: "bytes=0-5" });
-  const b = get(`${base}/stream?ms=300`);
-  await tick(100);
+  const a = get(`${base}/stream?ms=1000`, { range: "bytes=0-5" });
+  const b = get(`${base}/stream?ms=1000`);
+  await until(() => drainer.status().inflight === 2);
   const st = drainer.status();
   assert.equal(st.inflight, 2);
   assert.equal(st.downloads, 1, "a Range request counts as a download");
@@ -179,8 +184,8 @@ test("the status counts downloads in flight, never who is downloading", async ()
 test("shutdown announces, waits for the last download, cleans up and exits once", async () => {
   const { drainer, server, base } = await harness();
   const events = [];
-  const pending = get(`${base}/stream?ms=300`);
-  await tick(100);
+  const pending = get(`${base}/stream?ms=1500`);
+  await until(() => drainer.status().inflight === 1);
   const done = drainer.shutdown({
     server,
     announce: (notice) => events.push(["announce", notice.restart_id]),
@@ -355,7 +360,7 @@ test("a signal during an admin-started drain waits; only a second signal exits a
   // The request outlasts every wait below by a wide margin: on a busy machine a short one ended first,
   // and the drain it held then exited on its own before the second signal.
   const pending = get(`${base}/stream?ms=1500`);
-  await tick(80);
+  await until(() => drainer.status().inflight === 1);
   const opts = { server, exit: (c) => exits.push(c) };
   drainer.shutdown({ ...opts, exitCode: 75 });
   drainer.signal("SIGTERM", opts);
@@ -407,12 +412,12 @@ test("the container health check skips the / probe while draining", async () => 
 test("downloads are counted while they run, and their paths count as in use for a while after", async () => {
   const { drainer, base } = await harness();
   assert.deepEqual(drainer.downloads(), { active: 0, lastEndedAt: 0 });
-  const pending = get(`${base}/stream?ms=200`, { Range: "bytes=0-5" });
-  await tick(80);
+  const pending = get(`${base}/stream?ms=1000`, { Range: "bytes=0-5" });
+  await until(() => drainer.downloads().active === 1);
   assert.equal(drainer.downloads().active, 1);
   assert.equal(drainer.pathInUse("/stream"), true);
   await pending;
-  await tick(20);
+  await until(() => drainer.downloads().active === 0);
   const d = drainer.downloads();
   assert.equal(d.active, 0);
   assert.ok(Date.now() - d.lastEndedAt < 1000);
