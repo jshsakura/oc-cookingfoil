@@ -92,3 +92,17 @@ test('PS Vita games lists the library first, and a backed-up game the library al
   await expect(page.locator('#vita-games-list .game').last().locator('.pill')).toHaveText(['업데이트']);
   await expect(page.locator('#vita-games-list .game').last().locator('.size-badge')).toHaveText('3.00 MB');
 });
+
+test('a library that failed to load is asked for again when the tab opens again, not remembered as empty', async ({ page }) => {
+  let asked = 0;
+  const LIBRARY = [{ id: 'PCSE00002', name: 'Library Only', version: '01.00', patch_version: null, region: 'EU', size: 1024, icon_url: null, dlc_count: 0, files: [] }];
+  await page.route('**/api/backups/games?platform=vita', (r) => r.fulfill({ json: { games: [] } }));
+  await page.route('**/api/vita/library', (r) => (++asked === 1 ? r.fulfill({ status: 503, json: {} }) : r.fulfill({ json: { success: true, data: { games: LIBRARY }, error: null, meta: { total: 1 } } })));
+  await page.route('**/api/homebrew?*', (r) => r.fulfill({ json: { homebrew: [] } }));
+  await page.goto('/#vita');
+  await expect(page.locator('#vita-games-empty')).toBeVisible();
+  await page.evaluate(() => { location.hash = '#vita-saves'; });
+  await expect(page.locator('#vita-games-list')).toBeHidden();
+  await page.evaluate(() => { location.hash = '#vita'; });
+  await expect(page.locator('#vita-games-list .game .name')).toHaveText(['Library Only']);
+});

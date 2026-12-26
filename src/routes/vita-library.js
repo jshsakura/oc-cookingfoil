@@ -65,6 +65,24 @@ export function gameRow(g, link, crcOf, hasIcon = g.files.app.icon, extra = {}) 
   };
 }
 
+/** Every game's row, with what this server knows besides the files: icon, store facts, downloads and banner. */
+export async function gameRows(lib, link) {
+  const all = await lib.list();
+  const icons = await Promise.all(all.map((g) => lib.hasIcon(g)));
+  const counts = completedCounts({ days: DOWNLOAD_DAYS });
+  const extras = await Promise.all(all.map(async (g) => ({ meta: await readMeta(g.id), downloads: counts.get(g.id) ?? 0, banner: Boolean(await bannerOf(g.id)) })));
+  return all.map((g, i) => gameRow(g, link, lib.crcOf, icons[i], extras[i]));
+}
+
+/** One game's row with its description and screenshot addresses, or null when the library lacks it. */
+export async function gameDetail(lib, id, link) {
+  const g = (await lib.list()).find((x) => x.id === id);
+  if (!g) return null;
+  const [meta, shots, banner] = await Promise.all([readMeta(g.id), screenshotsOf(g.id), bannerOf(g.id)]);
+  const row = gameRow(g, link, lib.crcOf, await lib.hasIcon(g), { meta, downloads: completedCounts({ days: DOWNLOAD_DAYS }).get(g.id) ?? 0, banner: Boolean(banner) });
+  return { ...row, description: meta.description, screenshots: shots.map((_, i) => `/api/vita/library/${g.id}/screenshot/${i + 1}`) };
+}
+
 export function vitaLibraryRouter({ library = vitaLibrary, platformOf = requestPlatform } = {}) {
   const router = express.Router();
 
@@ -75,13 +93,7 @@ export function vitaLibraryRouter({ library = vitaLibrary, platformOf = requestP
   });
 
   router.get("/", wrap(async (req, res) => {
-    const lib = library();
-    const link = forRequest(req);
-    const all = await lib.list();
-    const icons = await Promise.all(all.map((g) => lib.hasIcon(g)));
-    const counts = completedCounts({ days: DOWNLOAD_DAYS });
-    const extras = await Promise.all(all.map(async (g) => ({ meta: await readMeta(g.id), downloads: counts.get(g.id) ?? 0, banner: Boolean(await bannerOf(g.id)) })));
-    const games = all.map((g, i) => gameRow(g, link, lib.crcOf, icons[i], extras[i]));
+    const games = await gameRows(library(), forRequest(req));
     const body = JSON.stringify({ success: true, data: { games }, error: null, meta: { total: games.length } });
     res.set({
       "Content-Type": "application/json",
@@ -98,14 +110,10 @@ export function vitaLibraryRouter({ library = vitaLibrary, platformOf = requestP
   });
 
   router.get("/:id", wrap(async (req, res) => {
-    const lib = library();
-    const g = (await lib.list()).find((x) => x.id === req.params.id);
-    if (!g) return res.status(404).json({ success: false, data: null, error: "no such game" });
-    const [meta, shots, banner] = await Promise.all([readMeta(g.id), screenshotsOf(g.id), bannerOf(g.id)]);
-    const row = gameRow(g, forRequest(req), lib.crcOf, await lib.hasIcon(g), { meta, downloads: completedCounts({ days: DOWNLOAD_DAYS }).get(g.id) ?? 0, banner: Boolean(banner) });
-    const base = `/api/vita/library/${g.id}`;
+    const game = await gameDetail(library(), req.params.id, forRequest(req));
+    if (!game) return res.status(404).json({ success: false, data: null, error: "no such game" });
     res.set("Cache-Control", "private, max-age=0, must-revalidate");
-    res.json({ success: true, data: { game: { ...row, description: meta.description, screenshots: shots.map((_, i) => `${base}/screenshot/${i + 1}`) } }, error: null });
+    res.json({ success: true, data: { game }, error: null });
   }));
 
   router.get("/:id/banner", wrap(async (req, res) => {

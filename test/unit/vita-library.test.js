@@ -199,3 +199,22 @@ test("an icon stored as sce_sys/ICON0.PNG counts, as a console's file system doe
   assert.equal(caps.files.app.icon, true);
   assert.ok((await lib.icon("PCSE00006"))?.length > 8);
 });
+
+test("what a file said is kept across starts, so a second start opens only what changed", async () => {
+  const kept = crcStore();
+  let writes = 0;
+  const counting = { ...kept, set: (k, v) => { writes++; kept.set(k, v); } };
+  const names = async (lib) => (await lib.list()).map((g) => `${g.id} ${g.files.app.name} ${g.files.app.version}`);
+  const first = await names(createVitaLibrary({ dir: () => root, crcs: crcStore(), kept: counting }));
+  assert.ok(writes > 0);
+  writes = 0;
+  assert.deepEqual(await names(createVitaLibrary({ dir: () => root, crcs: crcStore(), kept: counting })), first);
+  assert.equal(writes, 0, "nothing was read again");
+  put("Beta [PCSB00002]/Beta [PCSB00002].vpk", zipStore([
+    { name: "eboot.bin", data: Buffer.from("beta, newer") },
+    { name: "sce_sys/param.sfo", data: appSfo("PCSB00002", "Beta", "01.05") },
+  ], when));
+  const again = await names(createVitaLibrary({ dir: () => root, crcs: crcStore(), kept: counting }));
+  assert.ok(again.includes("PCSB00002 Beta 01.05"));
+  assert.equal(writes, 1, "only the changed file was read");
+});

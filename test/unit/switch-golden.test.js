@@ -49,6 +49,10 @@ const store = await import("../../src/security/store.js");
 const { default: server } = await import("../../src/index.js");
 if (!server.listening) await new Promise((r) => server.once("listening", r));
 await (await import("../../src/routes/homebrew.js")).refreshManual();
+// While a scan's ROM hashes are being worked out the retro list carries no ETag, by design: the recording is of the settled list.
+const romHashes = await import("../../src/retro/rom-hash.js");
+await (await import("../../src/retro/catalog.js")).current(retro);
+while (romHashes.pending()) await new Promise((r) => setTimeout(r, 20));
 const base = `http://127.0.0.1:${server.address().port}`;
 after(async () => {
   await new Promise((r) => server.close(r));

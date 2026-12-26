@@ -39,6 +39,8 @@ const NO_ACCOUNT = Buffer.alloc(8);
 const READ_CHUNK = 8 * 1024 * 1024;
 // A game folder, and loose files at the top: deeper folders are not read.
 const MAX_DEPTH = 2;
+// What READERS take from a file; raise it when they read something else, so the kept facts are read again.
+const FACTS_VERSION = 1;
 // Files put in by hand (not through the admin's browser) show after at most this long.
 const RESCAN_MS = 5 * 60 * 1000;
 const isPicture = (b) => Boolean(b) && (b.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex")) || b.subarray(0, 3).equals(Buffer.from("ffd8ff", "hex")));
@@ -125,19 +127,32 @@ async function walk(dir, rel, depth, out) {
 }
 
 /**
- * The library over the folder `dir()` returns, with CRCs kept in `crcs` (a hashStore).
+ * The library over the folder `dir()` returns, with CRCs kept in `crcs` (a hashStore). `kept` is a hashStore
+ * too, holding what each file's zip said as JSON: without it every start opens every file again, which
+ * takes seconds on a disk and leaves the first list waiting.
  *   list()            the games, read again after invalidate() or RESCAN_MS
  *   file(id, kind)    { abs, name, size, key } of that game's file, or null
  *   icon(id)          its icon0.png, or null
  *   fillCrcs()        reads the CRC of every file that has none yet, one at a time
  *   known()           the games of the last read, without reading (for the file browser's facts)
  */
-export function createVitaLibrary({ dir, crcs, now = Date.now, fallbackIcon = async () => null }) {
+export function createVitaLibrary({ dir, crcs, kept = null, now = Date.now, fallbackIcon = async () => null }) {
   // Each file's facts, kept by its fileKey so a rescan reads only what changed.
   const facts = new Map();
   let games = null;
   let scannedAt = 0;
   let scanning = null;
+
+  /** The facts an earlier run kept for `abs` in this state, or undefined. */
+  function keptFact(abs, key) {
+    const hit = kept?.get(abs);
+    if (hit?.key !== `${FACTS_VERSION}:${key}`) return undefined;
+    try {
+      return { key, read: JSON.parse(hit.hash) };
+    } catch {
+      return undefined;
+    }
+  }
 
   async function scan() {
     const root = dir();
@@ -159,7 +174,12 @@ export function createVitaLibrary({ dir, crcs, now = Date.now, fallbackIcon = as
       seen.add(abs);
       let fact = facts.get(abs);
       if (fact?.key !== key) {
-        fact = { key, read: await READERS[kind](abs).catch(() => null) };
+        fact = keptFact(abs, key);
+        if (!fact) {
+          fact = { key, read: await READERS[kind](abs).catch(() => null) };
+          // A file that did not read is tried again by the next start: it may have been half copied, or the disk away.
+          if (fact.read) kept?.set(abs, { key: `${FACTS_VERSION}:${key}`, hash: JSON.stringify(fact.read) });
+        }
         facts.set(abs, fact);
       }
       if (!fact.read) continue;
@@ -170,6 +190,7 @@ export function createVitaLibrary({ dir, crcs, now = Date.now, fallbackIcon = as
       byId.set(fact.read.id, game);
     }
     for (const abs of [...facts.keys()]) if (!seen.has(abs)) facts.delete(abs);
+    kept?.prune(seen);
     return [...byId.values()].filter((g) => g.files.app).sort((a, b) => String(a.files.app.name ?? a.id).localeCompare(String(b.files.app.name ?? b.id)));
   }
 
@@ -252,6 +273,6 @@ let shared = null;
 /** The server's one library over the vita folder. */
 export const vitaLibrary = () => (shared ??= createVitaLibrary({
   dir: () => vitaDir,
-  crcs: hashStore(appDb(), "vita-crc"),
+  crcs: hashStore(appDb(), "vita-crc"), kept: hashStore(appDb(), "vita-facts"),
   fallbackIcon: async (id) => (await import("../backups/games.js")).sentIconOf(id),
 }));
