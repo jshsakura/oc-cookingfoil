@@ -154,6 +154,57 @@ async function findUploadById(id) {
   return describeUpload(match);
 }
 
+/** A refusal of the tray: `status` is the HTTP status the route answers with. */
+export class UploadError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** The files waiting in the tray, newest first, as the list shows them (no name on disk). */
+export const pendingUploads = async () => (await listUploads()).map(({ diskName: _disk, ...shown }) => shown);
+
+/** What applying upload `id` would do, nothing moved: the upload and whether a file of its name is in the games folder. */
+export async function checkApply(id) {
+  const desc = await findUploadById(String(id ?? ""));
+  if (!desc) throw new UploadError(404, "upload not found");
+  let exists = true;
+  try { await fs.lstat(path.join(romsDirPath, desc.name)); } catch { exists = false; }
+  return { desc, exists };
+}
+
+/**
+ * Moves upload `id` into the games folder. A file of its name already there refuses (409) unless
+ * `force`; forced, that file goes to the games folder's trash first and is never written over.
+ */
+export async function applyUpload(id, { force = false, by } = {}) {
+  const { desc, exists } = await checkApply(id);
+  if (exists && !force) throw new UploadError(409, "target exists; pass ?force=1 to overwrite");
+  const target = path.join(romsDirPath, desc.name);
+  let replaced = null;
+  try {
+    // The file it replaces waits in the trash, so a forced apply loses nothing.
+    if (exists) replaced = await trashService.trash("games", [{ rel: desc.name }], { kind: "game", action: "upload-overwrite", by, name: desc.name });
+    // A rename on the same disk; across disks a copy renamed into place, so a
+    // link at the target is replaced rather than followed.
+    await moveFile(path.join(uploadsDir, desc.diskName), target);
+  } catch (err) {
+    if (replaced) await trashService.restore([replaced.id]).catch(() => {});
+    throw err;
+  }
+  debug.log("uploads: applied %s → games/", desc.name);
+  return { applied: true, name: desc.name, size: desc.size, ...(replaced ? { trash: replaced.id } : {}) };
+}
+
+/** Drops upload `id` without applying it: the file goes to the trash of the folder it is in. */
+export async function dropUpload(id, by) {
+  const desc = await findUploadById(String(id ?? ""));
+  if (!desc) throw new UploadError(404, "upload not found");
+  await trashService.discard([path.join(uploadsDir, desc.diskName)], { kind: "upload", action: "delete", by, name: desc.diskName });
+  return { deleted: true };
+}
+
 export default function uploadsRouter() {
   const router = express.Router();
 
@@ -277,58 +328,21 @@ export default function uploadsRouter() {
   });
 
   router.post("/:id/apply", async (req, res) => {
-    const desc = await findUploadById(req.params.id);
-    if (!desc) {
-      res.status(404).json({ error: "upload not found" });
-      return;
-    }
-    const target = path.join(romsDirPath, desc.name);
-    // Refuse to clobber an existing game unless the client passes ?force=1.
-    // Force still requires the same auth + still respects the games root
-    // (no path traversal possible — safeBaseName already enforced).
-    const force = req.query.force === "1" || req.query.force === "true";
-    let exists = true;
-    try { await fs.lstat(target); } catch { exists = false; }
-    if (exists && !force) {
-      res.status(409).json({ error: "target exists; pass ?force=1 to overwrite" });
-      return;
-    }
-
-    let replaced = null;
     try {
-      // The file it replaces waits in the trash, so a forced apply loses nothing.
-      if (exists) {
-        replaced = await trashService.trash("games", [{ rel: desc.name }], {
-          kind: "game", action: "upload-overwrite", by: trashService.actorOf(req), name: desc.name,
-        });
-      }
-      // A rename on the same disk; across disks a copy renamed into place, so a
-      // link at the target is replaced rather than followed.
-      await moveFile(path.join(uploadsDir, desc.diskName), target);
+      res.json(await applyUpload(req.params.id, { force: req.query.force === "1" || req.query.force === "true", by: trashService.actorOf(req) }));
     } catch (err) {
-      debug.error("uploads apply failed: %s", err.message);
-      if (replaced) await trashService.restore([replaced.id]).catch(() => {});
-      res.status(err instanceof trashService.TrashError ? err.status : 500).json({ error: err.message });
-      return;
+      if (!(err instanceof UploadError)) debug.error("uploads apply failed: %s", err.message);
+      res.status(err instanceof UploadError || err instanceof trashService.TrashError ? err.status : 500).json({ error: err.message });
     }
-    debug.log("uploads: applied %s → games/", desc.name);
-    res.json({ applied: true, name: desc.name, size: desc.size, ...(replaced ? { trash: replaced.id } : {}) });
   });
 
   router.delete("/:id", async (req, res) => {
-    const desc = await findUploadById(req.params.id);
-    if (!desc) {
-      res.status(404).json({ error: "upload not found" });
-      return;
-    }
     try {
-      await trashService.discard([path.join(uploadsDir, desc.diskName)], { kind: "upload", action: "delete", by: trashService.actorOf(req), name: desc.diskName });
+      res.json(await dropUpload(req.params.id, trashService.actorOf(req)));
     } catch (err) {
-      debug.error("uploads delete failed: %s", err.message);
-      res.status(500).json({ error: err.message });
-      return;
+      if (!(err instanceof UploadError)) debug.error("uploads delete failed: %s", err.message);
+      res.status(err instanceof UploadError ? err.status : 500).json({ error: err.message });
     }
-    res.json({ deleted: true });
   });
 
   return router;
