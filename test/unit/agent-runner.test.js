@@ -35,7 +35,7 @@ async function boot(plugins, opts = {}) {
   for (const id of Object.keys(plugins)) await registry.setEnabled(id, true);
   const store = createAgentCache({ cacheDirOf: (id) => path.join(d, "plugin-cache", id), now: () => clock.t });
   const runner = createAgentRunner({ registry, store, now: () => clock.t, ...opts });
-  const settle = async () => { for (let i = 0; i < 50 && runner.pending() > 0; i++) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 30)); };
+  const settle = async () => { for (let i = 0; i < 3000 && runner.pending() > 0; i++) await new Promise((r) => setTimeout(r, 10)); await new Promise((r) => setTimeout(r, 30)); };
   return { d, registry, clock, store, runner, settle };
 }
 

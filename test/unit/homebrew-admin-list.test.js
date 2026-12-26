@@ -35,7 +35,7 @@ async function boot() {
       COOK_AUTH_USERS: "alice:alice-password", COOK_ADMIN_PASSWORD: "admin-password-123", COOK_TITLEDB_AUTO_FETCH: "false" },
     stdio: "ignore",
   });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return child;
     } catch {

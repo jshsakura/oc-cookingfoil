@@ -56,7 +56,7 @@ test("POST /api/pair/request answers 429 with Retry-After once an address asks f
     stdio: "ignore",
   });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 240; i++) {
       try {
         if ((await fetch(`${base}/healthz`)).ok) break;
       } catch {

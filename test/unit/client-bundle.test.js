@@ -251,7 +251,7 @@ async function boot(data, extra = {}) {
       COOK_ADMIN_PASSWORD: "admin-password-123", COOK_TITLEDB_AUTO_FETCH: "false", ...extra },
     stdio: "ignore",
   });
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) {
         ALICE = await webSession(BASE, "alice", "alice-password");

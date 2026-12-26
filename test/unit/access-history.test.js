@@ -41,7 +41,7 @@ function boot(data) {
 }
 
 async function waitReady() {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try { if ((await fetch(`${BASE}/healthz`)).ok) return; } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 250));
   }

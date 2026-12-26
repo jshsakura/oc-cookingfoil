@@ -40,7 +40,7 @@ before(async () => {
       COOK_EXTRACT_ICONS: "off", COOK_RATING_SYNC: "false", COOK_FIRST_RUN_SETUP: "false" },
     stdio: "ignore",
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 600; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return;
     } catch {

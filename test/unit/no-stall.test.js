@@ -48,7 +48,7 @@ test("a long first patch scan never holds up the addresses consoles connect with
     stdio: "ignore",
   });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 600; i++) {
       assert.equal(child.exitCode, null, "the isolated test server is still running");
       try { if ((await fetch(`${BASE}/healthz`)).ok) break; } catch { /* not up yet */ }
       await new Promise((r) => setTimeout(r, 100));

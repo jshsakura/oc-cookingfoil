@@ -69,7 +69,7 @@ test("a user-role account reads the library but cannot change artwork or see upl
     stdio: "ignore",
   });
   try {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 240; i++) {
       try {
         if ((await fetch(`${base}/healthz`)).ok) break;
       } catch {

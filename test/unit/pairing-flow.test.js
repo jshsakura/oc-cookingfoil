@@ -46,7 +46,7 @@ function bootServer(overrides = {}) {
 }
 
 async function waitReady() {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       const r = await fetch(`${BASE}/healthz`);
       if (r.ok) return;

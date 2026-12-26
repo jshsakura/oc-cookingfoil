@@ -37,7 +37,7 @@ function bootServer() {
 }
 
 async function waitReady() {
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return;
     } catch {

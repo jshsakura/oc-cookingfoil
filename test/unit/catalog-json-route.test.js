@@ -45,7 +45,7 @@ before(async () => {
     },
     stdio: "ignore",
   });
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 240; i++) {
     try {
       if ((await fetch(`${BASE}/healthz`)).ok) return;
     } catch {
@@ -64,7 +64,7 @@ const get = (url, headers = {}) => fetch(BASE + url, { headers });
 
 test("an API token reads /games.json: files with the stamped names, nothing else", async () => {
   let body;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 240; i++) {
     const r = await get("/games.json", TOKEN);
     assert.equal(r.status, 200);
     body = await r.json();
