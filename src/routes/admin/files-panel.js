@@ -205,7 +205,11 @@ body:has(#fb) .toast{z-index:30;bottom:84px;max-width:min(720px,calc(100vw - 32p
   /* What the row of commands held is in the bar at the bottom edge, where the thumb is. */
   #fb .fb-cmds{display:none}
   /* The name takes the row and whatever the row says about it goes under; the icon holds the left edge. */
-  #fb:not(.grid) .fb-name{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;justify-items:start}
+  #fb:not(.grid) .fb-name{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;justify-items:start}
+  #fb:not(.grid) .fb-name>*:nth-child(n+3){margin-top:2px}
+  /* A name with nothing under it sits level with its icon and its size. */
+  #fb:not(.grid) .fb-name>:nth-child(2):last-child{grid-row:1/span 6;align-self:center}
+  #fb:not(.grid) td.c-name{padding-block:6px}
   #fb:not(.grid) .fb-name>:first-child{grid-row:1/span 6}
   #fb:not(.grid) .fb-name>*:not(:first-child){grid-column:2;max-width:100%}
   #fb:not(.grid) .fb-name>button,#fb:not(.grid) .fb-name>button>span,#fb:not(.grid) .fb-name>span:nth-child(2){white-space:normal;overflow-wrap:anywhere}

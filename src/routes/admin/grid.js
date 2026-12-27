@@ -51,7 +51,7 @@ export const GRID_CSS = /* css */ `
 .gcard{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 14px;box-sizing:border-box;font-size:var(--fs-md);line-height:1.4;white-space:normal}
 .gcard,.gcard .gc,.gcard .gc *{overflow:visible;white-space:normal;overflow-wrap:anywhere;text-overflow:clip;min-width:0;max-width:100%}
 .gcard .gcard-t{font-weight:var(--fw-bold)}.gcard .gcard-t .muted{font-weight:400;font-size:var(--fs-sm)}.gcard .lb-open{flex:1 1 0}
-.gcard-r{display:grid;grid-template-columns:88px minmax(0,1fr);gap:8px;align-items:baseline;font-size:var(--fs-sm)}
+.gcard-r{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:baseline;font-size:var(--fs-sm)}
 .gcard-r:has(>.gcard-l:empty){grid-template-columns:minmax(0,1fr)}.gcard-r>.gcard-l:empty{display:none}
 .gcard-l{color:var(--muted)}
 .gcard-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.gcard .gcard-a .row-actions{flex-wrap:wrap;justify-content:flex-start}
@@ -78,6 +78,7 @@ export const GRID_CSS = /* css */ `
 .ag-cell button.ib,.ag-cell .row-actions button{height:34px}
 .ag-cell select{padding-top:6px;padding-bottom:6px}
 .ag-full-width-row .grid-group{display:flex;align-items:center;gap:8px;height:100%;padding:0 14px;font-size:var(--fs-xs);font-weight:700;color:var(--muted);letter-spacing:.02em}
+.ag-full-width-row .grid-group>*{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-full-width-row .grid-group .muted{font-weight:var(--fw);color:var(--muted)}
 .ag-cell.tall{align-items:flex-start;padding-top:9px;padding-bottom:9px;line-height:1.4}
 .ag-cell.tall .gc,.ag-cell.tall .gc>*{white-space:normal;overflow:visible}.ag-cell.tall .gc .xline{flex-wrap:wrap}
@@ -252,7 +253,8 @@ function table(mount,cols,rows,empty,opts={}){const m=$(mount);
     onModelUpdated:()=>{count();requestAnimationFrame(fitControls);},
     onFirstDataRendered:fitControls,
     isFullWidthRow:(p)=>cards||!!p.rowNode.data?._head,fullWidthCellRenderer:(p)=>p.data._head||gridCard(p.data,cols),
-    ...(cards?{getRowHeight:(p)=>p.data._head?GRID_ROW:gridCardHeight(p.data,cols,m,m.clientWidth||innerWidth-64)}:{}),
+    // The table draws a border on both sides, so a card is that much narrower than the box it is in.
+    ...(cards?{getRowHeight:(p)=>p.data._head?GRID_ROW:gridCardHeight(p.data,cols,m,(m.clientWidth||innerWidth-64)-2)}:{}),
     ...(many?{pagination:true,paginationPageSize:GRID_PAGE,paginationPageSizeSelector:[20,50,100]}:{})});
   m._grid.addEventListener?.('paginationChanged',()=>requestAnimationFrame(fitControls));
   const apply=(key)=>{const [colId,sort]=key?key.split(':'):[];

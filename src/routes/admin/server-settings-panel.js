@@ -13,16 +13,8 @@ export const SERVER_SETTINGS_HTML = `<div class="hd"><p class="muted">${top("ss.
   <section class="box" id="ss-about"><div class="box-h"><h3 data-top="s.settings">${top("s.settings")}</h3></div><div class="box-b"><dl class="kv" id="ss-about-kv"></dl></div></section>`;
 
 export const SERVER_SETTINGS_CSS = `
-.ss-list{display:grid;gap:14px;margin:10px 0 26px}
 .ss-list>.box{margin:0;scroll-margin-top:12px}
 .ss-group>.box-b{padding-top:2px;padding-bottom:4px}
-.ss-row{display:grid;grid-template-columns:1fr minmax(220px,420px);gap:6px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
-.ss-group .ss-row:first-child{border-top:0}
-.ss-row b{font-size:var(--fs-md)}.ss-row p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
-.ss-row .ss-ctl{display:flex;justify-content:flex-end;align-items:center;gap:8px}
-.ss-row .ss-ctl input[type=text],.ss-row .ss-ctl input[type=number],.ss-row .ss-ctl select{width:100%;min-width:0}
-.ss-src{grid-column:1/-1;font-size:var(--fs-xs);color:var(--muted)}.ss-src button{font-size:var(--fs-xs);padding:2px 8px;margin-left:6px}
-@media (max-width:640px){.ss-row{grid-template-columns:1fr}.ss-row .ss-ctl{justify-content:flex-start}}
 `;
 
 export const SERVER_SETTINGS_SCRIPT = /* js */ `

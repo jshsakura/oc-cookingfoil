@@ -7,13 +7,13 @@
 import { RQ_WORDS } from "./retro-requirements-words.js";
 
 export const RQ_CSS = /* css */ `
-#rq-page{display:grid;gap:8px}#rq-page p{margin:0}
+#rq-page{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-wrap:anywhere}#rq-page p{margin:0}
 .rq-note{font-size:var(--fs-xs)}
 .rq-ok{color:var(--good);font-weight:var(--fw-bold);font-size:var(--fs-sm)}
 .rq-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
 .rq-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-xl);padding:10px 12px;display:grid;gap:6px;align-content:start}
 .rq-card.need,.rq-card.check{border-color:rgba(var(--warn-rgb),.45)}
-.rq-tag{margin-left:auto;font-size:var(--fs-2xs);font-weight:var(--fw-bold);color:var(--warn)}
+.rq-tag{margin-left:auto;flex:none;font-size:var(--fs-2xs);font-weight:var(--fw-bold);color:var(--warn)}
 .rq-card h4{margin:0;font-size:var(--fs-sm);display:flex;gap:8px;align-items:baseline}.rq-card h4 span{color:var(--muted);font-weight:400;font-size:var(--fs-xs)}
 .rq-core{color:var(--muted);font-size:var(--fs-xs);overflow-wrap:anywhere}.rq-core code{font-size:var(--fs-2xs)}
 .rq-chips{display:flex;flex-wrap:wrap;gap:5px}

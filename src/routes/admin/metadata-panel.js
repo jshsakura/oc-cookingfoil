@@ -50,6 +50,7 @@ export const METADATA_CSS = /* css */ `
 .mt-row:hover{background:var(--sunk)}
 .mt-row b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--fw-bold)}
 .mt-row .mt-tid{color:var(--muted);font-size:var(--fs-xs);font-family:var(--mono,monospace)}
+@media (max-width:640px){.mt-rows{grid-template-columns:minmax(0,1fr)}.mt-row{flex-wrap:wrap;gap:2px 10px}.mt-row b{flex:1 1 100%;white-space:normal;overflow-wrap:anywhere}.mt-row .mt-tid{margin-right:auto}}
 .mt-reasons{display:flex;gap:4px;flex-wrap:wrap}
 .mt-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px}
 .mt-card{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:var(--r-xl);background:var(--panel)}

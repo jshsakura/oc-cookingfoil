@@ -14,7 +14,7 @@ import { NONCE } from "../security/csp.js";
 
 const STYLE = `:root{color-scheme:light dark;--bg:#F2F1EE;--card:#fff;--ink:#16161A;--muted:#55555E;--line:#E2E0DA;--soft:#F2F1EE;--accent:#FFC23D;--bad:#982929;--good:#2E7D4F;font-family:'IBM Plex Sans KR',system-ui,sans-serif}
 @media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1C1C20;--ink:#F2F1EE;--muted:#A9A9B2;--line:#2E2E34;--soft:#26262B;--bad:#FF8A80;--good:#7BD69D}}
-*{box-sizing:border-box}body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;background:var(--bg);color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
 .top{display:flex;align-items:center;gap:16px;max-width:1120px;margin:0 auto;padding:20px 32px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;margin-right:auto}.brand .wm{font-family:'Baloo 2',sans-serif;font-weight:800;font-size:26px;letter-spacing:-.02em}.brand .dot{color:var(--accent)}
 .who{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:8px 16px;margin:0;color:var(--muted)}.who strong{color:var(--ink)}
@@ -26,8 +26,8 @@ const STYLE = `:root{color-scheme:light dark;--bg:#F2F1EE;--card:#fff;--ink:#161
 .panel h2{font-size:21px;margin:0 0 6px;display:flex;align-items:center;gap:10px}.panel h2 .count{font-size:15px;font-weight:600;color:var(--muted)}
 .panel>p{font-size:16px}
 .method{border:1px solid var(--line);border-radius:16px;padding:20px;margin:16px 0 0}.method h3{font-size:18px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
-.tag{font-size:13px;font-weight:700;background:var(--accent);color:#16161A;border-radius:999px;padding:2px 10px}
-.method p{font-size:15px;margin:0 0 12px}
+.tag{font-size:13px;font-weight:700;background:var(--accent);color:#16161A;border-radius:999px;padding:2px 10px;flex:none;white-space:nowrap}
+.method p{font-size:15px;margin:0 0 12px}.method p.hint{font-size:14px;margin:8px 0 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px;width:min(100%,520px);margin:24px auto}
 .device-code{display:block;font:700 30px monospace;letter-spacing:3px;padding:18px;text-align:center;background:var(--soft);border-radius:12px;margin:20px 0}
 .viewer{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:1;max-width:360px;margin:0 auto 12px}.viewer video{width:100%;height:100%;object-fit:cover;display:block}

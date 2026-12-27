@@ -45,7 +45,7 @@ function rvTags(m){const box=el('div');
   if(m.hidden&&!m.representative)box.append(pill(topFill('rv.hiddenPill',{v:rvT(RV_HIDDEN[m.hidden])||m.hidden}),'off'));
   if(m.missing)box.append(pill(topFill('rv.missingPill',{v:m.missing.map((s)=>s+'.zip').join(', ')}),'off'));
   return box;}
-function rvHead(text,sub,cols){const tr=el('tr','', 'rv-head');const c=el('td');c.colSpan=cols;c.append(text);if(sub)c.append(el('span',sub,'muted'));tr.append(c);return tr;}
+function rvHead(text,sub,cols){const tr=el('tr','', 'rv-head');const c=el('td');c.colSpan=cols;c.append(el('span',text));if(sub)c.append(el('span',sub,'muted'));tr.append(c);return tr;}
 function rvMemberRow(g,m,withSize){const tr=el('tr');
   const n=td();n.append(m.name);n.append(el('div',m.file,'muted'));
   const acts=el('div',null,'row-actions');
