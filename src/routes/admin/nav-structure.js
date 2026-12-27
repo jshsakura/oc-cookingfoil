@@ -31,8 +31,8 @@ export const NAV_CSS = /* css */ `
 @media (prefers-reduced-motion:reduce){.subtabs{scroll-behavior:auto}}
 /* A phone shows every tab at once, in rows, instead of a strip that hides the last ones off the edge. */
 @media (max-width:640px){.subtabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none!important;mask-image:none!important}
-.adm-rowtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:0}
-.adm-rowtabs a{justify-content:center;padding:10px 6px;white-space:normal;text-align:center}}
+.adm-rowtabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:0}
+.adm-rowtabs a{justify-content:center;gap:4px;padding:10px 0;font-size:var(--fs-sm);white-space:normal;text-align:center}}
 `;
 
 export const NAV_SCRIPT = /* js */ `

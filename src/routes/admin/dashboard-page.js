@@ -62,7 +62,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;fl
 .tfa-key{font-family:ui-monospace,monospace;font-size:var(--fs-md);letter-spacing:1px;word-break:break-all;background:var(--sunk);border-radius:var(--r-md);padding:10px 12px}
 @media(max-width:640px){.tfa-setup{grid-template-columns:1fr}}
 .actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel)}
+.seg{display:inline-flex;flex-wrap:wrap;max-width:100%;box-sizing:border-box;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--panel)}
 .seg button{border:none;border-radius:var(--r-pill);padding:6px 10px;color:var(--muted)}
 .seg button.active{background:var(--text);color:var(--bg)}
 .seg svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -98,6 +98,7 @@ section[hidden]{display:none}
 .hd:has(>.subtabs){align-items:flex-end;border-bottom:1px solid var(--line);margin-bottom:18px}
 .hd>.subtabs{flex:1 1 auto;min-width:0;margin:0;border-bottom:0}
 .hd>.subtabs~.actions,.hd>.subtabs~button{margin-bottom:6px}
+.hd>:is(h2,h3)+button{margin-left:auto}
 .hd{margin:24px 0 10px}.hd:first-child{margin-top:0}.hd h2,.hd h2.first{margin:0}
 form.add{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-2xl);padding:14px;margin-bottom:16px}
 form.add input{flex:1;min-width:150px}

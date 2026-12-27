@@ -544,6 +544,7 @@
       }
       /* The game count as a small square label, as the console app shows it. */
       .home-row .row-count {
+        flex: none; white-space: nowrap;
         align-self: center; padding: 2px 7px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line);
         font: 700 12px/1.4 var(--font-body); color: var(--secondary); font-variant-numeric: tabular-nums;
       }
@@ -557,6 +558,7 @@
         background: var(--sunk); border: 1px solid transparent; color: var(--ink); font: 14px var(--font-body);
       }
       .search:focus, .sort-select:focus { outline: none; border-color: var(--butter); box-shadow: 0 0 0 3px rgba(var(--butter-rgb), 0.3); }
+      .search:placeholder-shown { text-overflow: ellipsis; }
       .chips { display: flex; gap: 6px; flex-wrap: wrap; }
       .chip {
         padding: 9px 16px; border-radius: 100px; font: 600 13px var(--font-body);
@@ -1290,7 +1292,9 @@
         .cols { height: 60px; }
         .chart, .chart.c2, .chart.c3 { grid-column: 1 / -1; }
         .hbar { grid-template-columns: minmax(0, 110px) minmax(0, 1fr) auto; }
-        /* Search and sort share the top row half and half; the kind chips go under them. */
+        /* Search and sort share the top row half and half; the kind chips go under them, on one row. */
+        .search { padding-inline: 13px; }
+        .toolbar .chip { padding: 9px 12px; }
         .toolbar:has(.sort-select) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
         .toolbar:has(.sort-select) .search { grid-column: 1; grid-row: 1; min-width: 0; }
         .toolbar:has(.sort-select) .sort-select { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

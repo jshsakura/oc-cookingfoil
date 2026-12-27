@@ -106,6 +106,22 @@ button:focus-visible,.btn:focus-visible,a:focus-visible,summary:focus-visible{ou
 .ss-switch>input:disabled{cursor:default}.ss-switch>input:disabled+span{opacity:.5}
 .ss-switch>input:focus-visible+span,[role=switch]:focus-visible>.switch{outline:3px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.switch,.switch::after,.ss-switch>span,.ss-switch>span::after{transition:none}}
+/* A setting: its name and what it does, its control beside it (under it on a phone). The server settings, the
+   compression settings and the AI connection are all made of these. */
+.ss-list{display:grid;gap:14px;margin:10px 0 26px}
+.ss-row{display:grid;grid-template-columns:1fr minmax(220px,420px);gap:6px 18px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.ss-group .ss-row:first-child{border-top:0}
+.ss-row b{font-size:var(--fs-md)}.ss-row p{margin:2px 0 0;color:var(--muted);font-size:var(--fs-xs);line-height:1.5}
+.ss-row .ss-ctl{display:flex;justify-content:flex-end;align-items:center;gap:8px}
+.ss-row .ss-ctl input[type=text],.ss-row .ss-ctl input[type=number],.ss-row .ss-ctl select{width:100%;min-width:0}
+.ss-src{grid-column:1/-1;font-size:var(--fs-xs);color:var(--muted)}.ss-src button{font-size:var(--fs-xs);padding:2px 8px;margin-left:6px}
+@media (max-width:640px){.ss-row{grid-template-columns:1fr}.ss-row .ss-ctl{justify-content:flex-start}}
+/* A field and its button on one line, with room between them. */
+select+.pill{margin-left:8px}
+:where(.row,.row-actions){display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+@media (max-width:640px){:where(.row,.row-actions)>:where(input:not([type=checkbox],[type=radio],[type=file])){flex:1 1 180px;min-width:0}}
+/* A hint longer than its field says it goes on. */
+input::placeholder{text-overflow:ellipsis}input:placeholder-shown{text-overflow:ellipsis}
 /* The client's empty state: a plain white card, its text in the secondary colour. */
 .empty{color:var(--muted);padding:24px 20px;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-2xl);margin-bottom:20px}
 /* The client's dialog foot: the buttons on a ground-coloured band under a line, to the dialog's edges. */
