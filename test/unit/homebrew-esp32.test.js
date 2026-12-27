@@ -219,3 +219,44 @@ test("webViews and landing template expose the ESP32 tab when ESP32 apps exist",
   assert.match(shown, /id="esp32-tab">/);
   assert.match(hidden, /id="esp32-tab" hidden>/);
 });
+
+test("readEsp32Manifest validates optional flash bundle with 16mb/32mb partition tables", () => {
+  const sizes = {
+    "os.bin": 4_200_000,
+    "bootloader.bin": 22_000,
+    "ota_data_initial.bin": 8_192,
+    "updater.bin": 712_000,
+    "partition-table-16mb.bin": 3_072,
+    "partition-table-32mb.bin": 3_072,
+  };
+  const statOf = (n) => (sizes[n] ? { isFile: () => true, size: sizes[n] } : null);
+  const names = Object.keys(sizes);
+  const manifest = {
+    platform: "esp32",
+    kind: "firmware",
+    chip: "esp32s3",
+    board: "ws-amoled-175c",
+    file: "os.bin",
+    flash: {
+      app_offset: "0x20000",
+      bootloader: { file: "bootloader.bin", offset: "0x0" },
+      ota_data: { file: "ota_data_initial.bin", offset: "0xf000" },
+      updater: { file: "updater.bin", offset: "0x520000" },
+      partitions: {
+        offset: "0x8000",
+        "16mb": { file: "partition-table-16mb.bin", label: "1.75 (16MB)" },
+        "32mb": { file: "partition-table-32mb.bin", label: "1.75C (32MB)" },
+      },
+    },
+  };
+  const parsed = readEsp32Manifest(manifest, names, statOf);
+  assert.equal(parsed.error, undefined);
+  assert.equal(parsed.flash.app_offset, "0x20000");
+  assert.equal(parsed.flash.bootloader.file, "bootloader.bin");
+  assert.equal(parsed.flash.partitions["16mb"].file, "partition-table-16mb.bin");
+  assert.equal(parsed.flash.partitions["32mb"].file, "partition-table-32mb.bin");
+
+  assert.equal(readEsp32Manifest({ ...manifest, flash: { ...manifest.flash, bootloader: { file: "missing.bin", offset: "0x0" } } }, names, statOf).error, "flash");
+  assert.equal(readEsp32Manifest({ ...manifest, flash: { ...manifest.flash, bootloader: { file: "bootloader.bin", offset: "bad" } } }, names, statOf).error, "flash");
+  assert.equal(readEsp32Manifest({ platform: "esp32", kind: "wasm", file: "g.wasm", flash: manifest.flash }, ["g.wasm", ...names], (n) => (n === "g.wasm" ? { isFile: () => true, size: 1000 } : statOf(n))).error, "flash");
+});

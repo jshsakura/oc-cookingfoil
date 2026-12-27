@@ -178,6 +178,12 @@
       .xitem .btn { padding: 8px 14px; font-size: 13px; }
       /* The download button sits at the same place on every item: right, centred on its name and details. */
       .xitem > .btn { align-self: center; }
+      .esp-flash { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--sunk); }
+      .esp-flash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .esp-flash-note { margin: 0; font-size: 12.5px; color: var(--secondary); line-height: 1.5; }
+      .esp-flash-status { font-size: 13px; color: var(--ink); min-height: 1.3em; }
+      .esp-flash-bar { height: 8px; border-radius: 100px; background: var(--line); overflow: hidden; }
+      .esp-flash-fill { height: 100%; width: 0; background: var(--butter); transition: width 0.15s ease; }
       /* List rows as on the client: one line each, the whole row opens its detail. */
       .xrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 14px; width: 100%; padding: 12px 14px; margin: 8px 0 0;
         border: 1px solid transparent; background: var(--sunk); color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 14px;
@@ -1801,6 +1807,20 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "펌웨어",
+          "esp32.flashTitle": "웹에서 USB로 설치",
+          "esp32.flashUpdate": "USB 업데이트 (게임 유지)",
+          "esp32.flashFull": "처음 설치 · 파티션 자동 설정",
+          "esp32.flashFullNote": "보드의 플래시 용량(16MB 1.75 / 32MB 1.75C)을 자동으로 감지해 맞는 파티션과 안전 업데이터까지 한 번에 설치합니다. 처음 설치는 보드 저장소를 초기화합니다.",
+          "esp32.flashFullConfirm": "보드의 게임과 세이브가 모두 지워지고 새 파티션으로 처음부터 설치됩니다. 계속하시겠습니까?",
+          "esp32.flashNoSerial": "이 브라우저는 Web Serial을 지원하지 않습니다. PC의 Chrome 또는 Edge에서 HTTPS로 열면 사용할 수 있습니다.",
+          "esp32.flashConnecting": "USB 포트 선택 후 보드에 연결하는 중...",
+          "esp32.flashDetected": (v) => `감지됨: ${v}`,
+          "esp32.flashFetching": (v) => `${v} 파일 내려받는 중...`,
+          "esp32.flashWriting": (v, p) => `${v} 설치 중... ${p}%`,
+          "esp32.flashDone": (v) => `설치 완료 (${v}). 보드가 자동으로 재시작됩니다.`,
+          "esp32.flashFail": (m) => `설치 실패: ${m}`,
+          "esp32.flashWrongChip": (got, want) => `연결된 칩(${got})이 이 펌웨어(${want})와 다릅니다.`,
+          "esp32.flashUnknownSize": (sz) => `지원하지 않는 플래시 용량(${sz})입니다.`,
           "esp32.none": "<strong>아직 등록된 ESP32 앱이 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 앱이나 펌웨어를 넣으면 여기에 나타납니다.",
           "client.vitaTitle": "CookingFoil 클라이언트 (PS Vita)",
           "client.vitaHint": "VPK 를 받아 Vita 에 설치하면 앱 안에서 이 서버로 연결해 게임, 홈브류, 플러그인, 레트로를 받습니다.",
@@ -2174,6 +2194,20 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "Firmware",
+          "esp32.flashTitle": "Install over USB",
+          "esp32.flashUpdate": "USB Update (keep games)",
+          "esp32.flashFull": "Clean Install (auto partition)",
+          "esp32.flashFullNote": "Automatically detects flash size (16MB 1.75 / 32MB 1.75C) and flashes bootloader, matching partition table, OS, and safe updater. Clean install erases board storage.",
+          "esp32.flashFullConfirm": "Clean install erases all games and saves on the board and formats storage. Continue?",
+          "esp32.flashNoSerial": "Web Serial is not supported in this browser. Open this page over HTTPS in Chrome or Edge on a computer.",
+          "esp32.flashConnecting": "Choose a USB port and connect to the board...",
+          "esp32.flashDetected": (v) => `Detected: ${v}`,
+          "esp32.flashFetching": (v) => `Downloading files for ${v}...`,
+          "esp32.flashWriting": (v, p) => `Flashing ${v}... ${p}%`,
+          "esp32.flashDone": (v) => `Installed (${v}). The board is restarting.`,
+          "esp32.flashFail": (m) => `Install failed: ${m}`,
+          "esp32.flashWrongChip": (got, want) => `Connected chip (${got}) does not match this firmware (${want}).`,
+          "esp32.flashUnknownSize": (sz) => `Unsupported flash size (${sz}).`,
           "esp32.none": "<strong>No ESP32 apps yet.</strong>They show up here once the admin puts an ESP32 cartridge or firmware in the homebrew folder.",
           "client.vitaTitle": "CookingFoil client (PS Vita)",
           "client.vitaHint": "Install the VPK on your Vita; the app connects to this server for games, homebrew, plugins and retro.",
@@ -2546,6 +2580,20 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "ファームウェア",
+          "esp32.flashTitle": "USBでインストール",
+          "esp32.flashUpdate": "USBアップデート (ゲーム保持)",
+          "esp32.flashFull": "初回インストール・自動パーティション",
+          "esp32.flashFullNote": "フラッシュ容量(16MB 1.75 / 32MB 1.75C)を自動判定し、パーティションと安全アップデーターまでまとめて書き込みます。初回インストールは保存データを初期化します。",
+          "esp32.flashFullConfirm": "ボード内のゲームとセーブデータがすべて消去されます。続行しますか？",
+          "esp32.flashNoSerial": "このブラウザーはWeb Serialに対応していません。PCのChromeまたはEdgeでHTTPSから開いてください。",
+          "esp32.flashConnecting": "USBポートを選択してボードへ接続中...",
+          "esp32.flashDetected": (v) => `検出: ${v}`,
+          "esp32.flashFetching": (v) => `${v} のファイルを取得中...`,
+          "esp32.flashWriting": (v, p) => `${v} に書き込み中... ${p}%`,
+          "esp32.flashDone": (v) => `インストール完了 (${v})。ボードが再起動します。`,
+          "esp32.flashFail": (m) => `インストール失敗: ${m}`,
+          "esp32.flashWrongChip": (got, want) => `接続されたチップ(${got})がこのファームウェア(${want})と一致しません。`,
+          "esp32.flashUnknownSize": (sz) => `未対応のフラッシュ容量(${sz})です。`,
           "esp32.none": "<strong>ESP32 アプリはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 アプリやファームウェアを入れるとここに表示されます。",
           "client.vitaTitle": "CookingFoil クライアント (PS Vita)",
           "client.vitaHint": "VPK を Vita にインストールすると、アプリがこのサーバーに接続してゲームや自作アプリ、プラグイン、レトロを受け取れます。",
@@ -2918,6 +2966,20 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "韌體",
+          "esp32.flashTitle": "透過 USB 安裝",
+          "esp32.flashUpdate": "USB 更新 (保留遊戲)",
+          "esp32.flashFull": "全新安裝・自動分區",
+          "esp32.flashFullNote": "會自動偵測快閃記憶體容量 (16MB 1.75 / 32MB 1.75C)，一次寫入引導程式、對應分區表、系統與安全更新程式。全新安裝會清除主機儲存空間。",
+          "esp32.flashFullConfirm": "全新安裝會清除主機上的所有遊戲與存檔並重新格式化，確定要繼續嗎？",
+          "esp32.flashNoSerial": "此瀏覽器不支援 Web Serial，請在電腦上使用 Chrome 或 Edge 透過 HTTPS 開啟。",
+          "esp32.flashConnecting": "請選擇 USB 連接埠並連線至開發板...",
+          "esp32.flashDetected": (v) => `已偵測：${v}`,
+          "esp32.flashFetching": (v) => `正在下載 ${v} 檔案...`,
+          "esp32.flashWriting": (v, p) => `正在寫入 ${v}... ${p}%`,
+          "esp32.flashDone": (v) => `安裝完成 (${v})，開發板正在重新啟動。`,
+          "esp32.flashFail": (m) => `安裝失敗：${m}`,
+          "esp32.flashWrongChip": (got, want) => `連線的晶片 (${got}) 與此韌體 (${want}) 不符。`,
+          "esp32.flashUnknownSize": (sz) => `不支援的快閃記憶體容量 (${sz})。`,
           "esp32.none": "<strong>還沒有 ESP32 應用。</strong>管理員將 ESP32 遊戲或韌體放入自製軟體資料夾後，會顯示在這裡。",
           "client.vitaTitle": "CookingFoil 用戶端 (PS Vita)",
           "client.vitaHint": "把 VPK 安裝到 Vita 後，應用程式會連到此伺服器下載遊戲、自製軟體、外掛與復古遊戲。",
@@ -5851,6 +5913,11 @@
             where: placeOf(a),
             source: page ? { label: t("xm.repo"), name: page.replace(/^https?:\/\/(www\.)?/, ""), url: page } : null,
             sections: [
+              ...(a.platform === "esp32" && a.kind === "firmware" ? (() => {
+                const box = document.createElement("div");
+                import("/assets/esp32-flash.js").then((m) => m.mountEsp32Flasher(box, a, t)).catch(() => {});
+                return [{ title: t("esp32.flashTitle"), items: [box] }];
+              })() : []),
               // The release's own notes, as GitHub shows them (plain text: the markdown is not rendered).
               { title: t("xm.releaseNotes"), items: a.release_notes ? [Object.assign(document.createElement("p"), { className: "xm-notes", textContent: a.release_notes })] : [] },
               { title: t("xm.appPatches"), items: !a.app ? [] : extras.itemsOf("patches", a.app).map((it) => extras.row("patches", it)) },

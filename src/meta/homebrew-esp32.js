@@ -16,7 +16,9 @@ const FILE_RE = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,23}$/;
 const BOARD_RE = /^[a-z0-9][a-z0-9._-]{1,47}$/;
 const ICON_RE = /\.(png|webp|jpe?g)$/i;
-// Bootloaders and partition tables brick devices when flashed blindly; refuse them here.
+const HEX_OFFSET_RE = /^0x[0-9a-fA-F]{1,8}$/;
+const FLASH_SIZES = ["4mb", "8mb", "16mb", "32mb"];
+// Bootloaders and partition tables brick devices when flashed blindly; refuse them in file/data.
 const FORBIDDEN_IMAGE_RE = /(bootloader|partition)/i;
 
 const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max && !/\p{Cc}/u.test(v.trim()) ? v.trim() : null);
@@ -86,6 +88,48 @@ export function readEsp32Manifest(manifest, names, statOf) {
     icon = manifest.icon;
   }
 
+  let flash = null;
+  if (manifest.flash != null) {
+    if (kind !== "firmware" || typeof manifest.flash !== "object" || Array.isArray(manifest.flash)) return { error: "flash" };
+    const f = manifest.flash;
+    const validPart = (p, maxSize) => {
+      if (!p || typeof p !== "object" || Array.isArray(p)) return null;
+      if (typeof p.file !== "string" || !FILE_RE.test(p.file) || !/\.bin$/i.test(p.file) || !names.includes(p.file)) return null;
+      if (typeof p.offset !== "string" || !HEX_OFFSET_RE.test(p.offset)) return null;
+      const st = statOf(p.file);
+      if (!st?.isFile() || st.size <= 0 || st.size > maxSize) return null;
+      return { file: p.file, offset: p.offset.toLowerCase() };
+    };
+    const appOffset = typeof f.app_offset === "string" && HEX_OFFSET_RE.test(f.app_offset) ? f.app_offset.toLowerCase() : "0x20000";
+    const bootloader = f.bootloader != null ? validPart(f.bootloader, 256 * 1024) : null;
+    if (f.bootloader != null && !bootloader) return { error: "flash" };
+    const ota_data = f.ota_data != null ? validPart(f.ota_data, 64 * 1024) : null;
+    if (f.ota_data != null && !ota_data) return { error: "flash" };
+    const updater = f.updater != null ? validPart(f.updater, 2 * 1024 * 1024) : null;
+    if (f.updater != null && !updater) return { error: "flash" };
+    let partitions = null;
+    if (f.partitions != null) {
+      if (typeof f.partitions !== "object" || Array.isArray(f.partitions)) return { error: "flash" };
+      const po = typeof f.partitions.offset === "string" && HEX_OFFSET_RE.test(f.partitions.offset) ? f.partitions.offset.toLowerCase() : null;
+      if (!po) return { error: "flash" };
+      partitions = { offset: po };
+      let count = 0;
+      for (const sz of FLASH_SIZES) {
+        if (f.partitions[sz] == null) continue;
+        const entry = f.partitions[sz];
+        if (!entry || typeof entry !== "object" || typeof entry.file !== "string" || !FILE_RE.test(entry.file) || !/\.bin$/i.test(entry.file) || !names.includes(entry.file)) {
+          return { error: "flash" };
+        }
+        const st = statOf(entry.file);
+        if (!st?.isFile() || st.size <= 0 || st.size > 64 * 1024) return { error: "flash" };
+        partitions[sz] = { file: entry.file, label: text(entry.label, 80) };
+        count++;
+      }
+      if (!count) return { error: "flash" };
+    }
+    flash = { app_offset: appOffset, ...(bootloader ? { bootloader } : {}), ...(ota_data ? { ota_data } : {}), ...(updater ? { updater } : {}), ...(partitions ? { partitions } : {}) };
+  }
+
   return {
     kind,
     chip,
@@ -93,6 +137,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
     file,
     data,
     icon,
+    flash,
     name: text(manifest.name, 80),
     description: text(manifest.description, 2000),
     version: text(manifest.version, 32),
