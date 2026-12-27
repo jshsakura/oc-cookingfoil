@@ -61,6 +61,19 @@ put("weather-fw/.cookingfoil.json", JSON.stringify({
   description: "AMOLED weather firmware.",
   version: "0.4.1",
 }));
+const FOIL_BIN = Buffer.concat([Buffer.from("FOILAPP1"), Buffer.alloc(300 * 1024, 0x33)]);
+const foil = (extra) => JSON.stringify({ platform: "esp32", kind: "foil", file: "game.foil", icon: "icon.png", ...extra });
+for (const [dir, extra] of [
+  ["foil-open", { name: "Open Foil" }],
+  ["foil-bob", { name: "Bob Foil", accounts: ["bob"] }],
+  ["foil-google", { name: "Google Foil", accounts: ["google:123"] }],
+  ["bad-accounts", { name: "Unreadable List", accounts: "bob" }],
+  ["bad-empty", { name: "Empty List", accounts: [] }],
+]) {
+  put(`${dir}/game.foil`, FOIL_BIN);
+  put(`${dir}/icon.png`, ICON_PNG);
+  put(`${dir}/.cookingfoil.json`, foil(extra));
+}
 // Invalid manifests must be ignored cleanly (oversized, missing chip, bootloader/partition).
 put("bad-big-wasm/big.wasm", Buffer.alloc(256 * 1024 + 1, 1));
 put("bad-big-wasm/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "wasm", file: "big.wasm" }));
@@ -79,7 +92,7 @@ Object.assign(process.env, {
   COOK_DATA_DIR: path.join(root, "data"),
   COOK_GAMES_DIR: path.join(root, "games"),
   COOK_HOMEBREW_DIR: homebrew,
-  COOK_AUTH_USERS: "alice:alice-password",
+  COOK_AUTH_USERS: "alice:alice-password,bob:bob-password",
   COOK_DEVICE_PAIRING: "true",
   COOK_DEVICE_AUTO_APPROVE: "true",
   COOK_TITLEDB_AUTO_FETCH: "false",
@@ -91,6 +104,7 @@ mkdirSync(path.join(root, "games"), { recursive: true });
 const store = await import("../../src/security/store.js");
 const { readEsp32Manifest } = await import("../../src/meta/homebrew-esp32.js");
 const { refreshManual, esp32Enabled } = await import("../../src/routes/homebrew.js");
+const { approverName } = await import("../../src/security/link-identity.js");
 const { webViews } = await import("../../src/routes/library-info.js");
 const { fillTemplate, pageForViews } = await import("../../src/routes/landing.js");
 const { default: server } = await import("../../src/index.js");
@@ -119,6 +133,7 @@ async function approve(deviceKey, platform) {
 const ESP32 = await approve("F1".repeat(32), "esp32");
 const SWITCH = await approve("F2".repeat(32));
 const WEB = await webSession(base, "alice", "alice-password");
+const BOB_WEB = await webSession(base, "bob", "bob-password");
 const list = async (headers, query = "") => (await (await fetch(`${base}/api/homebrew${query}`, { headers })).json()).homebrew;
 
 test("readEsp32Manifest enforces wasm <= 256KB, firmware <= 5MB + chip, and rejects bootloaders/partitions", () => {
@@ -147,9 +162,9 @@ test("ESP32 pairs under platform=esp32, is blocked from Switch library routes, a
   assert.equal((await fetch(`${base}/api/library/sections`, { headers: ESP32 })).status, 404);
 
   const espRows = await list(ESP32);
-  assert.deepEqual(espRows.map((r) => r.name).sort(), ["Snake 4", "Weather Clock"]);
+  assert.deepEqual(espRows.map((r) => r.name).sort(), ["Open Foil", "Snake 4", "Weather Clock"]);
   assert.deepEqual((await list(SWITCH)).map((r) => r.name), ["SwitchTool"]);
-  assert.deepEqual((await list(WEB, "?platform=esp32")).map((r) => r.name).sort(), ["Snake 4", "Weather Clock"]);
+  assert.deepEqual((await list(WEB, "?platform=esp32")).map((r) => r.name).sort(), ["Open Foil", "Snake 4", "Weather Clock"]);
 
   const wasm = espRows.find((r) => r.name === "Snake 4");
   assert.equal(wasm.platform, "esp32");
@@ -262,4 +277,48 @@ test("readEsp32Manifest validates optional flash bundle with 16mb/32mb partition
   assert.equal(readEsp32Manifest({ ...manifest, flash: { ...manifest.flash, bootloader: { file: "missing.bin", offset: "0x0" } } }, names, statOf).error, "flash");
   assert.equal(readEsp32Manifest({ ...manifest, flash: { ...manifest.flash, bootloader: { file: "bootloader.bin", offset: "bad" } } }, names, statOf).error, "flash");
   assert.equal(readEsp32Manifest({ platform: "esp32", kind: "wasm", file: "g.wasm", flash: manifest.flash }, ["g.wasm", ...names], (n) => (n === "g.wasm" ? { isFile: () => true, size: 1000 } : statOf(n))).error, "flash");
+});
+
+test("an app whose manifest names accounts is shown and served to those accounts and their consoles only", async () => {
+  const names = async (headers, query) => (await list(headers, query)).map((r) => r.name);
+  assert.ok(!(await names(WEB, "?platform=esp32")).includes("Bob Foil"));
+  const mine = (await list(BOB_WEB, "?platform=esp32")).find((r) => r.name === "Bob Foil");
+  assert.equal(mine.kind, "foil");
+  assert.equal(mine.size, FOIL_BIN.length);
+  assert.ok(!("accounts" in mine), "who else sees it stays on the server");
+
+  const at = (what, headers) => fetch(`${base}/api/homebrew/${mine.id}/${what}`, { headers });
+  for (const what of ["download", "icon", "files", "bundle", "file?path=game.foil"]) {
+    assert.equal((await at(what, BOB_WEB)).status, 200, what);
+    assert.equal((await at(what, WEB)).status, 404, what);
+    assert.equal((await at(what, ESP32)).status, 404, what);
+  }
+
+  // The console follows the account that holds it.
+  const key = "F1".repeat(32);
+  const before = store.deviceAddedBy(key);
+  store.setDeviceOwner(key, "bob");
+  assert.ok((await names(ESP32)).includes("Bob Foil"));
+  const got = await at("download", ESP32);
+  assert.ok(Buffer.from(await got.arrayBuffer()).equals(FOIL_BIN));
+  store.setDeviceOwner(key, before);
+  assert.ok(!(await names(ESP32)).includes("Bob Foil"));
+});
+
+test("approverName: the console's holder first, a Google account as google:<sub>, nobody without a sign-in", () => {
+  const google = { state: "bound", owner: { kind: "google", id: "123" } };
+  assert.equal(approverName({ pairedDevice: "x", deviceOwner: google, auth: { user: "alice" } }), "google:123");
+  assert.equal(approverName({ pairedDevice: "x", deviceOwner: { state: "unbound" }, auth: { user: "alice" } }), null);
+  assert.equal(approverName({ webUser: { kind: "google", sub: "123" }, auth: { user: "google:123" } }), "google:123");
+  assert.equal(approverName({ auth: { user: "bob" } }), "bob");
+  assert.equal(approverName({ directSub: { acct: { kind: "google", id: "123" }, dev: "x" } }), "google:123");
+  assert.equal(approverName({}), null);
+});
+
+test("accounts that cannot be read, or an oversized .foil, leave the app out for everyone", () => {
+  const read = (extra, size = 100) => readEsp32Manifest({ platform: "esp32", kind: "foil", file: "g.foil", ...extra }, ["g.foil"], () => ({ isFile: () => true, size }));
+  for (const accounts of ["bob", [], [""], [1], null, {}]) assert.equal(read({ accounts }).error, "accounts");
+  assert.equal(read({}, 0x100000000).error, "file");
+  assert.equal(read({}, 200 * 1024 * 1024).error, undefined);
+  assert.equal(read({}).accounts, null);
 });
