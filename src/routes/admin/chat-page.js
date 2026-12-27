@@ -49,6 +49,7 @@ const SHEET_HTML = /* html */ `
       <label>${top("ch.name")}<input id="ch-name-in" type="text" maxlength="24" autocomplete="off"></label>
       <label>${top("ch.persona")}<textarea id="ch-persona-in" rows="5" maxlength="600"></textarea></label>
       <label>${top("ch.window")}<input id="ch-window-in" type="number" min="4096" max="2000000" step="1024"></label>
+      <label>${top("ch.speechUrl")}<input id="ch-speech-in" type="text" autocomplete="off" spellcheck="false" placeholder="tcp://192.0.2.10:10300"></label>
       <div class="actions"><button type="submit" class="primary">${top("fp.save")}</button></div>
     </form>
     <div class="ch-danger"><button type="button" class="danger" id="ch-del">${top("ch.delete")}</button></div>
@@ -437,13 +438,15 @@ async function chRefresh(){
     chState.ready=Boolean(f.baseUrl?.value&&f.model?.value&&keySet);
     $('ch-on').checked=chState.enabled;
     $('ch-name-in').value=set.settings.chatName?.value||'';$('ch-persona-in').value=set.settings.chatPersona?.value||'';
-    $('ch-window-in').value=set.settings.chatContextTokens?.value||'';
+    $('ch-window-in').value=set.settings.chatContextTokens?.value||'';$('ch-speech-in').value=$('ch-speech-in').dataset.saved=set.settings.speechUrl?.value||'';
     chState.name=set.settings.chatName?.value||'';}
   chShowName();
   const live=chState.enabled&&chState.ready;
   $('ch-dock').hidden=!live;$('ch-pick').hidden=!live;$('ch-new').hidden=!live;
   if(live){await chPickList(chConv);if(!chConv)chEmpty();}else{chConv=null;chEmpty();}
   if(CH_ADMIN)$('ch-del').disabled=!chConv;chFit();}
+// The transcription address goes along only when it was changed; emptied, it is sent as '' (off), over a compose value too.
+function chSpeechChange(){const el=$('ch-speech-in'),v=el.value.trim();return v===(el.dataset.saved||'')?{}:{speechUrl:v};}
 function chOpenSheet(){if(!CH_ADMIN)return;$('ch-del').disabled=!chConv;$('ch-sheet').showModal();}
 function loadChat(){chIcon();chSendState();chFit();chRefresh().catch((err)=>toast(err.message));}
 addEventListener('resize',chFit);if(window.visualViewport)window.visualViewport.addEventListener('resize',chFit);
@@ -458,7 +461,7 @@ $('ch-form').addEventListener('submit',async(ev)=>{ev.preventDefault();
   try{await api('/admin/api/integrations/chat',{method:'POST',body:{baseUrl:$('ch-url').value,model:$('ch-model').value,apiKey:$('ch-key').value}});
     toast(topText('ch.saved'));await chRefresh();}catch(err){toast(err.message);}});
 $('ch-persona-form').addEventListener('submit',async(ev)=>{ev.preventDefault();const win=$('ch-window-in').value.trim();
-  try{await api('/admin/api/server-settings',{method:'POST',body:{chatName:$('ch-name-in').value,chatPersona:$('ch-persona-in').value,chatContextTokens:win?win:null}});
+  try{await api('/admin/api/server-settings',{method:'POST',body:{chatName:$('ch-name-in').value,chatPersona:$('ch-persona-in').value,chatContextTokens:win?win:null,...chSpeechChange()}});
     toast(topText('ch.saved'));await chRefresh();if(chConv)await chOpen(chConv);}catch(err){toast(err.message);}});
 $('ch-del').addEventListener('click',async()=>{if(!chConv)return;
   if(!await ask(topText('ch.deleteAsk'),{danger:true}))return;

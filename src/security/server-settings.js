@@ -10,6 +10,7 @@
  */
 import { ASSET_RE, REPO_RE, TAG_RE } from "../meta/client-release.js";
 import * as env from "../helpers/envs.js";
+import { parseSpeechUrl } from "../speech/wyoming.js";
 import debug from "../debug.js";
 import { settingsStore } from "../db/security-stores.js";
 
@@ -92,6 +93,8 @@ export const SETTINGS = {
   chatName: { parse: (v) => String(v ?? "").trim(), check: (v) => typeof v === "string" && v.length <= 24 && !/[\u0000-\u001f\u007f<>]/.test(v) },
   chatPersona: { parse: (v) => String(v ?? "").trim(), check: (v) => typeof v === "string" && v.length <= 600 && !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(v) },
   chatContextTokens: whole(4096, 2000000),
+  // Where a console's recorded question is written down (speech/wyoming.js); empty is off.
+  speechUrl: { parse: (v) => String(v ?? "").trim(), check: (v) => v === "" || parseSpeechUrl(v) !== null },
   // The NSZ conversion queue (meta/nsz-queue.js).
   nszEnabled: bool,
   nszAutoQueue: bool,
