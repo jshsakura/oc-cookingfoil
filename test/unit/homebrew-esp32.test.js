@@ -236,6 +236,8 @@ test("readEsp32Manifest validates optional flash bundle with 16mb/32mb partition
     kind: "firmware",
     chip: "esp32s3",
     board: "ws-amoled-175c",
+    name: "CookingFoil OS",
+    description: "Line 1\nLine 2",
     file: "os.bin",
     flash: {
       app_offset: "0x20000",
@@ -251,6 +253,7 @@ test("readEsp32Manifest validates optional flash bundle with 16mb/32mb partition
   };
   const parsed = readEsp32Manifest(manifest, names, statOf);
   assert.equal(parsed.error, undefined);
+  assert.equal(parsed.description, "Line 1\nLine 2");
   assert.equal(parsed.flash.app_offset, "0x20000");
   assert.equal(parsed.flash.bootloader.file, "bootloader.bin");
   assert.equal(parsed.flash.partitions["16mb"].file, "partition-table-16mb.bin");

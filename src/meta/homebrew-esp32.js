@@ -22,6 +22,7 @@ const FLASH_SIZES = ["4mb", "8mb", "16mb", "32mb"];
 const FORBIDDEN_IMAGE_RE = /(bootloader|partition)/i;
 
 const text = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max && !/\p{Cc}/u.test(v.trim()) ? v.trim() : null);
+const multilineText = (v, max) => (typeof v === "string" && v.trim() && v.trim().length <= max && !/\p{Cc}/u.test(v.replace(/[\r\n\t]/g, "")) ? v.trim() : null);
 
 const httpUrl = (v) => {
   const s = text(v, 512);
@@ -139,7 +140,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
     icon,
     flash,
     name: text(manifest.name, 80),
-    description: text(manifest.description, 2000),
+    description: multilineText(manifest.description, 2000),
     version: text(manifest.version, 32),
     author: text(manifest.author, 80),
     source_url: httpUrl(manifest.source_url),

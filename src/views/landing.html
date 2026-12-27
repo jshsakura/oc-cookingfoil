@@ -5915,7 +5915,12 @@
             sections: [
               ...(a.platform === "esp32" && a.kind === "firmware" ? (() => {
                 const box = document.createElement("div");
-                import("/assets/esp32-flash.js").then((m) => m.mountEsp32Flasher(box, a, t)).catch(() => {});
+                import("/assets/esp32-flash.js").then((m) => m.mountEsp32Flasher(box, a, t)).catch((err) => {
+                  const p = document.createElement("p");
+                  p.className = "esp-flash-note";
+                  p.textContent = t("esp32.flashFail", err?.message || String(err));
+                  box.append(p);
+                });
                 return [{ title: t("esp32.flashTitle"), items: [box] }];
               })() : []),
               // The release's own notes, as GitHub shows them (plain text: the markdown is not rendered).
