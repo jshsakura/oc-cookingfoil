@@ -117,6 +117,7 @@ import { iconVariant } from "../meta/icon-variant.js";
 import { ART_PIPELINE } from "../meta/artwork-version.js";
 import { IMMUTABLE, UNVERSIONED } from "../meta/image-cache.js";
 import { mountPictures } from "../helpers/send-picture.js";
+import { approverName } from "../security/link-identity.js";
 import { requestPlatform } from "../platforms/switch-only.js";
 import { vpkIcon } from "../meta/homebrew-vpk.js";
 
@@ -128,6 +129,8 @@ export const platformOfApp = (e) => {
 };
 /** Whose apps a request sees: a console its own platform's, the web and every request with no console a Switch's. */
 const viewerPlatform = (platform) => platform ?? "switch";
+/** Whether the asking account may see an app: one whose manifest names accounts is theirs alone, whatever another account's role. */
+const maySee = (e, req) => !e.accounts || e.accounts.includes(approverName(req));
 /** The web, which is no console, may list another platform's apps by asking (?platform=vita|esp32); a console never chooses. */
 const webAsks = (req) => (req.query.platform === "vita" || req.query.platform === "esp32" ? req.query.platform : null);
 
@@ -408,7 +411,7 @@ export const defaultService = {
       if (!file) return null;
       if (/\.nsp$/i.test(file)) return manualNspIcon(file).catch(() => null);
       if (/\.vpk$/i.test(file)) return vpkIcon(file);
-      if (/\.(suprx|skprx|wasm|bin)$/i.test(file)) return null;
+      if (/\.(suprx|skprx|wasm|foil|bin)$/i.test(file)) return null;
       return (await parseAssets(file).catch(() => null))?.icon ?? null;
     }
     const file = githubTracker().cachedPath(id);
@@ -640,7 +643,7 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     const lazy = readsFilesUrl(req.get("user-agent"));
     const voter = votes.voterOf(req);
     const viewer = viewerPlatform(platformOf(req) ?? webAsks(req));
-    const apps = (await service.list(requestLang(req))).filter((e) => e.enabled !== false && platformOfApp(e) === viewer);
+    const apps = (await service.list(requestLang(req))).filter((e) => e.enabled !== false && platformOfApp(e) === viewer && maySee(e, req));
     // A Vita's list is its .vpk apps, with or without ?with=titles, and its plugins after them when it asks
     // (?with=plugins): a client from before plugins would take one for an app.
     const plugins = String(req.query.with ?? "").split(",").includes("plugins");
@@ -650,7 +653,7 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
     const list = viewer === "vita" ? [
       ...vpks.map(({ enabled: _on, ...e }, i) => vpkRow(e, link, voter, icons[i])),
       ...(plugins ? apps.filter((e) => e.install_type === "plugin").map(({ enabled: _on, ...e }) => pluginRow(e, link, voter)) : []),
-    ] : viewer === "esp32" ? esp32Apps.map(({ enabled: _on, ...e }, i) => esp32Row(e, link, voter, icons[i])) : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
+    ] : viewer === "esp32" ? esp32Apps.map(({ enabled: _on, accounts: _who, ...e }, i) => esp32Row(e, link, voter, icons[i])) : apps.filter((e) => titles || e.install_type !== "title").map(({ enabled: _on, ...e }) => ({ ...(e.install_type === "title" ? {
       description: null,
       install_dir: null,
       ...e,
@@ -701,6 +704,7 @@ export function homebrewRouter({ service = defaultService, platformOf = requestP
       // The web, which is no console and may list either platform, fetches either's.
       const viewer = platformOf(req);
       if (e && viewer != null && platformOfApp(e) !== viewer) return res.status(404).json({ error: "no such homebrew" });
+      if (e && !maySee(e, req)) return res.status(404).json({ error: "no such homebrew" });
       next();
     }, next);
   });

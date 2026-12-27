@@ -32,6 +32,18 @@ export function accountOf(req) {
   return null;
 }
 
+/**
+ * The account a request reads as, written as an approval writes it (a library account's name, or
+ * "google:<sub>"), or null: the account holding the console that asks, else the one signed in on the web.
+ */
+export function approverName(req) {
+  const o = req.deviceOwner ?? (req.sessionDevice ? deviceOwner(req.sessionDevice) : null);
+  if (o || req.pairedDevice || req.sessionDevice) return o?.state === "bound" ? nameOf(o.owner) : null;
+  const acct = req.directSub?.acct ?? accountOf(req);
+  return acct ? nameOf(acct) : null;
+}
+const nameOf = ({ kind, id }) => (kind === "google" ? googleAccounts.ownerOf(id) : id);
+
 /** A short key for whom a request counts against: "<kind>:<id>" of its account, else its paired console. */
 export function ownerKey(req) {
   const acct = accountOf(req);
