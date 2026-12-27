@@ -1093,7 +1093,7 @@
       .modal-wish[aria-pressed="true"] svg { fill: currentColor; }
       /* Editing: the header stays, the detail under it gives way to the edit page. */
       .modal.editing .body > :not(.modal-head):not(.edit-pane):not(.modal-actions) { display: none !important; }
-      .modal.editing #modal-download, .modal.editing #xm-download { display: none; }
+      .modal.editing #modal-download, .modal.editing #xm-download, .modal.editing #xm-usb, .modal.editing #xm-flash-box { display: none; }
       .edit-pane { animation: edit-in .22s ease; }
       @keyframes edit-in { from { opacity: 0; transform: translateY(8px); } }
       .arted-head .ef-langs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 100px; background: var(--sunk); }
@@ -1680,7 +1680,9 @@
           <p class="xm-source" id="xm-source" hidden></p>
           <p class="xm-source xm-where" id="xm-where" hidden></p>
           <div id="xm-sections"></div>
+          <div class="esp-flash" id="xm-flash-box" hidden></div>
           <div class="modal-actions">
+            <button class="btn" id="xm-usb" type="button" hidden data-i18n="esp32.flashUsb"></button>
             <a class="btn" id="xm-download" href="#" download data-i18n="extras.download"></a>
             <div class="edit-danger" hidden></div>
             <button class="btn ghost" id="xm-close" type="button" data-i18n="action.close"></button>
@@ -1807,11 +1809,8 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "펌웨어",
-          "esp32.flashTitle": "웹에서 USB로 설치",
-          "esp32.flashUpdate": "USB 업데이트 (게임 유지)",
-          "esp32.flashFull": "처음 설치 · 파티션 자동 설정",
-          "esp32.flashFullNote": "보드의 플래시 용량(16MB 1.75 / 32MB 1.75C)을 자동으로 감지해 맞는 파티션과 안전 업데이터까지 한 번에 설치합니다. 처음 설치는 보드 저장소를 초기화합니다.",
-          "esp32.flashFullConfirm": "보드의 게임과 세이브가 모두 지워지고 새 파티션으로 처음부터 설치됩니다. 계속하시겠습니까?",
+          "esp32.flashUsb": "USB 설치",
+          "esp32.flashFullConfirm": "최초 설치 시 보드의 플래시 용량(16MB 1.75 / 32MB 1.75C)을 자동 감지해 복구 파티션과 OS를 처음부터 설치합니다. 보드의 기존 게임과 세이브는 초기화됩니다. 계속하시겠습니까?",
           "esp32.flashNoSerial": "이 브라우저는 Web Serial을 지원하지 않습니다. PC의 Chrome 또는 Edge에서 HTTPS로 열면 사용할 수 있습니다.",
           "esp32.flashConnecting": "USB 포트 선택 후 보드에 연결하는 중...",
           "esp32.flashDetected": (v) => `감지됨: ${v}`,
@@ -2194,11 +2193,8 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "Firmware",
-          "esp32.flashTitle": "Install over USB",
-          "esp32.flashUpdate": "USB Update (keep games)",
-          "esp32.flashFull": "Clean Install (auto partition)",
-          "esp32.flashFullNote": "Automatically detects flash size (16MB 1.75 / 32MB 1.75C) and flashes bootloader, matching partition table, OS, and safe updater. Clean install erases board storage.",
-          "esp32.flashFullConfirm": "Clean install erases all games and saves on the board and formats storage. Continue?",
+          "esp32.flashUsb": "USB Install",
+          "esp32.flashFullConfirm": "Clean install auto-detects flash size (16MB 1.75 / 32MB 1.75C) and flashes recovery partition and OS from scratch, erasing existing games and saves. Continue?",
           "esp32.flashNoSerial": "Web Serial is not supported in this browser. Open this page over HTTPS in Chrome or Edge on a computer.",
           "esp32.flashConnecting": "Choose a USB port and connect to the board...",
           "esp32.flashDetected": (v) => `Detected: ${v}`,
@@ -2580,11 +2576,8 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "ファームウェア",
-          "esp32.flashTitle": "USBでインストール",
-          "esp32.flashUpdate": "USBアップデート (ゲーム保持)",
-          "esp32.flashFull": "初回インストール・自動パーティション",
-          "esp32.flashFullNote": "フラッシュ容量(16MB 1.75 / 32MB 1.75C)を自動判定し、パーティションと安全アップデーターまでまとめて書き込みます。初回インストールは保存データを初期化します。",
-          "esp32.flashFullConfirm": "ボード内のゲームとセーブデータがすべて消去されます。続行しますか？",
+          "esp32.flashUsb": "USBインストール",
+          "esp32.flashFullConfirm": "初回インストールはフラッシュ容量(16MB 1.75 / 32MB 1.75C)を自動判定し、リカバリーパーティションとOSを書き込みます。既存のゲームとセーブは消去されます。続行しますか？",
           "esp32.flashNoSerial": "このブラウザーはWeb Serialに対応していません。PCのChromeまたはEdgeでHTTPSから開いてください。",
           "esp32.flashConnecting": "USBポートを選択してボードへ接続中...",
           "esp32.flashDetected": (v) => `検出: ${v}`,
@@ -2966,11 +2959,8 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.firmware": "韌體",
-          "esp32.flashTitle": "透過 USB 安裝",
-          "esp32.flashUpdate": "USB 更新 (保留遊戲)",
-          "esp32.flashFull": "全新安裝・自動分區",
-          "esp32.flashFullNote": "會自動偵測快閃記憶體容量 (16MB 1.75 / 32MB 1.75C)，一次寫入引導程式、對應分區表、系統與安全更新程式。全新安裝會清除主機儲存空間。",
-          "esp32.flashFullConfirm": "全新安裝會清除主機上的所有遊戲與存檔並重新格式化，確定要繼續嗎？",
+          "esp32.flashUsb": "USB 安裝",
+          "esp32.flashFullConfirm": "首次安裝會自動偵測快閃記憶體容量 (16MB 1.75 / 32MB 1.75C)，寫入復原分區與系統並清除既有遊戲與存檔，確定要繼續嗎？",
           "esp32.flashNoSerial": "此瀏覽器不支援 Web Serial，請在電腦上使用 Chrome 或 Edge 透過 HTTPS 開啟。",
           "esp32.flashConnecting": "請選擇 USB 連接埠並連線至開發板...",
           "esp32.flashDetected": (v) => `已偵測：${v}`,
@@ -5418,7 +5408,7 @@
           draw();
         }
         const edit = editPage("xmodal");
-        function show({ icon, title, sub, pills = [], check = null, meta = [], desc = "", source = null, where = null, sections = [], download = null, banner = null, shots = [], art = null }) {
+        function show({ icon, title, sub, pills = [], check = null, meta = [], desc = "", source = null, where = null, sections = [], download = null, usbApp = null, banner = null, shots = [], art = null }) {
           paintPictures({ icon, banner, shots });
           paintArt(art, icon);
           edit.offer(art ? {
@@ -5459,6 +5449,18 @@
           const dl = $("xm-download");
           dl.hidden = !download;
           if (download) dl.href = download;
+          const usb = $("xm-usb");
+          const flashBox = $("xm-flash-box");
+          flashBox.hidden = true;
+          flashBox.replaceChildren();
+          usb.hidden = !usbApp;
+          usb.disabled = false;
+          usb.onclick = usbApp ? () => {
+            import("/assets/esp32-flash.js").then((m) => m.runEsp32UsbInstall(usb, flashBox, usbApp, t)).catch((err) => {
+              flashBox.hidden = false;
+              flashBox.textContent = t("esp32.flashFail", err?.message || String(err));
+            });
+          } : null;
           openSheet("xmodal");
           // Keyboard users start on the X at the top (the close button at the bottom would scroll the window
           // down to it); a touch screen gets no focus at all, so nothing is zoomed or outlined.
@@ -5913,16 +5915,6 @@
             where: placeOf(a),
             source: page ? { label: t("xm.repo"), name: page.replace(/^https?:\/\/(www\.)?/, ""), url: page } : null,
             sections: [
-              ...(a.platform === "esp32" && a.kind === "firmware" ? (() => {
-                const box = document.createElement("div");
-                import("/assets/esp32-flash.js").then((m) => m.mountEsp32Flasher(box, a, t)).catch((err) => {
-                  const p = document.createElement("p");
-                  p.className = "esp-flash-note";
-                  p.textContent = t("esp32.flashFail", err?.message || String(err));
-                  box.append(p);
-                });
-                return [{ title: t("esp32.flashTitle"), items: [box] }];
-              })() : []),
               // The release's own notes, as GitHub shows them (plain text: the markdown is not rendered).
               { title: t("xm.releaseNotes"), items: a.release_notes ? [Object.assign(document.createElement("p"), { className: "xm-notes", textContent: a.release_notes })] : [] },
               { title: t("xm.appPatches"), items: !a.app ? [] : extras.itemsOf("patches", a.app).map((it) => extras.row("patches", it)) },
@@ -5930,6 +5922,7 @@
             ],
             // A folder app is its whole folder (or the zip it is kept as); the .nro alone would not run.
             download: a.bundle_url || a.archive?.url || a.download_url,
+            usbApp: a.platform === "esp32" && a.kind === "firmware" ? a : null,
             banner: a.banner_url || null,
             shots: Array.isArray(a.screenshots) ? a.screenshots : [],
             art: a.install_type === "plugin" ? null : { kind: "homebrew", id: a.id, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },
