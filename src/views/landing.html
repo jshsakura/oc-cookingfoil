@@ -179,6 +179,7 @@
       /* The download button sits at the same place on every item: right, centred on its name and details. */
       .xitem > .btn { align-self: center; }
       .esp-flash { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--sunk); }
+      .esp-flash[hidden] { display: none; }
       .esp-flash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
       .esp-flash-note { margin: 0; font-size: 12.5px; color: var(--secondary); line-height: 1.5; }
       .esp-flash-status { font-size: 13px; color: var(--ink); min-height: 1.3em; }
@@ -3322,7 +3323,7 @@
       const BTN_ICON_FOR = {
         "action.download": "download", "extras.download": "download", "client.get": "download", "action.close": "x",
         "action.refresh": "refresh", "share.pick_files": "file", "share.pick_folder": "folder", "share.send": "upload",
-        "edit.save": "save", "edit.reset": "undo",
+        "edit.save": "save", "edit.reset": "undo", "esp32.flashUsb": "upload",
       };
       const BTN_SELECTOR = ".btn, .h2-action, .client-get, [data-icon]";
       function decorateButton(b) {
