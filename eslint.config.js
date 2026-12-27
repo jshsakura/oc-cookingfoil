@@ -14,6 +14,7 @@ const IGNORED = [
   "test-results/**",
   "playwright-report/**",
   "public/vendor/**",
+  "src/views/assets/esptool.js",
 ];
 
 export default [
@@ -46,8 +47,8 @@ export default [
     },
   },
   {
-    // The phone page's script for the RetroAchievements hand-off, a browser module.
-    files: ["src/views/ra-link.js"],
+    // Browser modules served under /assets/ and /ra-link.
+    files: ["src/views/ra-link.js", "src/views/assets/esp32-flash.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.browser } },
   },
   {

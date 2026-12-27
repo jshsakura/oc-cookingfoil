@@ -319,6 +319,27 @@ export const manualHomeOf = (id) => manualHomes.get(id) ?? null;
 export const noteManualHome = (folder, dir, ownMetadata) => manualHomes.set(idFor("manual", folder), ownMetadata ? null : dir);
 
 /**
+ * Finds where each hand-placed app under `root` keeps its pictures, without reading the apps: for a server that
+ * starts from the list it kept, where no scan has noted it and every picture would be missing until the next one.
+ */
+export async function noteManualHomes(root) {
+  const folders = await fsp.readdir(root, { withFileTypes: true }).catch(() => []);
+  await Promise.all(folders.filter((e) => e.isDirectory() && !isTrashName(e.name)).map(async ({ name }) => {
+    const dir = path.join(root, name);
+    try {
+      const manifest = await fsp.readFile(path.join(dir, MANIFEST), "utf8").then(JSON.parse).catch(() => null);
+      const entries = typeof manifest?.own_metadata === "boolean" ? null : await metadataEntries(dir);
+      // As a scan judges it (withOwnMetadata, readManual).
+      const own = entries ? (manifest ? entries.length > 0 : hasOwnMetadata(entries)) : manifest.own_metadata;
+      // A scan or an upload that got here first knows better.
+      if (!manualHomes.has(idFor("manual", name))) noteManualHome(name, dir, own);
+    } catch (err) {
+      debug.error("homebrew: %s: finding its pictures: %s", dir, err.message);
+    }
+  }));
+}
+
+/**
  * Whether files of an app folder (relative paths) hold a metadata/ that is the app's own, not the server's:
  * one with files, none of which only the server writes. Once the server has put a picture there it stays the server's. Pure.
  */
@@ -677,13 +698,28 @@ async function readManualEsp32(dir, folder, names, manifest, seen) {
   const own = manifest.own_metadata ?? hasOwnMetadata(await metadataEntries(dir));
   manualHomes.set(idFor("manual", folder), own ? null : dir);
   const files = [];
-  for (const [role, rel] of [["app", parsed.file], ...(parsed.data ? [["data", parsed.data]] : [])]) {
+  const added = new Set();
+  const pushFile = async (role, rel) => {
+    if (!rel || added.has(rel)) return;
+    added.add(rel);
     const abs = path.join(dir, rel);
     const st = await fsp.stat(abs);
     files.push({ path: rel, role, size: st.size, sha256: await cachedSha256(abs, st, seen), abs, key: fileKey(st) });
+  };
+  await pushFile("app", parsed.file);
+  if (parsed.data) await pushFile("data", parsed.data);
+  if (parsed.flash) {
+    if (parsed.flash.bootloader) await pushFile("bootloader", parsed.flash.bootloader.file);
+    if (parsed.flash.ota_data) await pushFile("ota_data", parsed.flash.ota_data.file);
+    if (parsed.flash.updater) await pushFile("updater", parsed.flash.updater.file);
+    if (parsed.flash.partitions) {
+      for (const [k, v] of Object.entries(parsed.flash.partitions)) {
+        if (k !== "offset" && v?.file) await pushFile(`partition-${k}`, v.file);
+      }
+    }
   }
   const app = files[0];
-  const totalBytes = files.reduce((n, f) => n + f.size, 0);
+  const totalBytes = files.filter((f) => f.role === "app" || f.role === "data").reduce((n, f) => n + f.size, 0);
   const iconAbs = parsed.icon ? path.join(dir, parsed.icon) : null;
   const iconSt = iconAbs ? await fsp.stat(iconAbs).catch(() => null) : null;
   return {
@@ -693,6 +729,7 @@ async function readManualEsp32(dir, folder, names, manifest, seen) {
     kind: parsed.kind,
     chip: parsed.chip,
     board: parsed.board,
+    ...(parsed.flash ? { flash: parsed.flash } : {}),
     title_id: null,
     install_path: null,
     id: idFor("manual", folder),
@@ -705,7 +742,7 @@ async function readManualEsp32(dir, folder, names, manifest, seen) {
     file_name: parsed.file,
     icon_path: iconSt?.isFile() ? iconAbs : null,
     size: totalBytes,
-    hash: files.length === 1 ? app.sha256 : folderHash(files),
+    hash: parsed.flash || files.length === 1 ? app.sha256 : folderHash(files),
     files,
     source: "manual",
     released_at: new Date((await fsp.stat(app.abs)).mtimeMs).toISOString(),

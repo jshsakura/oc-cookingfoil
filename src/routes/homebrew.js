@@ -104,7 +104,7 @@ import { sendTar } from "../helpers/tar-stream.js";
 import { homebrewTarget, shortcutSpec } from "../retro/shortcut.js";
 import fs from "fs";
 import fsp from "fs/promises";
-import { createTracker, folderHash, idFor, installPathFor, manualNspIcon, scanManual, scanManualOne, useManualHashes } from "../meta/homebrew.js";
+import { createTracker, folderHash, idFor, installPathFor, manualNspIcon, noteManualHomes, scanManual, scanManualOne, useManualHashes } from "../meta/homebrew.js";
 import { fileKey } from "../helpers/hash-cache.js";
 import { appDb } from "../db/database.js";
 import { catalogStore, hashStore } from "../db/stores.js";
@@ -154,13 +154,15 @@ const keep = (write) => {
 };
 // Which reading of the folder the kept list came from: raised whenever a scan lists something an older one
 // left out (a new kind of app), so the list kept by the older server is read again on start.
-export const MANUAL_FORMAT = 3;
+export const MANUAL_FORMAT = 4;
 const formatStore = catalogStore(appDb(), "homebrew-manual-format");
 let keptFormat = formatStore.load()?.items[0]?.v ?? 0;
 const kept = manualStore.load();
 // In folder order, as a scan lists them.
 let manual = kept ? { at: kept.at, entries: kept.items.sort((a, b) => (a.folder < b.folder ? -1 : a.folder > b.folder ? 1 : 0)) } : { at: 0, entries: [] };
 let manualScan = null;
+// The kept list does not say where the apps' pictures are; the list waits for that, or they would all be missing.
+const homesNoted = kept ? noteManualHomes(homebrewDir) : Promise.resolve();
 
 /**
  * On while at least one app is listed, so a client never shows an empty menu.
@@ -247,6 +249,7 @@ function rebuildChanged(before, after) {
 const FIRST_SCAN_WAIT_MS = 3000;
 
 async function manualEntries() {
+  await homesNoted;
   if (!manual.at) {
     let timer;
     const scan = refreshManual().catch((err) => debug.error("homebrew: scan failed: %s", err.message));
@@ -559,7 +562,7 @@ function changedSinceScan(res, id) {
 const checkedIcons = new Map();
 async function hasAppIcon(service, e) {
   if (media.iconVersion(e.id) && fs.existsSync(media.iconPath(e.id))) return true;
-  const key = `${e.id}\0${e.hash ?? ""}`;
+  const key = `${e.id}\0${e.hash ?? ""}\0${e.icon_path ?? ""}`;
   if (!checkedIcons.has(key)) checkedIcons.set(key, Boolean(await service.icon(e.id).catch(() => null)));
   return checkedIcons.get(key);
 }
