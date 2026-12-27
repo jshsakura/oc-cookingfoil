@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -102,5 +103,18 @@ test("a sweep copies ROMs and apps to their folders on another root and never re
     assert.deepEqual(fs.readdirSync(path.join(root, "incoming/snes")), ["Kept.sfc"]);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("files are taken in the same order whatever language the server runs in", () => {
+  const script = `import { planExtras } from "./src/meta/incoming-extras.js";
+    import { DEFAULT_SYSTEMS } from "./src/retro/systems.js";
+    const items = ["받은 것/A.gba", "B.gba"].map((rel) => ({ rel }));
+    console.log(JSON.stringify(planExtras({ items, refs: new Map(), systems: DEFAULT_SYSTEMS }).moves.map((m) => m.from)));`;
+  for (const locale of ["ko_KR.UTF-8", "en_US.UTF-8"]) {
+    const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+      cwd: path.resolve(import.meta.dirname, "../.."), env: { ...process.env, LC_ALL: locale }, encoding: "utf8",
+    });
+    assert.deepEqual(JSON.parse(out), ["B.gba", "받은 것/A.gba"], locale);
   }
 });
