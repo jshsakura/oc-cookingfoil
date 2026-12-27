@@ -64,6 +64,26 @@ export function slimFromJson(json) {
   return { slim, count };
 }
 
+/**
+ * The new slim index with what the last one knew and this download no longer says: a game the source dropped
+ * stays, and a field it stopped sending keeps its old value (a value it still sends wins). A store that closes
+ * or a mirror that thins out then costs nothing already learned. Pure; `previous` may be null.
+ */
+export function keepDropped(next, previous) {
+  if (!previous || previous._schemaVersion !== SLIM_SCHEMA_VERSION) return { slim: next, kept: 0 };
+  const slim = { ...next };
+  let kept = 0;
+  for (const [id, old] of Object.entries(previous)) {
+    if (id === "_schemaVersion" || !old || typeof old !== "object") continue;
+    if (id in slim) slim[id] = { ...old, ...slim[id] };
+    else {
+      slim[id] = old;
+      kept++;
+    }
+  }
+  return { slim, kept };
+}
+
 export async function atomicWrite(slimPath, slim) {
   const tmp = `${slimPath}.tmp.${process.pid}`;
   await writeFile(tmp, JSON.stringify(slim));

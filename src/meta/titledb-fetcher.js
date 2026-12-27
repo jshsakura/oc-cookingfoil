@@ -10,7 +10,7 @@ import path from "path";
 import debug from "../debug.js";
 import { titledbRegions, titledbSource } from "../helpers/envs.js";
 import { downloadToFile, tmpPathFor } from "./titledb-download.js";
-import { atomicWrite, slimFromJson, slimPathFor } from "./titledb-slim.js";
+import { atomicWrite, keepDropped, slimFromJson, slimPathFor } from "./titledb-slim.js";
 
 export const DEFAULT_SOURCE = "https://raw.githubusercontent.com/blawar/titledb/master";
 
@@ -76,14 +76,15 @@ async function clearTombstone(destDir, region) {
 // kept only when it holds games and doesn't shrink the region to under half.
 export const MIN_ENTRIES = 10;
 
-async function previousCount(slimPath) {
+async function previousSlim(slimPath) {
   try {
-    const slim = JSON.parse(await readFile(slimPath, "utf-8"));
-    return Object.keys(slim).filter((k) => k !== "_schemaVersion").length;
+    return JSON.parse(await readFile(slimPath, "utf-8"));
   } catch {
-    return 0;
+    return null;
   }
 }
+
+const countOf = (slim) => (slim ? Object.keys(slim).filter((k) => k !== "_schemaVersion").length : 0);
 
 /** Why a downloaded region must not replace the cached one, or null when it may. */
 export function rejectReason(count, before) {
@@ -119,9 +120,13 @@ export async function fetchRegion(region, destDir) {
   }
 
   try {
-    const { slim, count } = slimFromJson(JSON.parse(await readFile(tmpPath, "utf-8")));
-    const reason = rejectReason(count, await previousCount(slimPath));
+    const fresh = slimFromJson(JSON.parse(await readFile(tmpPath, "utf-8")));
+    const before = await previousSlim(slimPath);
+    const reason = rejectReason(fresh.count, countOf(before));
     if (reason) throw new Error(`refused, ${reason}`);
+    const { slim, kept } = keepDropped(fresh.slim, before);
+    const count = fresh.count + kept;
+    if (kept) debug.log("titledb: %s keeps %d games the source no longer lists", region, kept);
     await rename(tmpPath, finalPath);
     // Region is back — drop any stale absent-marker from a prior 404.
     await clearTombstone(destDir, region);
