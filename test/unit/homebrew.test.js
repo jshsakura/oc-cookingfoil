@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { CHECK_INTERVAL_MS, adoptFolders, parseRepo, pickAsset, safeFileName, scanManual, createTracker, idFor, manualHomeOf } from "../../src/meta/homebrew.js";
+import { CHECK_INTERVAL_MS, adoptFolders, parseRepo, pickAsset, safeFileName, scanManual, createTracker, idFor, manualHomeOf, noteManualHomes } from "../../src/meta/homebrew.js";
 
 /** A minimal NRO whose NACP carries a name, an author and a version. */
 function fakeNro(name, version, author = "someone") {
@@ -791,4 +791,20 @@ test("an app's own metadata/ with names the server also uses is still the app's:
   assert.equal(manualHomeOf(idFor("manual", "legacy")), null, "the server keeps this app's pictures on its own side");
   assert.equal(manualHomeOf(idFor("manual", "loose")), null, "a folder without a manifest is judged by what its metadata/ holds");
   assert.equal(manualHomeOf(idFor("manual", "served")), served, "a picture the server wrote keeps the folder the server's");
+});
+
+test("a server that starts from its kept list finds each app's pictures without a scan", async () => {
+  const root = tmp("hb-homes-");
+  const put = (folder, files) => {
+    fs.mkdirSync(path.join(root, folder, "metadata"), { recursive: true });
+    for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(root, folder, name), text);
+  };
+  put("kept-fw", { "metadata/icon.webp": "x", ".cookingfoil.json": JSON.stringify({ platform: "esp32", own_metadata: false }) });
+  put("kept-own", { "metadata/icon.png": "x", ".cookingfoil.json": JSON.stringify({ own_metadata: true }) });
+  put("kept-bare", { "metadata/icon.webp": "x" });
+  await noteManualHomes(root);
+  assert.equal(manualHomeOf(idFor("manual", "kept-fw")), path.join(root, "kept-fw"));
+  assert.equal(manualHomeOf(idFor("manual", "kept-own")), null);
+  assert.equal(manualHomeOf(idFor("manual", "kept-bare")), path.join(root, "kept-bare"));
+  await noteManualHomes(path.join(root, "none"));
 });

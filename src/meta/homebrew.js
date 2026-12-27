@@ -319,6 +319,27 @@ export const manualHomeOf = (id) => manualHomes.get(id) ?? null;
 export const noteManualHome = (folder, dir, ownMetadata) => manualHomes.set(idFor("manual", folder), ownMetadata ? null : dir);
 
 /**
+ * Finds where each hand-placed app under `root` keeps its pictures, without reading the apps: for a server that
+ * starts from the list it kept, where no scan has noted it and every picture would be missing until the next one.
+ */
+export async function noteManualHomes(root) {
+  const folders = await fsp.readdir(root, { withFileTypes: true }).catch(() => []);
+  await Promise.all(folders.filter((e) => e.isDirectory() && !isTrashName(e.name)).map(async ({ name }) => {
+    const dir = path.join(root, name);
+    try {
+      const manifest = await fsp.readFile(path.join(dir, MANIFEST), "utf8").then(JSON.parse).catch(() => null);
+      const entries = typeof manifest?.own_metadata === "boolean" ? null : await metadataEntries(dir);
+      // As a scan judges it (withOwnMetadata, readManual).
+      const own = entries ? (manifest ? entries.length > 0 : hasOwnMetadata(entries)) : manifest.own_metadata;
+      // A scan or an upload that got here first knows better.
+      if (!manualHomes.has(idFor("manual", name))) noteManualHome(name, dir, own);
+    } catch (err) {
+      debug.error("homebrew: %s: finding its pictures: %s", dir, err.message);
+    }
+  }));
+}
+
+/**
  * Whether files of an app folder (relative paths) hold a metadata/ that is the app's own, not the server's:
  * one with files, none of which only the server writes. Once the server has put a picture there it stays the server's. Pure.
  */

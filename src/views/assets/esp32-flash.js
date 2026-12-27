@@ -1,77 +1,45 @@
 /**
- * Browser-side Web Serial initial installer for ESP32 firmware items in CookingFoil.
- * Dynamically imports the self-hosted esptool-js bundle (/assets/esptool.js),
- * detects the connected chip and flash size (16MB 1.75 vs 32MB 1.75C), selects the
- * matching partition table automatically, and flashes bootloader + partitions + OS + safe updater.
+ * Browser-side Web Serial installer for ESP32 firmware items in CookingFoil.
+ * Dynamically imports the self-hosted esptool-js bundle (/assets/esptool.js), detects the
+ * connected chip and flash size (16MB 1.75 vs 32MB 1.75C) and writes the bootloader, the
+ * matching partition table, the OS and the safe updater. A board that already has that
+ * partition table is not erased, so its games and saves stay.
  */
 
 let esptoolPromise = null;
 const loadEsptool = () => (esptoolPromise ??= import("/assets/esptool.js"));
 
-const toBinaryString = (bytes) => {
-  let out = "";
-  const step = 0x8000;
-  for (let i = 0; i < bytes.length; i += step) {
-    out += String.fromCharCode(...bytes.subarray(i, i + step));
-  }
-  return out;
-};
+/** How long a board may take to answer before it is said how to make it. */
+const SLOW_MS = 8000;
 
 const normChip = (name) => String(name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-const flashSizeKey = (kb) => {
-  if (!Number.isFinite(kb) || kb <= 0) return null;
-  const mb = Math.round(kb / 1024);
-  return `${mb}mb`;
-};
-
-async function fetchPart(url) {
-  const r = await fetch(url, { credentials: "same-origin" });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return new Uint8Array(await r.arrayBuffer());
+/** One file. The server answers 5xx while it starts or reads a replaced file again, so that is waited out. */
+export async function fetchPart(url, { tries = 8, waitMs = 5000 } = {}) {
+  for (let i = 1; ; i++) {
+    const r = await fetch(url, { credentials: "same-origin", cache: "no-store" }).catch((err) => ({ status: 0, err }));
+    if (r.ok) return new Uint8Array(await r.arrayBuffer());
+    if (i >= tries || (r.status && r.status < 500)) throw r.err ?? new Error(`HTTP ${r.status}`);
+    await new Promise((done) => setTimeout(done, waitMs));
+  }
 }
 
 /**
- * Runs a Web Serial clean install for `app`, rendering live progress in `box` and disabling `button` while busy.
+ * Installs `app` on the board behind `port`. `say(key, ...args)` tells each step and
+ * `mayErase(label)` is asked before a board with another partition table is wiped.
+ * Resolves to the board's label, or null when erasing was refused.
  */
-export async function runEsp32UsbInstall(button, box, app, t) {
-  const el = (tag, cls, text) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  };
-
-  box.hidden = false;
-  if (!("serial" in navigator)) {
-    box.replaceChildren(el("p", "esp-flash-note", t("esp32.flashNoSerial")));
-    return;
-  }
-
+export async function flashBoard({ esptool, port, app, fetchFile = fetchPart, say, mayErase, connect = "default_reset" }) {
+  const { ESPLoader, Transport } = esptool;
   const flash = app.flash ?? null;
   const hasFull = Boolean(flash?.bootloader && flash?.partitions && flash?.ota_data);
-  if (hasFull && !window.confirm(t("esp32.flashFullConfirm"))) {
-    box.hidden = true;
-    return;
-  }
-
   const fileUrl = (name) => {
     const f = (app.files ?? []).find((x) => x.path === name);
     return f?.url || `/api/homebrew/${encodeURIComponent(app.id)}/file?path=${encodeURIComponent(name)}`;
   };
 
-  const status = el("div", "esp-flash-status", t("esp32.flashConnecting"));
-  const barWrap = el("div", "esp-flash-bar");
-  const barFill = el("div", "esp-flash-fill");
-  barWrap.append(barFill);
-  box.replaceChildren(status, barWrap);
-
-  button.disabled = true;
-  let transport = null;
+  const transport = new Transport(port, false);
   try {
-    const { ESPLoader, Transport } = await loadEsptool();
-    const port = await navigator.serial.requestPort();
-    transport = new Transport(port, true);
     const loader = new ESPLoader({
       transport,
       baudrate: 460800,
@@ -79,77 +47,127 @@ export async function runEsp32UsbInstall(button, box, app, t) {
       terminal: { clean() {}, writeLine() {}, write() {} },
     });
 
-    const chipName = await loader.main();
+    // main() resolves to a description such as "ESP32-S3 (QFN56) (revision v0.2)"; the family is CHIP_NAME.
+    const described = await loader.main(connect);
+    const chipName = loader.chip?.CHIP_NAME || String(described).split("(")[0].trim();
     if (app.chip && normChip(chipName) !== normChip(app.chip)) {
-      throw new Error(t("esp32.flashWrongChip", chipName, app.chip.toUpperCase()));
+      throw new Error(say.text("esp32.flashWrongChip", chipName, app.chip.toUpperCase()));
     }
 
-    const flashKb = await loader.getFlashSize();
-    const sizeKey = flashSizeKey(flashKb);
-    const sizeMb = sizeKey ? sizeKey.toUpperCase() : "?";
-    const partChoice = hasFull && sizeKey ? flash.partitions[sizeKey] : null;
-    if (hasFull && !partChoice) {
-      throw new Error(t("esp32.flashUnknownSize", sizeMb));
-    }
-
-    const label = partChoice?.label ? `${chipName} · ${partChoice.label}` : `${chipName} · ${sizeMb}`;
-    status.textContent = t("esp32.flashDetected", label);
+    const size = await loader.detectFlashSize();
+    const partChoice = hasFull && size ? flash.partitions[size.toLowerCase()] : null;
+    if (hasFull && !partChoice) throw new Error(say.text("esp32.flashUnknownSize", size || "?"));
+    const label = `${chipName} · ${partChoice?.label || size || "?"}`;
+    say("esp32.flashDetected", label);
 
     const plan = [];
     if (hasFull) {
-      plan.push({ offset: parseInt(flash.bootloader.offset, 16), url: fileUrl(flash.bootloader.file) });
-      plan.push({ offset: parseInt(flash.partitions.offset, 16), url: fileUrl(partChoice.file) });
-      plan.push({ offset: parseInt(flash.ota_data.offset, 16), url: fileUrl(flash.ota_data.file) });
-      plan.push({ offset: parseInt(flash.app_offset || "0x20000", 16), url: app.download_url });
-      if (flash.updater) {
-        plan.push({ offset: parseInt(flash.updater.offset, 16), url: fileUrl(flash.updater.file) });
-      }
-    } else {
-      plan.push({ offset: parseInt(flash?.app_offset || "0x20000", 16), url: app.download_url });
+      plan.push({ offset: flash.bootloader.offset, url: fileUrl(flash.bootloader.file) });
+      plan.push({ offset: flash.partitions.offset, url: fileUrl(partChoice.file), table: true });
+      plan.push({ offset: flash.ota_data.offset, url: fileUrl(flash.ota_data.file) });
+      if (flash.updater) plan.push({ offset: flash.updater.offset, url: fileUrl(flash.updater.file) });
     }
+    plan.push({ offset: flash?.app_offset || "0x20000", url: app.download_url });
 
-    status.textContent = t("esp32.flashFetching", label);
+    // Everything is fetched before the board is touched.
+    say("esp32.flashFetching", label);
     const fileArray = [];
-    let totalBytes = 0;
+    let table = null;
     for (const item of plan) {
-      const bytes = await fetchPart(item.url);
-      totalBytes += bytes.length;
-      fileArray.push({ data: toBinaryString(bytes), address: item.offset, size: bytes.length });
+      const data = await fetchFile(item.url);
+      const address = parseInt(item.offset, 16);
+      if (item.table) table = { data, address };
+      fileArray.push({ data, address });
+    }
+    const totalBytes = fileArray.reduce((n, f) => n + f.data.length, 0);
+
+    let eraseAll = false;
+    if (table) {
+      const now = await loader.readFlash(table.address, table.data.length);
+      const same = table.data.every((b, i) => now[i] === b);
+      const blank = now.every((b) => b === 0xff);
+      eraseAll = !same;
+      if (!same && !blank && !mayErase(label)) {
+        await loader.after("hard_reset");
+        return null;
+      }
     }
 
-    let doneBefore = 0;
-    let lastIdx = -1;
     await loader.writeFlash({
       fileArray,
-      flashSize: hasFull && sizeKey ? sizeKey.toUpperCase() : "keep",
+      flashSize: hasFull ? size : "keep",
       flashMode: "keep",
       flashFreq: "keep",
-      eraseAll: hasFull,
+      eraseAll,
       compress: true,
       reportProgress(fileIndex, written, total) {
-        if (fileIndex !== lastIdx) {
-          doneBefore = fileArray.slice(0, fileIndex).reduce((n, f) => n + f.size, 0);
-          lastIdx = fileIndex;
-        }
-        const pct = totalBytes > 0 ? Math.min(100, Math.round(((doneBefore + written) / totalBytes) * 100)) : Math.round((written / Math.max(1, total)) * 100);
-        barFill.style.width = `${pct}%`;
-        status.textContent = t("esp32.flashWriting", label, pct);
+        const before = fileArray.slice(0, fileIndex).reduce((n, f) => n + f.data.length, 0);
+        const part = (written / Math.max(1, total)) * fileArray[fileIndex].data.length;
+        say("esp32.flashWriting", label, Math.min(100, Math.round(((before + part) / totalBytes) * 100)));
       },
     });
-
-    barFill.style.width = "100%";
     await loader.after("hard_reset");
+    return label;
+  } finally {
+    try { await transport.disconnect(); } catch { /* port already closed */ }
+  }
+}
+
+/**
+ * Runs the USB install for `app` on the board that `asked` (navigator.serial.requestPort()) resolves to.
+ * The page asks for the port itself, in the click: a browser refuses that window after anything was awaited.
+ * Shows the progress in `box`, always with a word on how it ended, and disables `button` while busy.
+ */
+export async function runEsp32UsbInstall(button, box, app, t, asked) {
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const tell = (key, ...args) => box.replaceChildren(el("p", "esp-flash-note", t(key, ...args)));
+
+  box.hidden = false;
+  if (!asked) {
+    tell("esp32.flashNoSerial");
+    return;
+  }
+
+  const status = el("div", "esp-flash-status", t("esp32.flashConnecting"));
+  const barWrap = el("div", "esp-flash-bar");
+  const barFill = el("div", "esp-flash-fill");
+  barWrap.append(barFill);
+  box.replaceChildren(status, barWrap);
+
+  const say = (key, ...args) => {
+    status.textContent = t(key, ...args);
+    if (key === "esp32.flashWriting") barFill.style.width = `${args[1]}%`;
+  };
+  say.text = t;
+
+  button.disabled = true;
+  let found = false, slow;
+  const track = Object.assign((key, ...args) => { found = true; clearTimeout(slow); say(key, ...args); }, { text: t });
+  try {
+    const port = await asked;
+    slow = setTimeout(() => { if (!found) status.textContent = t("esp32.flashSlow"); }, SLOW_MS);
+    const esptool = await loadEsptool();
+    const label = await flashBoard({
+      esptool, port, app, say: track,
+      mayErase: (board) => window.confirm(t("esp32.flashFullConfirm", board)),
+    });
+    if (label === null) { tell("esp32.flashKept"); return; }
+    barFill.style.width = "100%";
     status.textContent = t("esp32.flashDone", label);
   } catch (err) {
-    if (err?.name === "NotFoundError") {
-      box.hidden = true;
-      box.replaceChildren();
-    } else {
+    // The port window was closed, mostly because the board was not in it.
+    if (err?.name === "NotFoundError") tell("esp32.flashNoPort");
+    else {
       barWrap.hidden = true;
-      status.textContent = t("esp32.flashFail", err?.message || String(err));
+      status.textContent = t("esp32.flashFail", err?.message || String(err)) + (found ? "" : `\n${t("esp32.flashSlow")}`);
     }
   } finally {
-    try { await transport?.disconnect(); } catch { /* port already closed */ }
+    clearTimeout(slow);
     button.disabled = false;
   }
 }
