@@ -108,6 +108,7 @@ export function pageForOrigin(html, origin) {
 export function pageForViews(html, views) {
   return html
     .replace("__TAB_VITA__", views.includes("vita-games") ? "" : " hidden")
+    .replace("__TAB_ESP32__", views.includes("esp32") ? "" : " hidden")
     .replace("__TAB_RETRO__", views.includes("retro") ? "" : " hidden")
     .replace("__VIEWS__", () => JSON.stringify(views));
 }

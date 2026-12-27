@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import express from "express";
 import { zipStore } from "../../src/helpers/zip-store.js";
 import { sfo } from "./fixtures/vita-card.js";
 import { webSession } from "../support/web-session.js";
@@ -64,7 +65,7 @@ Object.assign(process.env, {
   COOK_TITLEDB_AUTO_FETCH: "false", COOK_PUBLIC_BASE_URL: "", COOK_LOCKOUT_TRUST_LOOPBACK: "false",
 });
 mkdirSync(path.join(root, "games"), { recursive: true });
-const { refreshManual } = await import("../../src/routes/homebrew.js");
+const { refreshManual, homebrewRouter } = await import("../../src/routes/homebrew.js");
 const { default: server } = await import("../../src/index.js");
 if (!server.listening) await new Promise((r) => server.once("listening", r));
 await refreshManual();
@@ -131,7 +132,7 @@ test("a .vpk with no icon0.png lists no icon address, so a Vita never asks for o
   assert.equal(retro.icon_url, null);
 });
 
-test("a Switch, and the web with no console, get the Switch apps only, and no .vpk to fetch", async () => {
+test("a Switch, and the web with no console, get the Switch apps only, and a Switch no .vpk to fetch", async () => {
   const vpk = (await list(VITA)).find((r) => r.title_id === "FREETV001");
   for (const [who, headers] of [["a Switch", SWITCH], ["the web", WEB]]) {
     const res = await fetch(`${base}/api/homebrew?with=titles`, { headers });
@@ -139,7 +140,7 @@ test("a Switch, and the web with no console, get the Switch apps only, and no .v
     const rows = (await res.json()).homebrew;
     assert.deepEqual(rows.map((r) => r.name), ["Tool"], who);
     assert.equal(rows.some((r) => r.install_type === "vpk"), false, who);
-    assert.equal((await fetch(`${base}/api/homebrew/${vpk.id}/download`, { headers })).status, 404, who);
+    assert.equal((await fetch(`${base}/api/homebrew/${vpk.id}/download`, { headers })).status, headers === SWITCH ? 404 : 200, who);
   }
   const [nro] = await list(SWITCH);
   assert.equal((await fetch(`${base}/api/homebrew/${nro.id}/download`, { headers: VITA })).status, 404, "a Vita never gets a .nro");
@@ -166,22 +167,46 @@ test("a Vita that asks gets its plugins after its apps, with where each goes and
   assert.ok(Buffer.from(await piece.arrayBuffer()).equals(PLUGIN.subarray(0, 4)));
 });
 
-test("the web that asks for the Vita sees what a Vita sees, with its icons, but fetches no .vpk", async () => {
+test("the web that asks for the Vita sees what a Vita sees, and fetches its icons and .vpks", async () => {
   const rows = await list(WEB, "?platform=vita&with=plugins");
   const vita = await list(VITA, "?with=plugins");
   assert.deepEqual(rows.map((r) => r.id), vita.map((r) => r.id));
   const app = rows.find((r) => r.title_id === "FREETV001");
   assert.equal((await fetch(base + app.icon_url, { headers: WEB })).status, 200);
-  assert.equal((await fetch(base + app.download_url, { headers: WEB })).status, 404);
+  assert.equal((await fetch(base + app.download_url, { headers: WEB })).status, 200);
+  assert.equal((await fetch(base + app.download_url, { headers: SWITCH })).status, 404, "a Switch fetches none");
   assert.deepEqual((await list(WEB, "?platform=nope")).map((r) => r.name), ["Tool"], "any other value is the Switch");
   assert.deepEqual((await list(SWITCH, "?platform=vita")).map((r) => r.name), ["Tool"], "a console sees its own platform whatever it asks");
 });
 
-test("a Switch and the web never see a plugin, even asking, and cannot fetch one", async () => {
+test("a Switch and the web never see a plugin among the Switch's apps, and a Switch cannot fetch one", async () => {
   const [p] = (await list(VITA, "?with=plugins")).filter((r) => r.install_type === "plugin");
   for (const [who, headers] of [["a Switch", SWITCH], ["the web", WEB]]) {
     const rows = (await (await fetch(`${base}/api/homebrew?with=plugins,titles`, { headers })).json()).homebrew;
     assert.equal(rows.some((r) => r.install_type === "plugin"), false, who);
-    assert.equal((await fetch(base + p.download_url, { headers })).status, 404, who);
+    assert.equal((await fetch(base + p.download_url, { headers })).status, headers === SWITCH ? 404 : 200, who);
   }
+});
+
+test("on the direct address a console still gets only its own platform's, by the console its token names", async () => {
+  const app = express();
+  app.use((req, _res, next) => { req.directSub = { dev: req.get("x-device-key") }; next(); });
+  app.use("/api/homebrew", homebrewRouter());
+  const lane = app.listen(0, "127.0.0.1");
+  await new Promise((r) => lane.once("listening", r));
+  const at = `http://127.0.0.1:${lane.address().port}/api/homebrew`;
+  const status = async (id, who) => (await fetch(`${at}/${id}/download`, { headers: { "X-Device-Key": who["X-Device-Key"], Connection: "close" } })).status;
+  const vpk = (await list(VITA)).find((r) => r.title_id === "FREETV001");
+  const [nro] = await list(SWITCH);
+  assert.deepEqual([await status(vpk.id, VITA), await status(vpk.id, SWITCH), await status(nro.id, SWITCH), await status(nro.id, VITA)], [200, 404, 200, 404]);
+  lane.close();
+});
+
+test("a plugin's row carries its votes, so one given is there when the list is read again", async () => {
+  const plugin = (rows) => rows.find((r) => r.install_type === "plugin");
+  const before = plugin(await list(VITA, "?with=plugins"));
+  const res = await fetch(`${base}/api/votes/homebrew/${before.id}`, { method: "POST", headers: { ...VITA, "Content-Type": "application/json" }, body: JSON.stringify({ vote: "up" }) });
+  assert.equal(res.status, 200, await res.text());
+  const row = plugin(await list(VITA, "?with=plugins"));
+  assert.notDeepEqual({ ...row }, { ...before }, "the vote shows on the row");
 });

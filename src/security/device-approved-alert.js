@@ -7,7 +7,7 @@ import { alert } from "../helpers/alerts.js";
 import * as store from "./store.js";
 import { deviceOwner } from "./device-owner.js";
 
-const PLATFORM_NAMES = { switch: "Switch", vita: "PS Vita" };
+const PLATFORM_NAMES = { switch: "Switch", vita: "PS Vita", esp32: "ESP32" };
 
 /** `how` is "qr", "download" or "auto". */
 export function alertDeviceApproved(deviceKey, how) {

@@ -1,0 +1,221 @@
+import { test, after } from "node:test";
+import assert from "node:assert/strict";
+import crypto from "node:crypto";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import sharp from "sharp";
+import { webSession } from "../support/web-session.js";
+
+const root = mkdtempSync(path.join(tmpdir(), "cf-homebrew-esp32-"));
+const homebrew = path.join(root, "homebrew");
+const put = (rel, body) => {
+  mkdirSync(path.dirname(path.join(homebrew, rel)), { recursive: true });
+  writeFileSync(path.join(homebrew, rel), body);
+};
+
+// Minimal valid 32x32 RGBA PNG icon + valid WASM magic + firmware binary.
+const ICON_PNG = await sharp({
+  create: { width: 128, height: 128, channels: 4, background: { r: 24, g: 160, b: 220, alpha: 1 } },
+}).png().toBuffer();
+
+const WASM_BIN = Buffer.concat([Buffer.from([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]), Buffer.alloc(120, 0xaa)]);
+const FW_BIN = Buffer.alloc(4096, 0x55);
+const FW_DATA = Buffer.alloc(1024, 0x77);
+const SWITCH_NRO = (() => {
+  const head = Buffer.alloc(0x100);
+  head.write("NRO0", 0x10);
+  head.writeUInt32LE(0x100, 0x18);
+  const aset = Buffer.alloc(0x38);
+  aset.write("ASET", 0);
+  aset.writeBigUInt64LE(0x38n, 0x18);
+  aset.writeBigUInt64LE(0x4000n, 0x20);
+  const nacp = Buffer.alloc(0x4000);
+  nacp.write("SwitchTool", 0);
+  nacp.write("1.0.0", 0x3060);
+  return Buffer.concat([head, aset, nacp]);
+})();
+
+put("switch-tool/tool.nro", SWITCH_NRO);
+put("wasm-snake/snake.wasm", WASM_BIN);
+put("wasm-snake/icon.png", ICON_PNG);
+put("wasm-snake/.cookingfoil.json", JSON.stringify({
+  platform: "esp32",
+  kind: "wasm",
+  file: "snake.wasm",
+  icon: "icon.png",
+  name: "Snake 4",
+  description: "Classic WASM-4 snake cartridge.",
+  version: "1.2.0",
+}));
+put("weather-fw/app.bin", FW_BIN);
+put("weather-fw/assets.bin", FW_DATA);
+put("weather-fw/.cookingfoil.json", JSON.stringify({
+  platform: "esp32",
+  kind: "firmware",
+  chip: "esp32s3",
+  board: "ws-amoled-175c",
+  file: "app.bin",
+  data: "assets.bin",
+  name: "Weather Clock",
+  description: "AMOLED weather firmware.",
+  version: "0.4.1",
+}));
+// Invalid manifests must be ignored cleanly (oversized, missing chip, bootloader/partition).
+put("bad-big-wasm/big.wasm", Buffer.alloc(256 * 1024 + 1, 1));
+put("bad-big-wasm/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "wasm", file: "big.wasm" }));
+put("bad-big-fw/big.bin", Buffer.alloc(5 * 1024 * 1024 + 1, 1));
+put("bad-big-fw/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", chip: "esp32s3", board: "ws-amoled-175c", file: "big.bin" }));
+put("bad-nochip/app.bin", FW_BIN);
+put("bad-nochip/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", board: "ws-amoled-175c", file: "app.bin" }));
+put("bad-boot/bootloader.bin", FW_BIN);
+put("bad-boot/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "bootloader.bin" }));
+put("bad-part/app.bin", FW_BIN);
+put("bad-part/partition-table.bin", FW_DATA);
+put("bad-part/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "app.bin", data: "partition-table.bin" }));
+
+Object.assign(process.env, {
+  COOK_PORT: "0",
+  COOK_DATA_DIR: path.join(root, "data"),
+  COOK_GAMES_DIR: path.join(root, "games"),
+  COOK_HOMEBREW_DIR: homebrew,
+  COOK_AUTH_USERS: "alice:alice-password",
+  COOK_DEVICE_PAIRING: "true",
+  COOK_DEVICE_AUTO_APPROVE: "true",
+  COOK_TITLEDB_AUTO_FETCH: "false",
+  COOK_PUBLIC_BASE_URL: "",
+  COOK_LOCKOUT_TRUST_LOOPBACK: "false",
+});
+mkdirSync(path.join(root, "games"), { recursive: true });
+
+const store = await import("../../src/security/store.js");
+const { readEsp32Manifest } = await import("../../src/meta/homebrew-esp32.js");
+const { refreshManual, esp32Enabled } = await import("../../src/routes/homebrew.js");
+const { webViews } = await import("../../src/routes/library-info.js");
+const { fillTemplate, pageForViews } = await import("../../src/routes/landing.js");
+const { default: server } = await import("../../src/index.js");
+if (!server.listening) await new Promise((r) => server.once("listening", r));
+await refreshManual();
+const base = `http://127.0.0.1:${server.address().port}`;
+
+after(async () => {
+  await new Promise((r) => server.close(r));
+  rmSync(root, { recursive: true, force: true });
+  setTimeout(() => process.exit(), 100);
+});
+
+const ALICE = { Authorization: "Basic " + Buffer.from("alice:alice-password").toString("base64") };
+async function approve(deviceKey, platform) {
+  const asked = await fetch(`${base}/api/pair/request`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Device-Key": deviceKey, ...ALICE },
+    body: JSON.stringify(platform ? { platform } : {}),
+  });
+  assert.equal(asked.status, 200);
+  const status = await (await fetch(`${base}/api/pair/status?deviceKey=${deviceKey}`, { headers: ALICE })).json();
+  return { "X-Device-Key": deviceKey, "X-Access-Key": status.accessKey };
+}
+
+const ESP32 = await approve("F1".repeat(32), "esp32");
+const SWITCH = await approve("F2".repeat(32));
+const WEB = await webSession(base, "alice", "alice-password");
+const list = async (headers, query = "") => (await (await fetch(`${base}/api/homebrew${query}`, { headers })).json()).homebrew;
+
+test("readEsp32Manifest enforces wasm <= 256KB, firmware <= 5MB + chip, and rejects bootloaders/partitions", () => {
+  const badWasm = readEsp32Manifest({ platform: "esp32", kind: "wasm", file: "bad.bin" }, ["bad.bin"], (f) => ({ isFile: () => true, size: 100, mtimeMs: 1 }));
+  assert.equal(badWasm.error, "file");
+
+  const bootData = readEsp32Manifest(
+    { platform: "esp32", kind: "firmware", chip: "esp32s3", file: "app.bin", data: "partitions.bin" },
+    ["app.bin", "partitions.bin"],
+    () => ({ isFile: () => true, size: 1024, mtimeMs: 1 }),
+  );
+  assert.equal(bootData.error, "data");
+
+  const validWasm = readEsp32Manifest(
+    { platform: "esp32", kind: "wasm", file: "game.wasm" },
+    ["game.wasm"],
+    () => ({ isFile: () => true, size: 2048, mtimeMs: 1 }),
+  );
+  assert.equal(validWasm.kind, "wasm");
+  assert.equal(validWasm.chip, null);
+  assert.equal(validWasm.board, null);
+});
+
+test("ESP32 pairs under platform=esp32, is blocked from Switch library routes, and sees only ESP32 apps", async () => {
+  assert.equal(store.devicePlatform("F1".repeat(32)), "esp32");
+  assert.equal((await fetch(`${base}/api/library/sections`, { headers: ESP32 })).status, 404);
+
+  const espRows = await list(ESP32);
+  assert.deepEqual(espRows.map((r) => r.name).sort(), ["Snake 4", "Weather Clock"]);
+  assert.deepEqual((await list(SWITCH)).map((r) => r.name), ["SwitchTool"]);
+  assert.deepEqual((await list(WEB, "?platform=esp32")).map((r) => r.name).sort(), ["Snake 4", "Weather Clock"]);
+
+  const wasm = espRows.find((r) => r.name === "Snake 4");
+  assert.equal(wasm.platform, "esp32");
+  assert.equal(wasm.install_type, "esp32");
+  assert.equal(wasm.kind, "wasm");
+  assert.equal(wasm.chip, null);
+  assert.equal(wasm.board, null);
+  assert.equal(wasm.version, "1.2.0");
+  assert.equal(wasm.description, "Classic WASM-4 snake cartridge.");
+  assert.equal(wasm.files.length, 1);
+  assert.deepEqual(wasm.files[0], {
+    path: "snake.wasm",
+    role: "app",
+    size: WASM_BIN.length,
+    sha256: crypto.createHash("sha256").update(WASM_BIN).digest("hex"),
+    url: `/api/homebrew/${wasm.id}/file?path=snake.wasm`,
+  });
+  assert.match(wasm.icon_url, /format=png/);
+  assert.match(wasm.icon_url, /size=xs/);
+
+  const fw = espRows.find((r) => r.name === "Weather Clock");
+  assert.equal(fw.kind, "firmware");
+  assert.equal(fw.chip, "esp32s3");
+  assert.equal(fw.board, "ws-amoled-175c");
+  assert.equal(fw.icon_url, null);
+  assert.equal(fw.files.length, 2);
+  assert.equal(fw.files[0].role, "app");
+  assert.equal(fw.files[0].size, FW_BIN.length);
+  assert.equal(fw.files[1].role, "data");
+  assert.equal(fw.files[1].size, FW_DATA.length);
+  assert.equal(fw.size, FW_BIN.length + FW_DATA.length);
+});
+
+test("ESP32 icon returns small PNG when asked (WebP default intact) and files download with sha256 ETag; cross-platform download is 404", async () => {
+  const espRows = await list(ESP32);
+  const wasm = espRows.find((r) => r.name === "Snake 4");
+  const fw = espRows.find((r) => r.name === "Weather Clock");
+  const nx = (await list(SWITCH))[0];
+
+  const pngRes = await fetch(base + wasm.icon_url, { headers: ESP32 });
+  assert.equal(pngRes.status, 200);
+  assert.equal(pngRes.headers.get("content-type"), "image/png");
+  const pngMeta = await sharp(Buffer.from(await pngRes.arrayBuffer())).metadata();
+  assert.equal(pngMeta.format, "png");
+  assert.ok(pngMeta.width <= 64 && pngMeta.height <= 64);
+
+  const webpRes = await fetch(`${base}/api/homebrew/${wasm.id}/icon`, { headers: WEB });
+  assert.equal(webpRes.status, 200);
+  assert.equal(webpRes.headers.get("content-type"), "image/webp");
+
+  const dl = await fetch(base + fw.files[1].url, { headers: ESP32 });
+  assert.equal(dl.status, 200);
+  assert.equal(dl.headers.get("etag"), `"${fw.files[1].sha256}"`);
+  assert.ok(Buffer.from(await dl.arrayBuffer()).equals(FW_DATA));
+
+  assert.equal((await fetch(`${base}/api/homebrew/${nx.id}/download`, { headers: ESP32 })).status, 404);
+  assert.equal((await fetch(`${base}/api/homebrew/${wasm.id}/download`, { headers: SWITCH })).status, 404);
+});
+
+test("webViews and landing template expose the ESP32 tab when ESP32 apps exist", async () => {
+  assert.equal(esp32Enabled(), true);
+  const views = await webViews();
+  assert.ok(views.includes("esp32"));
+  const tpl = fillTemplate((await import("node:fs")).readFileSync(path.join(import.meta.dirname, "../../src/views/landing.html"), "utf8"));
+  const shown = pageForViews(tpl, views);
+  const hidden = pageForViews(tpl, ["games", "preview"]);
+  assert.match(shown, /id="esp32-tab">/);
+  assert.match(hidden, /id="esp32-tab" hidden>/);
+});

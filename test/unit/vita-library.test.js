@@ -188,6 +188,20 @@ test("an encrypted icon0.png is no icon, and the icon a console sent stands in f
   assert.equal(await lib.icon("PCSB00002"), null);
 });
 
+test("the icon placed for a game is shown before the one its files or a console gave", async () => {
+  const PLACED = Buffer.concat([Buffer.from("ffd8ffe0", "hex"), Buffer.from("placed")]);
+  const file = path.join(root, "placed.jpg");
+  writeFileSync(file, PLACED);
+  const placedIcon = async (id) => (id === "PCSB00002" || id === "PCSE00005" ? file : null);
+  const lib = createVitaLibrary({ dir: () => root, crcs: crcStore(), placedIcon, fallbackIcon: async () => Buffer.from("ffd8ffe000", "hex") });
+  const beta = (await lib.list()).find((g) => g.id === "PCSB00002");
+  assert.equal(await lib.hasIcon(beta), true);
+  assert.deepEqual(await lib.icon("PCSB00002"), PLACED);
+  assert.deepEqual(await lib.icon("PCSE00005"), PLACED);
+  rmSync(file);
+  assert.deepEqual(await lib.icon("PCSE00005"), Buffer.from("ffd8ffe000", "hex"));
+});
+
 test("an icon stored as sce_sys/ICON0.PNG counts, as a console's file system does not tell the case apart", async () => {
   put("Caps [PCSE00006]/Caps [PCSE00006].vpk", zipStore([
     { name: "eboot.bin", data: Buffer.from("caps") },

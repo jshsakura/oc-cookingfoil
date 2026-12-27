@@ -49,6 +49,8 @@ test("a fact that fails its check is null, and a date that is no date is dropped
     { release_date: 20130214, publisher: "Sony", developer: null, genres: ["RPG"], score: 87, players: 4, languages: ["ko", "en"], description: "A game." });
   assert.deepEqual(Object.values(cleanMeta({ release_date: 20131340, score: 101, players: 0, genres: [], languages: "ko" })).filter((v) => v !== null), []);
   assert.deepEqual(Object.values(cleanMeta(null)).filter((v) => v !== null), []);
+  assert.equal(cleanMeta({ description: "One.\nTwo." }).description, "One.\nTwo.");
+  assert.equal(cleanMeta({ description: "One.\u0007" }).description, null);
 });
 
 test("a row says null for what is unknown, and the kept facts, the banner and the download count where they are", async () => {

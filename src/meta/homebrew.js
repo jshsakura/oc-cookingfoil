@@ -39,6 +39,7 @@ import { fileKey } from "../helpers/hash-cache.js";
 import { isTrashName } from "../library/trash.js";
 import { readVpk } from "./homebrew-vpk.js";
 import { readPluginManifest } from "./homebrew-vita-plugin.js";
+import { readEsp32Manifest } from "./homebrew-esp32.js";
 
 /** How often a healthy repository is asked again, unless the server sets COOK_HOMEBREW_CHECK_HOURS. */
 export const CHECK_INTERVAL_MS = 30 * 60 * 1000;
@@ -667,11 +668,60 @@ async function readManualPlugin(dir, folder, names, manifest, seen) {
   };
 }
 
+async function readManualEsp32(dir, folder, names, manifest, seen) {
+  const parsed = readEsp32Manifest(manifest, names, (name) => fs.statSync(path.join(dir, name)));
+  if (parsed.error) {
+    debug.error("homebrew: %s is left out: its esp32 %s is not valid", dir, parsed.error);
+    return null;
+  }
+  const own = manifest.own_metadata ?? hasOwnMetadata(await metadataEntries(dir));
+  manualHomes.set(idFor("manual", folder), own ? null : dir);
+  const files = [];
+  for (const [role, rel] of [["app", parsed.file], ...(parsed.data ? [["data", parsed.data]] : [])]) {
+    const abs = path.join(dir, rel);
+    const st = await fsp.stat(abs);
+    files.push({ path: rel, role, size: st.size, sha256: await cachedSha256(abs, st, seen), abs, key: fileKey(st) });
+  }
+  const app = files[0];
+  const totalBytes = files.reduce((n, f) => n + f.size, 0);
+  const iconAbs = parsed.icon ? path.join(dir, parsed.icon) : null;
+  const iconSt = iconAbs ? await fsp.stat(iconAbs).catch(() => null) : null;
+  return {
+    install: null,
+    install_type: "esp32",
+    platform: "esp32",
+    kind: parsed.kind,
+    chip: parsed.chip,
+    board: parsed.board,
+    title_id: null,
+    install_path: null,
+    id: idFor("manual", folder),
+    name: parsed.name ?? folder,
+    description: parsed.description,
+    version: parsed.version,
+    nacp_version: null,
+    author: parsed.author,
+    source_url: parsed.source_url,
+    file_name: parsed.file,
+    icon_path: iconSt?.isFile() ? iconAbs : null,
+    size: totalBytes,
+    hash: files.length === 1 ? app.sha256 : folderHash(files),
+    files,
+    source: "manual",
+    released_at: new Date((await fsp.stat(app.abs)).mtimeMs).toISOString(),
+    repo_url: null,
+    path: app.abs,
+    sha256: app.sha256,
+    key: app.key,
+  };
+}
+
 async function readManual(root, folder, seen = null, held = null) {
   const dir = path.join(root, folder);
   const manifest = await withOwnMetadata(dir, await fsp.readFile(path.join(dir, MANIFEST), "utf8").then(JSON.parse).catch(() => null));
   if (manifest?.platform === "vita" && manifest.kind === "plugin") return readManualPlugin(dir, folder, await fsp.readdir(dir), manifest, seen);
   if (manifest?.platform === "vita") return readManualVpk(dir, folder, await fsp.readdir(dir), manifest, seen);
+  if (manifest?.platform === "esp32") return readManualEsp32(dir, folder, await fsp.readdir(dir), manifest, seen);
   // A folder dropped in without a manifest says nothing; a metadata/ holding anything the server never writes is the app's.
   const own = manifest ? manifest.own_metadata : hasOwnMetadata(await metadataEntries(dir));
   manualHomes.set(idFor("manual", folder), own ? null : dir);

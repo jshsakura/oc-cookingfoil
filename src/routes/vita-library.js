@@ -3,7 +3,7 @@
  *
  *   GET /api/vita/library                  { success, data: { games }, error, meta: { total } }
  *   GET /api/vita/library/:id              the row, with description and screenshots (kept out of the list to keep it small)
- *   GET /api/vita/library/:id/icon         the app's icon0.png
+ *   GET /api/vita/library/:id/icon         the picture placed for it, else the app's icon0.png
  *   GET /api/vita/library/:id/banner       the wide picture for the top of a home, when there is one
  *   GET /api/vita/library/:id/screenshot/:n  the n-th screenshot (from 1)
  *   GET /api/vita/library/:id/:kind        the app (.vpk), patch or DLC zip, with Range; ETag "<crc32>" once read

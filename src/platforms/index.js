@@ -2,8 +2,9 @@
 // and keeps it: one device key never serves two platforms.
 import switchPlatform from "./switch.js";
 import vita from "./vita.js";
+import esp32 from "./esp32.js";
 
-export const PLATFORMS = Object.freeze({ switch: switchPlatform, vita });
+export const PLATFORMS = Object.freeze({ switch: switchPlatform, vita, esp32 });
 export const DEFAULT_PLATFORM = "switch";
 
 /** A platform a console sent: undefined when it sent none, null when it is not one the server knows. */

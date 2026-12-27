@@ -7,9 +7,12 @@ export const SWITCH_ONLY_PATHS = [
   "/api/library", "/api/patches", "/api/saves", "/api/title", "/api/firmware", "/games.json",
 ];
 
-/** The platform of the console a request came from, or null for the web, the admin and tokens without a console. */
+/**
+ * The platform of the console a request came from, or null for the web, the admin and tokens without a console.
+ * On the direct address the console is the one its download token was made for (security/direct-lane.js).
+ */
 export function requestPlatform(req) {
-  const deviceKey = req.pairedDevice ?? req.sessionDevice;
+  const deviceKey = req.pairedDevice ?? req.sessionDevice ?? req.directSub?.dev;
   return deviceKey ? store.devicePlatform(deviceKey) ?? DEFAULT_PLATFORM : null;
 }
 
