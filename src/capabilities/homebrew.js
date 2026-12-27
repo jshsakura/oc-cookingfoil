@@ -301,6 +301,39 @@ export const homebrewCapabilities = [
     },
   }),
   defineCapability({
+    id: "homebrew_name_set",
+    area: "homebrew",
+    title: "Set an app's display name",
+    description: "Sets custom English and Korean display names for one homebrew app or port without modifying its binary. reset drops the override.",
+    input: {
+      type: "object",
+      properties: {
+        id: APP_ID,
+        en: { type: "string", maxLength: 120, description: "Display name in English; empty or left out keeps the built-in name" },
+        ko: { type: "string", maxLength: 120, description: "Display name in Korean; empty or left out for none in this language" },
+        reset: { type: "boolean", description: "true drops the custom display name override so the built-in name returns" },
+      },
+      required: ["id"],
+    },
+    output: obj({ ok: bool(), custom: nullable({ type: "object", description: "what is set now: en and ko" }) }),
+    preview: async (_ctx, { id, reset }) => {
+      const app = await appOf(id);
+      const custom = (await import("../meta/homebrew-names.js")).get(app.id);
+      return { id: app.id, name: app.name, custom, changes: reset ? "Drops the custom name; clients show the built-in NRO or repository name again." : "Updates the custom display name override for this app." };
+    },
+    previewOutput: obj({ id: str(), name: str(), custom: nullable({ type: "object", description: "what is set now: en and ko" }), changes: CHANGES }),
+    safety: "write",
+    http: { method: "POST", path: "/admin/api/homebrew/name" },
+    also: ["POST /admin/api/homebrew/name/reset"],
+    handler: async (_ctx, { id, en, ko, reset }) => {
+      const app = await appOf(id);
+      const names = await import("../meta/homebrew-names.js");
+      if (reset === true) names.reset(app.id);
+      else names.set(app.id, { en, ko });
+      return { ok: true, custom: names.get(app.id) };
+    },
+  }),
+  defineCapability({
     id: "homebrew_adopt",
     area: "homebrew",
     title: "Register hand-placed folders",

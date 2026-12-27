@@ -14,6 +14,8 @@
  *   POST /admin/api/homebrew/cores  { id, cores }      CPU cores its HOME-menu shortcut may use: 3 (default) or 4; the shortcut is built again at once
  *   POST /admin/api/homebrew/description       { id, en, ko }  the app's description (empty = none)
  *   POST /admin/api/homebrew/description/reset { id }          back to the GitHub repository's own
+ *   POST /admin/api/homebrew/name              { id, en, ko }  the app's localized names (empty = built-in)
+ *   POST /admin/api/homebrew/name/reset        { id }          back to the NRO/repository's own name
  *
  * verified, cores, kind and enabled go through meta/item-fields.js, as an admin
  * device's changes do, so each change is written to the history (admin-edits.jsonl).
@@ -26,6 +28,7 @@ import * as kinds from "../../meta/homebrew-kinds.js";
 import * as cores from "../../meta/homebrew-cores.js";
 import * as verified from "../../meta/homebrew-verified.js";
 import * as descriptions from "../../meta/homebrew-descriptions.js";
+import * as names from "../../meta/homebrew-names.js";
 import { RECOMMENDED } from "../../meta/homebrew-recommended.js";
 import { githubTracker, manualApps, sourcesChanged, refreshManual, totalSize } from "../homebrew.js";
 import { adoptFolders } from "../../meta/homebrew.js";
@@ -119,6 +122,13 @@ export function mountHomebrewApi(router, requireSession) {
     res.json({ ok: true, custom: descriptions.get(id) });
   }));
 
+  router.post("/api/homebrew/name", write(async (req, res) => {
+    const id = String(req.body?.id ?? "");
+    if (!(await known(id))) return res.status(404).json({ error: apiWord(req, "homebrew.noApp") });
+    names.set(id, { en: req.body?.en, ko: req.body?.ko });
+    res.json({ ok: true, custom: names.get(id) });
+  }));
+
   router.post("/api/homebrew/cores", write(async (req, res) => {
     const id = String(req.body?.id ?? "");
     if (!(await known(id))) return res.status(404).json({ error: apiWord(req, "homebrew.noApp") });
@@ -158,6 +168,11 @@ export function mountHomebrewApi(router, requireSession) {
 
   router.post("/api/homebrew/description/reset", write(async (req, res) => {
     descriptions.reset(String(req.body?.id ?? ""));
+    res.json({ ok: true });
+  }));
+
+  router.post("/api/homebrew/name/reset", write(async (req, res) => {
+    names.reset(String(req.body?.id ?? ""));
     res.json({ ok: true });
   }));
 

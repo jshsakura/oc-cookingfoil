@@ -42,7 +42,7 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
     "retro_core_enabled", "retro_core_source", "retro_core_repo", "agent_order", "agent_clear", "firmware_refresh", "vita_plugin_follow", "vita_plugin_check",
     "client_release_check", "denials_clear", "nsz_scan", "nsz_run", "nsz_run_files", "nsz_item", "library_verify_run", "library_dropbox_sweep",
     "description_set", "description_reset", "inbox_set",
-    "homebrew_follow", "homebrew_follow_recommended", "homebrew_asset", "homebrew_check", "homebrew_description_set", "homebrew_adopt",
+    "homebrew_follow", "homebrew_follow_recommended", "homebrew_asset", "homebrew_check", "homebrew_description_set", "homebrew_name_set", "homebrew_adopt",
     "homebrew_banner_set", "item_field_set",
     "featured_set", "library_suggestion_keep", "retro_pack_fill", "retro_pack_recovery_dismiss", "uploads_apply", "retro_core_system_set",
     "patch_set", "save_set", "content_move", "retro_game_name_set", "retro_game_details_set", "retro_ratings_refresh", "retro_variant_pick", "retro_trash_restore",

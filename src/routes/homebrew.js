@@ -93,6 +93,7 @@ import * as integrations from "../security/integrations.js";
 import { directUrl, forRequest } from "../security/download-links.js";
 import { requestLang } from "../meta/langs.js";
 import * as descriptions from "../meta/homebrew-descriptions.js";
+import * as names from "../meta/homebrew-names.js";
 import * as kinds from "../meta/homebrew-kinds.js";
 import * as cores from "../meta/homebrew-cores.js";
 import * as verified from "../meta/homebrew-verified.js";
@@ -381,6 +382,7 @@ export const defaultService = {
       .map((e) => ({
         ...e,
         ...(platformOfApp(e) === "esp32" ? {} : sizeFields(e)),
+        name: names.nameOf(e.id, lang, e.name),
         description: descriptions.describe(e.id, lang, e.description ?? null),
         kind: platformOfApp(e) === "esp32" ? e.kind : kinds.kindOf(e.id),
         forwarder_cores: cores.coresOf(e.id),
