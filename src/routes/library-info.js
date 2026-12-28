@@ -147,7 +147,7 @@ export async function webViews() {
     ...(patches ? ["patches"] : []),
     ...(saves ? ["saves"] : []),
     ...(homebrewEnabled() ? ["tools", "ports"] : []),
-    ...(esp32Enabled() ? ["esp32"] : []),
+    ...(esp32Enabled() ? ["esp32", "esp32-home", "esp32-games", "esp32-music"] : []),
     ...(vitaDir ? ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"] : []),
     ...(retro ? ["retro", "retro-home"] : []),
   ];
