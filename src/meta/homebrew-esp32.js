@@ -4,6 +4,8 @@
  *   wasm:     { platform: "esp32", kind: "wasm", file: "game.wasm", name?, description?, version?, author?, icon?, source_url? }
  *             (<= 256 KB, chip/board optional and chip-independent when omitted)
  *   foil:     as wasm, with file: "game.foil" (up to 4 GB): a full-screen game of CookingFoil OS, its pictures and sounds in it
+ *   music:    as wasm, with file: "song.opus" (or .mp3, .flac, .wav, up to 64 MB): a song for its player, which goes to its music
+ *             folder. The title, the artist and the cover it shows are the file's own tags
  *   firmware: { platform: "esp32", kind: "firmware", chip: "esp32s3", board?: "ws-amoled-175c",
  *               file: "app.bin", data?: "assets.bin", name?, description?, version?, author?, icon?, source_url? }
  *             (app.bin <= 5 MB; bootloader and partition files are never accepted)
@@ -11,14 +13,15 @@
  * Any of them may carry accounts: ["alice", "google:<sub>"]: only those accounts, on the web and on the
  * consoles they hold, are shown it or can fetch it. A list that cannot be read leaves the app out for everyone.
  */
-export const ESP32_KINDS = ["wasm", "foil", "firmware"];
+export const ESP32_KINDS = ["wasm", "foil", "music", "firmware"];
 export const WASM_MAX_BYTES = 256 * 1024;
 // The most a FAT32 card holds in one file. Whether a game fits is for the device to say: it has a card, or it has not.
 export const FOIL_MAX_BYTES = 0xffffffff;
+export const MUSIC_MAX_BYTES = 64 * 1024 * 1024;
 export const FIRMWARE_MAX_BYTES = 5 * 1024 * 1024;
 export const DATA_MAX_BYTES = 16 * 1024 * 1024;
 
-const MAX_BYTES = { wasm: WASM_MAX_BYTES, foil: FOIL_MAX_BYTES, firmware: FIRMWARE_MAX_BYTES };
+const MAX_BYTES = { wasm: WASM_MAX_BYTES, foil: FOIL_MAX_BYTES, music: MUSIC_MAX_BYTES, firmware: FIRMWARE_MAX_BYTES };
 
 const FILE_RE = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,23}$/;
@@ -56,6 +59,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
   if (typeof file !== "string" || !FILE_RE.test(file) || !names.includes(file)) return { error: "file" };
   if (kind === "wasm" && !/\.wasm$/i.test(file)) return { error: "file" };
   if (kind === "foil" && !/\.foil$/i.test(file)) return { error: "file" };
+  if (kind === "music" && !/\.(opus|mp3|flac|wav)$/i.test(file)) return { error: "file" };
   if (kind === "firmware" && (!/\.bin$/i.test(file) || FORBIDDEN_IMAGE_RE.test(file))) return { error: "file" };
 
   const appStat = statOf(file);

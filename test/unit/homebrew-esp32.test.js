@@ -315,6 +315,13 @@ test("approverName: the console's holder first, a Google account as google:<sub>
   assert.equal(approverName({}), null);
 });
 
+test("a song is an app of its own kind, in the formats the player reads", () => {
+  const read = (file, size = 100) => readEsp32Manifest({ platform: "esp32", kind: "music", file }, [file], () => ({ isFile: () => true, size }));
+  for (const file of ["a.opus", "a.mp3", "a.flac", "a.WAV"]) assert.equal(read(file).kind, "music", file);
+  for (const file of ["a.ogg", "a.foil", "a.exe"]) assert.equal(read(file).error, "file", file);
+  assert.equal(read("a.opus", 64 * 1024 * 1024 + 1).error, "file");
+});
+
 test("accounts that cannot be read, or an oversized .foil, leave the app out for everyone", () => {
   const read = (extra, size = 100) => readEsp32Manifest({ platform: "esp32", kind: "foil", file: "g.foil", ...extra }, ["g.foil"], () => ({ isFile: () => true, size }));
   for (const accounts of ["bob", [], [""], [1], null, {}]) assert.equal(read({ accounts }).error, "accounts");
