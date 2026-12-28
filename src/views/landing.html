@@ -1830,6 +1830,7 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
+          "esp32.music": "음악",
           "esp32.firmware": "펌웨어",
           "esp32.flashUsb": "USB 설치",
           "esp32.flashFullConfirm": (v) => `이 보드(${v})는 저장 공간을 나눈 방식이 이 펌웨어와 다릅니다. 설치하면 보드 안의 게임과 세이브가 모두 지워집니다. 계속하시겠습니까?`,
@@ -2218,6 +2219,7 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
+          "esp32.music": "Music",
           "esp32.firmware": "Firmware",
           "esp32.flashUsb": "USB Install",
           "esp32.flashFullConfirm": (v) => `This board (${v}) divides its storage differently from this firmware. Installing erases every game and save on it. Continue?`,
@@ -2605,6 +2607,7 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
+          "esp32.music": "音楽",
           "esp32.firmware": "ファームウェア",
           "esp32.flashUsb": "USBインストール",
           "esp32.flashFullConfirm": (v) => `このボード(${v})は、このファームウェアと保存領域の分け方が異なります。インストールすると、ボード内のゲームとセーブがすべて消去されます。続行しますか？`,
@@ -2992,6 +2995,7 @@
           "tab.esp32": "ESP32",
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
+          "esp32.music": "音樂",
           "esp32.firmware": "韌體",
           "esp32.flashUsb": "USB 安裝",
           "esp32.flashFullConfirm": (v) => `此開發板 (${v}) 的儲存空間劃分方式與此韌體不同。安裝後，開發板中的遊戲與存檔會全部清除。確定要繼續嗎？`,
@@ -5923,7 +5927,7 @@
           }
           return apps;
         }
-        const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.install_type === "esp32" ? (a.kind === "firmware" ? "esp32.firmware" : a.kind === "foil" ? "esp32.foil" : "esp32.wasm") : a.kind === "port" ? "tab.ports" : "tab.tools");
+        const kindName = (a) => t(a.install_type === "plugin" ? "tab.plugins" : a.install_type === "vpk" ? "tab.homebrew" : a.install_type === "esp32" ? (a.kind === "firmware" ? "esp32.firmware" : a.kind === "foil" ? "esp32.foil" : a.kind === "music" ? "esp32.music" : "esp32.wasm") : a.kind === "port" ? "tab.ports" : "tab.tools");
         const versionOf = (a) => { const v = a.display_version || a.version; return v && "v" + v.replace(/^v/i, ""); };
         // Where an app lands: under sdmc: on a Switch; a Vita plugin's path carries its own drive.
         const placeOf = (a) => (a.install_type === "plugin" ? a.install_path : a.install_dir ? `sdmc:/${a.install_dir}/` : a.install_path ? `sdmc:/${a.install_path}` : null);
