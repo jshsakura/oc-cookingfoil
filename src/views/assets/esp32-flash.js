@@ -24,6 +24,51 @@ export async function fetchPart(url, { tries = 8, waitMs = 5000 } = {}) {
   }
 }
 
+const hasFullFlash = ({ flash }) => Boolean(flash?.bootloader && flash?.partitions && flash?.ota_data);
+
+/** What goes where on the board, with the partition table `part`. */
+function planOf(app, part) {
+  const flash = app.flash;
+  const fileUrl = (name) => {
+    const f = (app.files ?? []).find((x) => x.path === name);
+    return f?.url || `/api/homebrew/${encodeURIComponent(app.id)}/file?path=${encodeURIComponent(name)}`;
+  };
+  const plan = [];
+  if (hasFullFlash(app)) {
+    plan.push({ offset: flash.bootloader.offset, url: fileUrl(flash.bootloader.file), boot: true });
+    plan.push({ offset: flash.partitions.offset, url: fileUrl(part.file), table: true });
+    plan.push({ offset: flash.ota_data.offset, url: fileUrl(flash.ota_data.file) });
+    if (flash.updater) plan.push({ offset: flash.updater.offset, url: fileUrl(flash.updater.file) });
+  }
+  plan.push({ offset: flash?.app_offset || "0x20000", url: app.download_url });
+  return plan;
+}
+
+/** The flash sizes `app` can be made one file for: ["16mb", "32mb"]. */
+export const imageSizes = (app) => (hasFullFlash(app) ? Object.keys(app.flash.partitions).filter((k) => k !== "offset") : []);
+
+// The size id in a bootloader's header, which has to be the board's own: with a smaller one the storage does not open.
+const SIZE_ID = { "4mb": 2, "8mb": 3, "16mb": 4, "32mb": 5 };
+
+/** `boot` for a flash of `size`, its appended SHA-256 made again. */
+async function bootFor(boot, size) {
+  const out = boot.slice();
+  out[3] = (out[3] & 0x0f) | (SIZE_ID[size] << 4);
+  if (out[23] === 1) out.set(new Uint8Array(await crypto.subtle.digest("SHA-256", out.subarray(0, out.length - 32))), out.length - 32);
+  return out;
+}
+
+/** Everything the USB install writes as one file, to be written at 0x0 by any ESP32 flashing tool. */
+export async function firmwareImage(app, size, fetchFile = fetchPart) {
+  const parts = await Promise.all(planOf(app, app.flash.partitions[size]).map(async (p) => {
+    const data = await fetchFile(p.url);
+    return { at: parseInt(p.offset, 16), data: p.boot ? await bootFor(data, size) : data };
+  }));
+  const image = new Uint8Array(Math.max(...parts.map((p) => p.at + p.data.length))).fill(0xff);
+  for (const p of parts) image.set(p.data, p.at);
+  return image;
+}
+
 /**
  * Installs `app` on the board behind `port`. `say(key, ...args)` tells each step and
  * `mayErase(label)` is asked before a board with another partition table is wiped.
@@ -32,12 +77,7 @@ export async function fetchPart(url, { tries = 8, waitMs = 5000 } = {}) {
 export async function flashBoard({ esptool, port, app, fetchFile = fetchPart, say, mayErase, connect = "default_reset" }) {
   const { ESPLoader, Transport } = esptool;
   const flash = app.flash ?? null;
-  const hasFull = Boolean(flash?.bootloader && flash?.partitions && flash?.ota_data);
-  const fileUrl = (name) => {
-    const f = (app.files ?? []).find((x) => x.path === name);
-    return f?.url || `/api/homebrew/${encodeURIComponent(app.id)}/file?path=${encodeURIComponent(name)}`;
-  };
-
+  const hasFull = hasFullFlash(app);
   const transport = new Transport(port, false);
   try {
     const loader = new ESPLoader({
@@ -60,14 +100,7 @@ export async function flashBoard({ esptool, port, app, fetchFile = fetchPart, sa
     const label = `${chipName} · ${partChoice?.label || size || "?"}`;
     say("esp32.flashDetected", label);
 
-    const plan = [];
-    if (hasFull) {
-      plan.push({ offset: flash.bootloader.offset, url: fileUrl(flash.bootloader.file) });
-      plan.push({ offset: flash.partitions.offset, url: fileUrl(partChoice.file), table: true });
-      plan.push({ offset: flash.ota_data.offset, url: fileUrl(flash.ota_data.file) });
-      if (flash.updater) plan.push({ offset: flash.updater.offset, url: fileUrl(flash.updater.file) });
-    }
-    plan.push({ offset: flash?.app_offset || "0x20000", url: app.download_url });
+    const plan = planOf(app, partChoice);
 
     // Everything is fetched before the board is touched.
     say("esp32.flashFetching", label);

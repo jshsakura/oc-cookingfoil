@@ -44,30 +44,40 @@ test('the USB install asks for the port in the click, and a picture comes back a
 });
 
 const file = (id: string, path: string) => ({ path, role: 'app', size: 4096, sha256: 'a'.repeat(64), url: `/api/homebrew/${id}/file?path=${path}` });
-const app = (id: string, kind: string, name: string, more = {}) => ({ id, install_type: 'esp32', platform: 'esp32', kind, name, size: 4096, icon_url: null, author: 'Someone', files: [file(id, 'a.bin')], download_url: `/api/homebrew/${id}/download`, released_at: '2026-11-01T00:00:00Z', ...more });
+const app = (id: string, kind: string, name: string, more = {}) => ({ id, install_type: 'esp32', platform: 'esp32', kind, name, file_name: kind === 'firmware' ? 'fw.bin' : `${id}.opus`, size: 4096, icon_url: null, author: 'Someone', files: [file(id, 'a.bin')], download_url: `/api/homebrew/${id}/download`, released_at: '2026-11-01T00:00:00Z', ...more });
 const APPS = [
-  app('m-000000000001', 'firmware', 'OS round', { chip: 'esp32s3', board: 'ws-amoled-175c', version: '0.2.0', flash: { partitions: { offset: '0x8000', '16mb': { file: 'p16.bin' }, '32mb': { file: 'p32.bin' } } } }),
-  app('m-000000000002', 'firmware', 'OS tablet', { chip: 'esp32p4', board: 'ws-p4-lcd-7b', version: '0.2.1', flash: { partitions: { offset: '0x8000', '32mb': { file: 'p32.bin' } } } }),
+  app('m-000000000001', 'firmware', 'OS round', { chip: 'esp32s3', board: 'ws-amoled-175c', version: '0.2.0', flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, partitions: { offset: '0x8000', '16mb': { file: 'p16.bin' }, '32mb': { file: 'p32.bin' } } } }),
+  app('m-000000000002', 'firmware', 'OS tablet', { chip: 'esp32p4', board: 'ws-p4-lcd-7b', version: '0.2.1', flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, partitions: { offset: '0x8000', '32mb': { file: 'p32.bin' } } } }),
   app('m-000000000003', 'foil', 'A Game'), app('m-000000000004', 'wasm', 'A Cart'),
   app('m-000000000005', 'music', 'First Song', { released_at: '2026-11-03T00:00:00Z' }), app('m-000000000006', 'music', 'Second Song', { released_at: '2026-11-02T00:00:00Z' }),
 ];
-// Half a second of silence.
-const WAV = (() => { const n = 4000, b = Buffer.alloc(44 + n, 128); b.write('RIFF', 0); b.writeUInt32LE(36 + n, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(8000, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(n, 40); return b; })();
+// Half a second of a tone, as Ogg Opus.
+const SONG = fs.readFileSync(path.join(import.meta.dirname, '..', 'fixtures', 'tone.opus'));
 
 test('ESP32 opens on a card for each board, and its games and records have views of their own', async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
   await signIn(page);
   await page.route('**/api/homebrew?*', (r) => r.fulfill({ json: { homebrew: new URL(r.request().url()).searchParams.get('platform') === 'esp32' ? APPS : [] } }));
   const heard: string[] = [];
-  await page.route('**/api/homebrew/m-*/download', (r) => { heard.push(r.request().url().split('/').at(-2)!); return r.fulfill({ contentType: 'audio/wav', body: WAV }); });
+  const firmware = ['m-000000000001', 'm-000000000002'];
+  await page.route('**/api/homebrew/m-*/download', (r) => { const id = r.request().url().split('/').at(-2)!; if (firmware.includes(id)) return r.fulfill({ body: Buffer.alloc(64, 1) }); heard.push(id); return r.fulfill({ contentType: 'audio/ogg', body: SONG }); });
   await page.goto('/#esp32');
-  await expect(page.locator('#subtabs [data-view]')).toHaveText(['펌웨어', '미리보기', '게임', '음악']);
-  await expect(page.locator('#esp32-boards .board-text b')).toHaveText(['ESP32-P4 7\u2033', 'ESP32-S3 1.75', 'ESP32-S3 1.75C']);
-  await expect(page.locator('#esp32-boards .board-ver')).toContainText(['0.2.1', '0.2.0', '0.2.0']);
-  await expect(page.locator('#esp32-stat-games')).toHaveText('2');
-  await page.locator('#esp32-stats [data-view="esp32-games"]').click();
-  await expect(page).toHaveURL(/#esp32-games$/);
-  await expect(page.locator('#esp32-games-list .name')).toHaveText(['A Cart', 'A Game']);
+  await expect(page.locator('#subtabs [data-view]')).toHaveText(['펌웨어', '미리보기', '홈브류', '음악']);
+  await expect(page.locator('#esp32-boards .board-text b')).toHaveText(['ESP32-P4 7\u2033', 'ESP32-S3 1.75 · 1.75C']);
+  await expect(page.locator('#esp32-boards .board-ver')).toContainText(['0.2.1', '0.2.0']);
+  await expect(page.locator('#esp32-stat-homebrew')).toHaveText('2');
+  // The same install as one file, for each flash size.
+  await page.route('**/api/homebrew/m-*/file?*', (r) => r.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(64, 1) }));
+  const round = page.locator('#esp32-boards .board').nth(1);
+  await round.locator('[data-icon="download"]').click();
+  await expect(round.locator('.esp-flash .btn')).toHaveText(['16MB', '32MB']);
+  const [file] = await Promise.all([page.waitForEvent('download'), round.locator('.esp-flash .btn').first().click()]);
+  expect(file.suggestedFilename()).toBe('fw-0.2.0-16mb.bin');
+  await expect(round.locator('code')).toHaveText('esptool --chip esp32s3 write-flash 0x0 fw-0.2.0-16mb.bin');
+  await page.locator('#esp32-stats [data-view="esp32-homebrew"]').click();
+  await expect(page).toHaveURL(/#esp32-homebrew$/);
+  await expect(page.locator('#esp32-homebrew-list .name')).toHaveText(['A Cart', 'A Game']);
+  // Another platform's games are not here: they are Retro's.
   await page.locator('#subtabs [data-view="esp32-home"]').click();
   await expect(page.locator('#esp32-rows .lp')).toHaveCount(2);
 

@@ -227,7 +227,7 @@ test("ESP32 icon returns small PNG when asked (WebP default intact) and files do
 test("webViews and landing template expose the ESP32 tab when ESP32 apps exist", async () => {
   assert.equal(esp32Enabled(), true);
   const views = await webViews();
-  assert.deepEqual(views.filter((v) => v.startsWith("esp32")), ["esp32", "esp32-home", "esp32-games", "esp32-music"]);
+  assert.deepEqual(views.filter((v) => v.startsWith("esp32")), ["esp32", "esp32-home", "esp32-homebrew", "esp32-music"]);
   const tpl = fillTemplate((await import("node:fs")).readFileSync(path.join(import.meta.dirname, "../../src/views/landing.html"), "utf8"));
   const shown = pageForViews(tpl, views);
   const hidden = pageForViews(tpl, ["games", "preview"]);

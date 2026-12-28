@@ -1240,7 +1240,7 @@
         .client-get { width: 100%; }
       }
       /* ESP32: one card a board, its own screen in its own shape, and the USB install on the card itself. */
-      .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; margin-bottom: 28px; }
+      .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; gap: 14px; margin-bottom: 28px; }
       .board { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
       .board-face { display: grid; place-items: center; height: 188px; border-radius: 14px; background: var(--sunk); }
       .board-face img { display: block; object-fit: cover; background: #000; border: 6px solid #17171b; box-shadow: 0 10px 24px rgba(var(--shadow-rgb), 0.28); }
@@ -1253,8 +1253,12 @@
       .board-ver { font-weight: 600; }
       .board-go { display: flex; gap: 8px; }
       .board-go .client-get { flex: 1; }
+      @media (max-width: 640px) { .board-go { flex-wrap: wrap; } .board-go .client-get { flex-basis: 100%; } .board-go .btn { flex: 1; } }
       .board-go .btn { background: var(--sunk); color: var(--ink); }
       .board .esp-flash { margin: 0; }
+      .board .esp-flash .board-go { flex-wrap: wrap; }
+      .board .esp-flash .btn { background: var(--surface); }
+      .board .esp-flash code { padding: 8px 10px; border-radius: 8px; background: var(--surface); font: 12px var(--font-mono); overflow-wrap: anywhere; user-select: all; }
       .note-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; margin-bottom: 18px; border-radius: 14px; background: var(--sunk); font-size: 13.5px; color: var(--secondary); word-break: keep-all; }
       .note-row[hidden] { display: none; }
       .toolbar + .note-row { margin-top: 14px; }
@@ -1282,9 +1286,11 @@
       .lp.on .lp-ring { opacity: 1; }
       .lp.on .lp-label { animation: lp-turn 5s linear infinite paused; }
       .lp.playing .lp-label { animation-play-state: running; }
+      .lp.wait .lp-play { animation: lp-wait 0.9s ease-in-out infinite alternate; }
+      @keyframes lp-wait { to { opacity: 0.55; } }
       @keyframes lp-turn { to { transform: rotate(360deg); } }
       @media (hover: none) { .lp-key { opacity: 0.85; } .lp.playing .lp-key { opacity: 0; } }
-      @media (prefers-reduced-motion: reduce) { .lp.on .lp-label { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .lp.on .lp-label, .lp.wait .lp-play { animation: none; } }
       .lp-info { display: block; width: 100%; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
       .lp-info b { display: block; font-size: 14.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .lp-info span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1657,7 +1663,7 @@
           <section class="panel stats-panel">
             <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
             <div class="stats" id="esp32-stats">
-              <button type="button" class="stat" data-view="esp32-games"><span class="label" data-i18n="tab.games"></span><span class="value sk" id="esp32-stat-games">—</span></button>
+              <button type="button" class="stat" data-view="esp32-homebrew"><span class="label" data-i18n="tab.homebrew"></span><span class="value sk" id="esp32-stat-homebrew">—</span></button>
               <button type="button" class="stat" data-view="esp32-music"><span class="label" data-i18n="esp32.music"></span><span class="value sk" id="esp32-stat-music">—</span></button>
               <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
@@ -1670,18 +1676,18 @@
           <p class="empty" id="esp32-home-empty" hidden></p>
         </div>
 
-        <div data-tab-panel="esp32-games" hidden>
-          <h2><span data-i18n="tab.games"></span><span class="rule"></span><span class="count" id="esp32-games-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="esp32-games-search" type="search" autocomplete="off" />
-          <select class="sort-select" id="esp32-games-sort" data-xsort="esp32-games">
+        <div data-tab-panel="esp32-homebrew" hidden>
+          <h2><span data-i18n="tab.homebrew"></span><span class="rule"></span><span class="count" id="esp32-homebrew-count">0</span></h2>
+          <div class="toolbar"><input class="search" id="esp32-homebrew-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="esp32-homebrew-sort" data-xsort="esp32-homebrew">
             <option value="updated" data-i18n="sort.added_desc"></option>
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
           </div>
           <div class="note-row" id="esp32-to-retro" hidden><span data-i18n="esp32.retroNote"></span><button type="button" class="btn" data-icon="arrowright" data-i18n="esp32.openRetro"></button></div>
-          <div class="games" id="esp32-games-list" aria-busy="true"></div>
-          <p class="empty" id="esp32-games-empty" hidden></p>
+          <div class="games" id="esp32-homebrew-list" aria-busy="true"></div>
+          <p class="empty" id="esp32-homebrew-empty" hidden></p>
         </div>
 
         <div data-tab-panel="esp32-music" hidden>
@@ -1933,7 +1939,7 @@
           "esp32.flashWrongChip": (got, want) => `연결된 칩(${got})이 이 펌웨어(${want})와 다릅니다.`,
           "esp32.flashUnknownSize": (sz) => `지원하지 않는 플래시 용량(${sz})입니다.`,
           "esp32.none": "<strong>아직 등록된 펌웨어가 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 펌웨어를 넣으면 여기에 나타납니다.",
-          "esp32-games.none": "<strong>아직 등록된 게임이 없습니다.</strong>관리자가 홈브류 폴더에 .foil 또는 WASM-4 게임을 넣으면 여기에 나타납니다.",
+          "esp32-homebrew.none": "<strong>아직 등록된 홈브류가 없습니다.</strong>관리자가 홈브류 폴더에 .foil 또는 WASM-4 앱을 넣으면 여기에 나타납니다.",
           "esp32-music.none": "<strong>아직 등록된 음악이 없습니다.</strong>관리자가 홈브류 폴더에 음악을 넣으면 여기에서 듣고 기기로 받을 수 있습니다.",
           "esp32.install": "CookingFoil OS 설치",
           "esp32.installHint": "PC의 Chrome이나 Edge에서 보드를 USB로 연결하고 설치합니다. 한 번 설치하면 다음 버전부터는 기기의 설정에서 Wi-Fi로 받습니다.",
@@ -1943,6 +1949,12 @@
           "esp32.screenP4": "7인치 터치 화면 1024×600",
           "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
           "esp32.sd": "SD 카드 사용 가능",
+          "esp32.fits": "16MB와 32MB 보드를 설치할 때 자동으로 구분합니다.",
+          "esp32.file": "파일로 설치",
+          "esp32.fileHint": "ESP32 설치 도구로 0x0 주소에 쓰는 파일 하나입니다. 처음 설치하는 보드에 씁니다. 보드의 내장 메모리에 맞는 파일을 고르십시오.",
+          "esp32.fileMaking": "파일을 만드는 중...",
+          "esp32.fileDone": "받았습니다. 보드를 연결하고 아래 명령으로 설치합니다.",
+          "esp32.fileFail": (m) => `파일을 만들지 못했습니다: ${m}`,
           "esp32.play": "재생",
           "esp32.pause": "일시정지",
           "esp32.cannotPlay": "이 브라우저에서 재생할 수 없는 곡입니다.",
@@ -2336,7 +2348,7 @@
           "esp32.flashWrongChip": (got, want) => `Connected chip (${got}) does not match this firmware (${want}).`,
           "esp32.flashUnknownSize": (sz) => `Unsupported flash size (${sz}).`,
           "esp32.none": "<strong>No firmware yet.</strong>It shows up here once the admin puts ESP32 firmware in the homebrew folder.",
-          "esp32-games.none": "<strong>No games yet.</strong>They show up here once the admin puts .foil or WASM-4 games in the homebrew folder.",
+          "esp32-homebrew.none": "<strong>No homebrew yet.</strong>It shows up here once the admin puts .foil or WASM-4 apps in the homebrew folder.",
           "esp32-music.none": "<strong>No music yet.</strong>Once the admin puts songs in the homebrew folder, you can listen here and get them on the device.",
           "esp32.install": "Install CookingFoil OS",
           "esp32.installHint": "Open this page in Chrome or Edge on a computer, connect the board over USB and install. After the first time, new versions arrive over Wi-Fi from the device's settings.",
@@ -2346,6 +2358,12 @@
           "esp32.screenP4": "7-inch touch screen, 1024×600",
           "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
           "esp32.sd": "Takes an SD card",
+          "esp32.fits": "Tells 16MB and 32MB boards apart by itself while installing.",
+          "esp32.file": "Install from a file",
+          "esp32.fileHint": "One file for any ESP32 flashing tool, written at address 0x0. Use it for a board's first install, and pick the one for the board's flash.",
+          "esp32.fileMaking": "Making the file...",
+          "esp32.fileDone": "Downloaded. Connect the board and install it with this command.",
+          "esp32.fileFail": (m) => `The file could not be made: ${m}`,
           "esp32.play": "Play",
           "esp32.pause": "Pause",
           "esp32.cannotPlay": "This browser cannot play this song.",
@@ -2738,7 +2756,7 @@
           "esp32.flashWrongChip": (got, want) => `接続されたチップ(${got})がこのファームウェア(${want})と一致しません。`,
           "esp32.flashUnknownSize": (sz) => `未対応のフラッシュ容量(${sz})です。`,
           "esp32.none": "<strong>ファームウェアはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 ファームウェアを入れるとここに表示されます。",
-          "esp32-games.none": "<strong>ゲームはまだありません。</strong>管理者が Homebrew フォルダーに .foil または WASM-4 のゲームを入れるとここに表示されます。",
+          "esp32-homebrew.none": "<strong>自作アプリはまだありません。</strong>管理者が Homebrew フォルダーに .foil または WASM-4 のアプリを入れるとここに表示されます。",
           "esp32-music.none": "<strong>音楽はまだありません。</strong>管理者が Homebrew フォルダーに曲を入れると、ここで聴いたり本体で受け取ったりできます。",
           "esp32.install": "CookingFoil OS のインストール",
           "esp32.installHint": "PC の Chrome または Edge でこのページを開き、ボードを USB で接続してインストールします。2 回目からは、本体の設定から Wi-Fi で新しいバージョンを受け取れます。",
@@ -2748,6 +2766,12 @@
           "esp32.screenP4": "7 インチタッチ画面 1024×600",
           "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
           "esp32.sd": "SD カード対応",
+          "esp32.fits": "インストール時に 16MB と 32MB のボードを自動で判別します。",
+          "esp32.file": "ファイルでインストール",
+          "esp32.fileHint": "ESP32 の書き込みツールで 0x0 番地に書き込む 1 つのファイルです。初めてインストールするボードに使います。ボードの内蔵メモリに合うファイルを選んでください。",
+          "esp32.fileMaking": "ファイルを作成中...",
+          "esp32.fileDone": "ダウンロードしました。ボードを接続し、次のコマンドでインストールします。",
+          "esp32.fileFail": (m) => `ファイルを作成できませんでした: ${m}`,
           "esp32.play": "再生",
           "esp32.pause": "一時停止",
           "esp32.cannotPlay": "このブラウザーでは再生できない曲です。",
@@ -3140,7 +3164,7 @@
           "esp32.flashWrongChip": (got, want) => `連線的晶片 (${got}) 與此韌體 (${want}) 不符。`,
           "esp32.flashUnknownSize": (sz) => `不支援的快閃記憶體容量 (${sz})。`,
           "esp32.none": "<strong>還沒有韌體。</strong>管理員將 ESP32 韌體放入自製軟體資料夾後，會顯示在這裡。",
-          "esp32-games.none": "<strong>還沒有遊戲。</strong>管理員將 .foil 或 WASM-4 遊戲放入自製軟體資料夾後，會顯示在這裡。",
+          "esp32-homebrew.none": "<strong>還沒有自製軟體。</strong>管理員將 .foil 或 WASM-4 應用放入自製軟體資料夾後，會顯示在這裡。",
           "esp32-music.none": "<strong>還沒有音樂。</strong>管理員將歌曲放入自製軟體資料夾後，可以在這裡聆聽，也能下載到裝置。",
           "esp32.install": "安裝 CookingFoil OS",
           "esp32.installHint": "在電腦上用 Chrome 或 Edge 開啟此頁，以 USB 連接開發板後安裝。安裝過一次之後，新版本可在裝置的設定中透過 Wi-Fi 取得。",
@@ -3150,6 +3174,12 @@
           "esp32.screenP4": "7 吋觸控螢幕 1024×600",
           "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
           "esp32.sd": "可使用 SD 卡",
+          "esp32.fits": "安裝時會自動辨識 16MB 與 32MB 開發板。",
+          "esp32.file": "以檔案安裝",
+          "esp32.fileHint": "可用任何 ESP32 燒錄工具寫入 0x0 位址的單一檔案，適用於首次安裝的開發板。請選擇符合開發板快閃記憶體的檔案。",
+          "esp32.fileMaking": "正在製作檔案...",
+          "esp32.fileDone": "已下載。請連接開發板，並以下列指令安裝。",
+          "esp32.fileFail": (m) => `無法製作檔案：${m}`,
           "esp32.play": "播放",
           "esp32.pause": "暫停",
           "esp32.cannotPlay": "此瀏覽器無法播放這首歌曲。",
@@ -3545,7 +3575,7 @@
         $("ports-search").placeholder = t("homebrew.search");
         for (const v of ["vita-games", "vita-saves"]) $(v + "-search").placeholder = t("vita.search");
         for (const v of ["vita-homebrew", "vita-plugins"]) $(v + "-search").placeholder = t("homebrew.search");
-        for (const v of ["esp32-games", "esp32-music"]) $(v + "-search").placeholder = t("homebrew.search");
+        for (const v of ["esp32-homebrew", "esp32-music"]) $(v + "-search").placeholder = t("homebrew.search");
         $("acct-btn").setAttribute("aria-label", t("action.menu"));
         $("acct-btn").title = t("action.menu");
         $("share-memo").placeholder = t("share.memo_ph");
@@ -5703,7 +5733,7 @@
         box.hidden = false;
         box.textContent = t("esp32.flashConnecting");
         // ?v: the copy browsers were once told to keep for an hour is not this one.
-        import("/assets/esp32-flash.js?v=2").then((m) => m.runEsp32UsbInstall(button, box, app, t, asked)).catch((err) => {
+        import("/assets/esp32-flash.js?v=3").then((m) => m.runEsp32UsbInstall(button, box, app, t, asked)).catch((err) => {
           box.hidden = false;
           box.textContent = t("esp32.flashFail", err?.message || String(err));
         });
@@ -6474,11 +6504,10 @@
         let apps = null;
         let retroShelves = null;
         const RETRO = ["gb", "gbc", "nes"];
-        // The boards the OS is made for. One firmware serves both round ones, told apart by their flash (the installer reads it).
+        // The boards the OS is made for. One firmware serves both round ones: the installer reads the flash and fits itself to it.
         const BOARDS = [
-          { board: "ws-p4-lcd-7b", size: "32mb", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", screen: "esp32.screenP4", sd: true },
-          { board: "ws-amoled-175c", size: "16mb", name: "ESP32-S3 1.75", face: "round", img: "esp32-round", screen: "esp32.screenRound", sd: true },
-          { board: "ws-amoled-175c", size: "32mb", name: "ESP32-S3 1.75C", face: "round", img: "esp32-round-c", screen: "esp32.screenRound" },
+          { board: "ws-p4-lcd-7b", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", facts: () => [t("esp32.screenP4"), `${t("esp32.storage", "32MB")} · ${t("esp32.sd")}`] },
+          { board: "ws-amoled-175c", name: "ESP32-S3 1.75 · 1.75C", face: "round", img: "esp32-round", facts: () => [t("esp32.screenRound"), t("esp32.fits")] },
         ];
         const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text == null ? {} : { textContent: text });
         const getJson = async (url) => {
@@ -6491,7 +6520,7 @@
         const load = async () => (apps ??= ((await getJson(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`))?.homebrew ?? [])
           .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
         const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
-        const gamesOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
+        const appsOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
         const newest = (list) => [...list].sort((x, y) => timeOf(y.released_at) - timeOf(x.released_at) || String(x.name).localeCompare(String(y.name), lang, { numeric: true }));
 
         function boardCard(app, b) {
@@ -6502,7 +6531,7 @@
           face.append(img);
           const text = el("div", "board-text");
           text.append(el("b", "", b?.name ?? app.name));
-          const facts = b ? [t(b.screen), [t("esp32.storage", b.size.replace("mb", "MB")), b.sd && t("esp32.sd")].filter(Boolean).join(" · ")] : [[app.chip?.toUpperCase(), app.board].filter(Boolean).join(" · ")];
+          const facts = b ? b.facts() : [[app.chip?.toUpperCase(), app.board].filter(Boolean).join(" · ")];
           for (const f of facts.filter(Boolean)) text.append(el("span", "", f));
           if (app.version) text.append(el("span", "board-ver", t("client.version", app.version, (app.size / 1048576).toFixed(1))));
           const box = el("div", "esp-flash"); box.hidden = true;
@@ -6510,51 +6539,102 @@
           const usb = el("button", "client-get", t("esp32.flashUsb")); usb.type = "button"; usb.dataset.icon = "upload";
           usb.setAttribute("aria-label", `${b?.name ?? app.name} ${t("esp32.flashUsb")}`);
           usb.addEventListener("click", () => usbInstall(usb, box, app));
-          const more = el("button", "btn", t("xm.more")); more.type = "button"; more.dataset.icon = "eye";
+          const save = el("button", "btn", t("esp32.file")); save.type = "button"; save.dataset.icon = "download";
+          save.addEventListener("click", () => offerFile(box, app));
+          const more = el("button", "btn", t("xm.more")); more.type = "button"; more.dataset.icon = "info";
           more.addEventListener("click", () => xmodal.show(homebrew.detail(app)));
-          go.append(usb, more);
+          go.append(usb, ...(app.flash?.partitions ? [save] : []), more);
           card.append(face, text, box, go);
           return card;
+        }
+        // The whole install as one file, for a browser without USB or a tool of one's own: one for each flash size.
+        function offerFile(box, app) {
+          const sizes = Object.keys(app.flash.partitions).filter((k) => k !== "offset");
+          const row = el("div", "board-go"), hint = el("p", "esp-flash-note", t("esp32.fileHint"));
+          for (const size of sizes) {
+            const b = el("button", "btn", size.replace("mb", "MB")); b.type = "button"; b.dataset.icon = "download";
+            b.addEventListener("click", async () => {
+              hint.textContent = t("esp32.fileMaking");
+              for (const x of row.children) x.disabled = true;
+              try {
+                const { firmwareImage } = await import("/assets/esp32-flash.js?v=3");
+                const url = URL.createObjectURL(new Blob([await firmwareImage(app, size)], { type: "application/octet-stream" }));
+                const a = el("a"); a.href = url;
+                a.download = `${app.file_name.replace(/\.bin$/i, "")}-${app.version ?? "latest"}-${size}.bin`;
+                a.click();
+                setTimeout(() => URL.revokeObjectURL(url), 60000);
+                hint.textContent = t("esp32.fileDone");
+                box.querySelector("code")?.remove();
+                box.append(el("code", "", `esptool --chip ${app.chip} write-flash 0x0 ${a.download}`));
+              } catch (err) { hint.textContent = t("esp32.fileFail", err?.message || String(err)); }
+              for (const x of row.children) x.disabled = false;
+            });
+            row.append(b);
+          }
+          box.replaceChildren(hint, row);
+          box.hidden = false;
         }
         // Each board's card in the table's order, then firmware for a board the table does not know.
         function boardCards() {
           const firmware = (apps ?? []).filter((a) => a.kind === "firmware");
-          const known = BOARDS.flatMap((b) => firmware.filter((a) => a.board === b.board && (!a.flash?.partitions || a.flash.partitions[b.size])).map((a) => [a, b]));
+          const known = BOARDS.flatMap((b) => firmware.filter((a) => a.board === b.board).map((a) => [a, b]));
           const shown = new Set(known.map(([a]) => a));
           return [...known, ...firmware.filter((a) => !shown.has(a)).map((a) => [a])].map(([a, b]) => boardCard(a, b));
         }
 
         // One song at a time, on every record that shows it. The next one on the page follows it.
+        const SILENCE = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
         const player = (() => {
           let audio = null, id = null;
           const cards = () => [...document.querySelectorAll('[data-tab-panel]:not([hidden]) .lp')];
           function sync() {
-            const part = audio?.duration > 0 ? audio.currentTime / audio.duration : 0;
+            const part = audio?.duration > 0 && audio.src !== SILENCE ? audio.currentTime / audio.duration : 0;
             for (const c of document.querySelectorAll(".lp")) {
-              const on = c.dataset.song === id, playing = on && !audio.paused;
-              c.classList.toggle("on", on); c.classList.toggle("playing", playing);
+              const on = c.dataset.song === id, wait = on && audio.src === SILENCE, playing = on && !wait && !audio.paused;
+              c.classList.toggle("on", on); c.classList.toggle("wait", wait); c.classList.toggle("playing", playing);
               c.querySelector(".lp-play").setAttribute("aria-label", `${c.dataset.name} ${t(playing ? "esp32.pause" : "esp32.play")}`);
               c.querySelector(".lp-ring circle + circle").style.strokeDashoffset = String(100 - (on ? part * 100 : 0));
             }
           }
-          function stop() { if (audio) { audio.pause(); audio.removeAttribute("src"); } id = null; sync(); }
-          function play(card) {
+          // The page's own copy of a decoded song, given back when another one plays.
+          let decoded = null;
+          const drop = () => { if (decoded) URL.revokeObjectURL(decoded); decoded = null; };
+          function stop() { if (audio) { id = null; audio.pause(); audio.removeAttribute("src"); drop(); } sync(); }
+          async function play(card) {
             if (!audio) {
               audio = new Audio();
               for (const e of ["play", "pause", "timeupdate"]) audio.addEventListener(e, sync);
               audio.addEventListener("ended", () => {
+                if (!id || audio.src === SILENCE) return;
                 const all = cards(), next = all[all.findIndex((c) => c.dataset.song === id) + 1];
                 if (next) play(next); else stop();
               });
             }
-            if (id === card.dataset.song) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
-            id = card.dataset.song;
-            audio.src = card.dataset.url;
-            audio.play().catch((err) => {
-              if (err?.name === "AbortError") return; // another song was picked first
+            const song = card.dataset.song;
+            if (id === song) {
+              if (audio.src === SILENCE) return; // still being read
+              if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+              return;
+            }
+            id = song;
+            try {
+              // A phone lets sound start only in the click itself: this one starts there, and the song follows on the same player.
+              audio.src = SILENCE;
+              audio.play().catch(() => {});
+              drop();
+              sync();
+              let url = card.dataset.url;
+              if (card.dataset.opus) {
+                url = await (await import("/assets/song.js")).songUrl(url);
+                if (id !== song) { URL.revokeObjectURL(url); return; }
+                decoded = url;
+              }
+              audio.src = url;
+              await audio.play();
+            } catch (err) {
+              if (id !== song || err?.name === "AbortError") return; // another song was picked first
               stop(); toast(t("esp32.cannotPlay"));
-            });
-            sync();
+            }
           }
           return { play, stop, sync };
         })();
@@ -6563,6 +6643,7 @@
         function record(a) {
           const c = el("div", "game lp");
           Object.assign(c.dataset, { song: a.id, name: a.name, url: a.download_url });
+          if (/\.opus$/i.test(a.file_name)) c.dataset.opus = "1";
           const disc = el("button", "lp-play"); disc.type = "button";
           const face = el("span", "lp-disc"), label = el("span", "lp-label");
           if (a.icon_url) {
@@ -6603,19 +6684,19 @@
             $("esp32-boards").replaceChildren(...cards);
             $("esp32-boards").setAttribute("aria-busy", "false");
             $("esp32-empty").hidden = cards.length > 0; $("esp32-empty").innerHTML = t("esp32.none");
-            countUp("games", gamesOf().length); countUp("music", songsOf().length);
+            countUp("homebrew", appsOf().length); countUp("music", songsOf().length);
             $("esp32-stat-size").classList.remove("sk");
             $("esp32-stat-size").textContent = fmtBytes(apps.reduce((n, a) => n + (Number(a.size) || 0), 0));
           },
           "esp32-home"() {
             const rows = [];
-            if (gamesOf().length) rows.push(shelf(t("tab.games"), gamesOf(), homebrew.shelfCard, "esp32-games"));
+            if (appsOf().length) rows.push(shelf(t("tab.homebrew"), appsOf(), homebrew.shelfCard, "esp32-homebrew"));
             if (songsOf().length) rows.push(shelf(t("esp32.music"), songsOf(), record, "esp32-music"));
             $("esp32-rows").replaceChildren(...rows, ...(retroShelves ?? []));
-            $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-games.none");
+            $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-homebrew.none");
             $("esp32-rows").setAttribute("aria-busy", "false");
           },
-          "esp32-games"() { homebrew.draw("esp32-games", gamesOf(), homebrew.shelfCard); },
+          "esp32-homebrew"() { homebrew.draw("esp32-homebrew", appsOf(), homebrew.shelfCard); },
           "esp32-music"() { homebrew.draw("esp32-music", songsOf(), record); },
         };
         function render(view) { DRAW[view](); player.sync(); }
@@ -6637,7 +6718,7 @@
             countUp("retro", d?.systems?.filter((s) => RETRO.includes(s.id)).reduce((n, s) => n + (s.romCount ?? 0), 0));
           }
         }
-        for (const view of ["esp32-games", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
+        for (const view of ["esp32-homebrew", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
         for (const b of document.querySelectorAll("#esp32-stats [data-view]")) {
           b.hidden = !available.has(b.dataset.view);
           b.addEventListener("click", () => showTab(b.dataset.view));
@@ -6655,13 +6736,13 @@
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-games", "esp32-music"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-homebrew", "esp32-music"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
         "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins",
-        esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-games": "tab.games", "esp32-music": "esp32.music" };
+        esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-homebrew": "tab.homebrew", "esp32-music": "esp32.music" };
       const TAB_HASH = { games: "all", preview: "preview", retro: "retro", "retro-home": "retro-home", patches: "patches", saves: "saves", tools: "tools", ports: "ports",
         "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins",
-        esp32: "esp32", "esp32-home": "esp32-home", "esp32-games": "esp32-games", "esp32-music": "esp32-music" };
+        esp32: "esp32", "esp32-home": "esp32-home", "esp32-homebrew": "esp32-homebrew", "esp32-music": "esp32-music" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
       let current = null;

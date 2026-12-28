@@ -25,6 +25,9 @@ files are in [`licenses/`](./licenses) in this repository.
 | jsqr (served to the browser as `/pair/qr.js`) | Apache-2.0 |
 | tabulator-tables (served to the admin page as `/admin/vendor/tabulator.min.*`) | MIT |
 
+Served to the browser from `src/views/assets/`: **ogg-opus-decoder** 1.7.5 (Ethan Halsall, MIT, https://github.com/eshaz/wasm-audio-decoders),
+which has libopus (Xiph.Org, BSD-3-Clause) in it, as `ogg-opus-decoder.js`.
+
 Most transitive dependencies are MIT, ISC, BSD-2-Clause, BSD-3-Clause or Apache-2.0. The
 exceptions are the prebuilt `@img/sharp-libvips-*` binaries (LGPL-3.0-or-later, see above) and
 `tslib` (0BSD). `npx license-checker --production` lists every package.
