@@ -1239,6 +1239,57 @@
         .client-icon { width: 52px; height: 52px; border-radius: 12px; }
         .client-get { width: 100%; }
       }
+      /* ESP32: one card a board, its own screen in its own shape, and the USB install on the card itself. */
+      .boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 14px; margin-bottom: 28px; }
+      .board { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+      .board-face { display: grid; place-items: center; height: 188px; border-radius: 14px; background: var(--sunk); }
+      .board-face img { display: block; object-fit: cover; background: #000; border: 6px solid #17171b; box-shadow: 0 10px 24px rgba(var(--shadow-rgb), 0.28); }
+      .board-face.round img { width: 158px; height: 158px; border-radius: 50%; }
+      .board-face.tablet img { width: min(88%, 244px); aspect-ratio: 640 / 375; border-radius: 12px; }
+      .board-face.plain img { width: 112px; height: 112px; border-radius: 24px; border: 0; background: var(--sunk); }
+      .board-text { display: grid; gap: 5px; flex: 1; align-content: start; }
+      .board-text b { font-size: 17px; font-weight: 800; }
+      .board-text span { font-size: 13.5px; color: var(--secondary); line-height: 1.45; word-break: keep-all; }
+      .board-ver { font-weight: 600; }
+      .board-go { display: flex; gap: 8px; }
+      .board-go .client-get { flex: 1; }
+      .board-go .btn { background: var(--sunk); color: var(--ink); }
+      .board .esp-flash { margin: 0; }
+      .note-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; margin-bottom: 18px; border-radius: 14px; background: var(--sunk); font-size: 13.5px; color: var(--secondary); word-break: keep-all; }
+      .note-row[hidden] { display: none; }
+      .toolbar + .note-row { margin-top: 14px; }
+      .note-row .btn { flex: none; }
+      /* A song is the record its console player spins: grooves, two gaps between songs, light from two sides, the cover as the label. */
+      .lp { min-width: 0; }
+      .lp-play { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+      .lp-play:focus-visible { outline: 3px solid var(--butter); outline-offset: 3px; }
+      .lp-disc { position: absolute; inset: 4%; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 16px rgba(var(--shadow-rgb), 0.3);
+        background:
+          conic-gradient(from 20deg, transparent 0 6%, rgba(255, 255, 255, 0.2) 12%, transparent 19% 56%, rgba(255, 255, 255, 0.16) 62%, transparent 69%),
+          radial-gradient(closest-side, transparent 73%, #050506 73.4% 75%, transparent 75.4% 86%, #050506 86.4% 88%, transparent 88.4%),
+          repeating-radial-gradient(circle, #18181b 0 1.5px, #0d0d0f 1.5px 3px); }
+      .lp-label { position: absolute; inset: 24%; border-radius: 50%; overflow: hidden; background: linear-gradient(120deg, #ffc23d 50%, #d69820 50%); }
+      .lp-label img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .lp-label::after { content: ""; position: absolute; inset: 0; margin: auto; width: 7%; height: 7%; min-width: 5px; min-height: 5px; border-radius: 50%; background: #0a0a0c; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+      .lp-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); opacity: 0; transition: opacity 0.2s ease; }
+      .lp-ring circle { fill: none; stroke-width: 1.8; stroke: var(--line2); }
+      .lp-ring circle + circle { stroke: var(--butter); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+      .lp-key { position: absolute; inset: 0; margin: auto; width: 27%; height: 27%; min-width: 34px; min-height: 34px; display: grid; place-items: center; border-radius: 50%; background: rgba(12, 12, 14, 0.72); color: #fff; opacity: 0; transition: opacity 0.15s ease; }
+      .lp-key svg { width: 46%; height: 46%; fill: currentColor; }
+      .lp-key .stop, .lp.playing .lp-key .go { display: none; }
+      .lp.playing .lp-key .stop { display: block; }
+      .lp-play:hover .lp-key, .lp-play:focus-visible .lp-key { opacity: 1; }
+      .lp.on .lp-ring { opacity: 1; }
+      .lp.on .lp-label { animation: lp-turn 5s linear infinite paused; }
+      .lp.playing .lp-label { animation-play-state: running; }
+      @keyframes lp-turn { to { transform: rotate(360deg); } }
+      @media (hover: none) { .lp-key { opacity: 0.85; } .lp.playing .lp-key { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .lp.on .lp-label { animation: none; } }
+      .lp-info { display: block; width: 100%; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; }
+      .lp-info b { display: block; font-size: 14.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lp-info span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .lp-info:hover b { text-decoration: underline; text-underline-offset: 3px; }
+      .lp-info:focus-visible { outline: 2px solid var(--butter); outline-offset: 2px; border-radius: 8px; }
       .toast-rack { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200; pointer-events: none; }
       .toast {
         display: flex; align-items: center; gap: 9px; width: max-content; max-width: calc(100vw - 32px); margin-inline: auto;
@@ -1599,16 +1650,51 @@
         </div>
 
         <div data-tab-panel="esp32" hidden>
-          <h2><span data-i18n="tab.esp32"></span><span class="rule"></span><span class="count" id="esp32-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="esp32-search" type="search" autocomplete="off" />
-          <select class="sort-select" id="esp32-sort" data-xsort="esp32">
+          <h2><span data-i18n="esp32.install"></span><span class="rule"></span></h2>
+          <p class="note-row" data-i18n="esp32.installHint"></p>
+          <div class="boards" id="esp32-boards" aria-busy="true"></div>
+          <p class="empty" id="esp32-empty" hidden></p>
+          <section class="panel stats-panel">
+            <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
+            <div class="stats" id="esp32-stats">
+              <button type="button" class="stat" data-view="esp32-games"><span class="label" data-i18n="tab.games"></span><span class="value sk" id="esp32-stat-games">—</span></button>
+              <button type="button" class="stat" data-view="esp32-music"><span class="label" data-i18n="esp32.music"></span><span class="value sk" id="esp32-stat-music">—</span></button>
+              <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
+              <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
+            </div>
+          </section>
+        </div>
+
+        <div data-tab-panel="esp32-home" hidden>
+          <div id="esp32-rows" aria-busy="true"></div>
+          <p class="empty" id="esp32-home-empty" hidden></p>
+        </div>
+
+        <div data-tab-panel="esp32-games" hidden>
+          <h2><span data-i18n="tab.games"></span><span class="rule"></span><span class="count" id="esp32-games-count">0</span></h2>
+          <div class="toolbar"><input class="search" id="esp32-games-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="esp32-games-sort" data-xsort="esp32-games">
             <option value="updated" data-i18n="sort.added_desc"></option>
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
           </div>
-          <div class="xlist" id="esp32-list" aria-busy="true"></div>
-          <p class="empty" id="esp32-empty" hidden></p>
+          <div class="note-row" id="esp32-to-retro" hidden><span data-i18n="esp32.retroNote"></span><button type="button" class="btn" data-icon="arrowright" data-i18n="esp32.openRetro"></button></div>
+          <div class="games" id="esp32-games-list" aria-busy="true"></div>
+          <p class="empty" id="esp32-games-empty" hidden></p>
+        </div>
+
+        <div data-tab-panel="esp32-music" hidden>
+          <h2><span data-i18n="esp32.music"></span><span class="rule"></span><span class="count" id="esp32-music-count">0</span></h2>
+          <div class="toolbar"><input class="search" id="esp32-music-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="esp32-music-sort" data-xsort="esp32-music">
+            <option value="updated" data-i18n="sort.added_desc"></option>
+            <option value="name" data-i18n="sort.name_asc"></option>
+            <option value="size" data-i18n="sort.size_desc"></option>
+          </select>
+          </div>
+          <div class="games" id="esp32-music-list" aria-busy="true"></div>
+          <p class="empty" id="esp32-music-empty" hidden></p>
         </div>
       </div>
 
@@ -1846,7 +1932,21 @@
           "esp32.flashFail": (m) => `설치 실패: ${m}`,
           "esp32.flashWrongChip": (got, want) => `연결된 칩(${got})이 이 펌웨어(${want})와 다릅니다.`,
           "esp32.flashUnknownSize": (sz) => `지원하지 않는 플래시 용량(${sz})입니다.`,
-          "esp32.none": "<strong>아직 등록된 ESP32 앱이 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 앱이나 펌웨어를 넣으면 여기에 나타납니다.",
+          "esp32.none": "<strong>아직 등록된 펌웨어가 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 펌웨어를 넣으면 여기에 나타납니다.",
+          "esp32-games.none": "<strong>아직 등록된 게임이 없습니다.</strong>관리자가 홈브류 폴더에 .foil 또는 WASM-4 게임을 넣으면 여기에 나타납니다.",
+          "esp32-music.none": "<strong>아직 등록된 음악이 없습니다.</strong>관리자가 홈브류 폴더에 음악을 넣으면 여기에서 듣고 기기로 받을 수 있습니다.",
+          "esp32.install": "CookingFoil OS 설치",
+          "esp32.installHint": "PC의 Chrome이나 Edge에서 보드를 USB로 연결하고 설치합니다. 한 번 설치하면 다음 버전부터는 기기의 설정에서 Wi-Fi로 받습니다.",
+          "esp32.retroStat": "레트로 (GB · GBC · FC)",
+          "esp32.retroNote": "게임보이, 게임보이 컬러, 패미컴 게임은 레트로에 있습니다. 기기의 스토어에서 바로 받을 수 있습니다.",
+          "esp32.openRetro": "레트로 열기",
+          "esp32.screenP4": "7인치 터치 화면 1024×600",
+          "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
+          "esp32.sd": "SD 카드 사용 가능",
+          "esp32.play": "재생",
+          "esp32.pause": "일시정지",
+          "esp32.cannotPlay": "이 브라우저에서 재생할 수 없는 곡입니다.",
+          "esp32.storage": (v) => `내장 메모리 ${v}`,
           "client.vitaTitle": "CookingFoil 클라이언트 (PS Vita)",
           "client.vitaHint": "VPK 를 받아 Vita 에 설치하면 앱 안에서 이 서버로 연결해 게임, 홈브류, 플러그인, 레트로를 받습니다.",
           "tab.plugins": "플러그인",
@@ -2235,7 +2335,21 @@
           "esp32.flashFail": (m) => `Install failed: ${m}`,
           "esp32.flashWrongChip": (got, want) => `Connected chip (${got}) does not match this firmware (${want}).`,
           "esp32.flashUnknownSize": (sz) => `Unsupported flash size (${sz}).`,
-          "esp32.none": "<strong>No ESP32 apps yet.</strong>They show up here once the admin puts an ESP32 cartridge or firmware in the homebrew folder.",
+          "esp32.none": "<strong>No firmware yet.</strong>It shows up here once the admin puts ESP32 firmware in the homebrew folder.",
+          "esp32-games.none": "<strong>No games yet.</strong>They show up here once the admin puts .foil or WASM-4 games in the homebrew folder.",
+          "esp32-music.none": "<strong>No music yet.</strong>Once the admin puts songs in the homebrew folder, you can listen here and get them on the device.",
+          "esp32.install": "Install CookingFoil OS",
+          "esp32.installHint": "Open this page in Chrome or Edge on a computer, connect the board over USB and install. After the first time, new versions arrive over Wi-Fi from the device's settings.",
+          "esp32.retroStat": "Retro (GB · GBC · NES)",
+          "esp32.retroNote": "Game Boy, Game Boy Color and NES games are under Retro. The device's store gets them directly.",
+          "esp32.openRetro": "Open Retro",
+          "esp32.screenP4": "7-inch touch screen, 1024×600",
+          "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
+          "esp32.sd": "Takes an SD card",
+          "esp32.play": "Play",
+          "esp32.pause": "Pause",
+          "esp32.cannotPlay": "This browser cannot play this song.",
+          "esp32.storage": (v) => `${v} flash`,
           "client.vitaTitle": "CookingFoil client (PS Vita)",
           "client.vitaHint": "Install the VPK on your Vita; the app connects to this server for games, homebrew, plugins and retro.",
           "tab.plugins": "Plugins",
@@ -2623,7 +2737,21 @@
           "esp32.flashFail": (m) => `インストール失敗: ${m}`,
           "esp32.flashWrongChip": (got, want) => `接続されたチップ(${got})がこのファームウェア(${want})と一致しません。`,
           "esp32.flashUnknownSize": (sz) => `未対応のフラッシュ容量(${sz})です。`,
-          "esp32.none": "<strong>ESP32 アプリはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 アプリやファームウェアを入れるとここに表示されます。",
+          "esp32.none": "<strong>ファームウェアはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 ファームウェアを入れるとここに表示されます。",
+          "esp32-games.none": "<strong>ゲームはまだありません。</strong>管理者が Homebrew フォルダーに .foil または WASM-4 のゲームを入れるとここに表示されます。",
+          "esp32-music.none": "<strong>音楽はまだありません。</strong>管理者が Homebrew フォルダーに曲を入れると、ここで聴いたり本体で受け取ったりできます。",
+          "esp32.install": "CookingFoil OS のインストール",
+          "esp32.installHint": "PC の Chrome または Edge でこのページを開き、ボードを USB で接続してインストールします。2 回目からは、本体の設定から Wi-Fi で新しいバージョンを受け取れます。",
+          "esp32.retroStat": "レトロ (GB · GBC · FC)",
+          "esp32.retroNote": "ゲームボーイ、ゲームボーイカラー、ファミコンのゲームはレトロにあります。本体のストアから直接受け取れます。",
+          "esp32.openRetro": "レトロを開く",
+          "esp32.screenP4": "7 インチタッチ画面 1024×600",
+          "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
+          "esp32.sd": "SD カード対応",
+          "esp32.play": "再生",
+          "esp32.pause": "一時停止",
+          "esp32.cannotPlay": "このブラウザーでは再生できない曲です。",
+          "esp32.storage": (v) => `内蔵メモリ ${v}`,
           "client.vitaTitle": "CookingFoil クライアント (PS Vita)",
           "client.vitaHint": "VPK を Vita にインストールすると、アプリがこのサーバーに接続してゲームや自作アプリ、プラグイン、レトロを受け取れます。",
           "tab.plugins": "プラグイン",
@@ -3011,7 +3139,21 @@
           "esp32.flashFail": (m) => `安裝失敗：${m}`,
           "esp32.flashWrongChip": (got, want) => `連線的晶片 (${got}) 與此韌體 (${want}) 不符。`,
           "esp32.flashUnknownSize": (sz) => `不支援的快閃記憶體容量 (${sz})。`,
-          "esp32.none": "<strong>還沒有 ESP32 應用。</strong>管理員將 ESP32 遊戲或韌體放入自製軟體資料夾後，會顯示在這裡。",
+          "esp32.none": "<strong>還沒有韌體。</strong>管理員將 ESP32 韌體放入自製軟體資料夾後，會顯示在這裡。",
+          "esp32-games.none": "<strong>還沒有遊戲。</strong>管理員將 .foil 或 WASM-4 遊戲放入自製軟體資料夾後，會顯示在這裡。",
+          "esp32-music.none": "<strong>還沒有音樂。</strong>管理員將歌曲放入自製軟體資料夾後，可以在這裡聆聽，也能下載到裝置。",
+          "esp32.install": "安裝 CookingFoil OS",
+          "esp32.installHint": "在電腦上用 Chrome 或 Edge 開啟此頁，以 USB 連接開發板後安裝。安裝過一次之後，新版本可在裝置的設定中透過 Wi-Fi 取得。",
+          "esp32.retroStat": "復古 (GB · GBC · FC)",
+          "esp32.retroNote": "Game Boy、Game Boy Color 與紅白機遊戲在復古分頁中，也可直接從裝置的商店下載。",
+          "esp32.openRetro": "開啟復古",
+          "esp32.screenP4": "7 吋觸控螢幕 1024×600",
+          "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
+          "esp32.sd": "可使用 SD 卡",
+          "esp32.play": "播放",
+          "esp32.pause": "暫停",
+          "esp32.cannotPlay": "此瀏覽器無法播放這首歌曲。",
+          "esp32.storage": (v) => `快閃記憶體 ${v}`,
           "client.vitaTitle": "CookingFoil 用戶端 (PS Vita)",
           "client.vitaHint": "把 VPK 安裝到 Vita 後，應用程式會連到此伺服器下載遊戲、自製軟體、外掛與復古遊戲。",
           "tab.plugins": "插件",
@@ -3403,7 +3545,7 @@
         $("ports-search").placeholder = t("homebrew.search");
         for (const v of ["vita-games", "vita-saves"]) $(v + "-search").placeholder = t("vita.search");
         for (const v of ["vita-homebrew", "vita-plugins"]) $(v + "-search").placeholder = t("homebrew.search");
-        $("esp32-search").placeholder = t("homebrew.search");
+        for (const v of ["esp32-games", "esp32-music"]) $(v + "-search").placeholder = t("homebrew.search");
         $("acct-btn").setAttribute("aria-label", t("action.menu"));
         $("acct-btn").title = t("action.menu");
         $("share-memo").placeholder = t("share.memo_ph");
@@ -5092,23 +5234,30 @@
               shelfControls(block, list, null);
               return block;
             });
-            rows.replaceChildren(...themeRows, ...d.systems.filter((s) => s.games.length).map((s) => {
-              const block = document.createElement("div"); block.className = "home-row";
-              const h = document.createElement("h2");
-              if (s.iconUrl) { const im = document.createElement("img"); im.className = "sys-icon"; im.src = s.iconUrl; im.alt = ""; im.loading = "lazy"; h.append(im); }
-              h.append(document.createTextNode(nameOf(s)));
-              const n = document.createElement("span"); n.className = "row-count"; n.textContent = s.romCount.toLocaleString();
-              h.append(n);
-              const list = document.createElement("div"); list.className = "recent";
-              list.append(...s.games.slice(0, SHELF_MAX).map(card));
-              // "See all" is that console's list.
-              const toList = () => { showTab("retro"); this.showSystem(s.id); };
-              list.append(seeAllCard(toList));
-              block.append(h, list);
-              shelfControls(block, list, (() => { const c = iconButton("", "arrowright", "", t("row.seeAll")); c.addEventListener("click", toList); return c; })());
-              return block;
-            }));
+            rows.replaceChildren(...themeRows, ...d.systems.filter((s) => s.games.length).map((s) => this.systemRow(s)));
             rows.setAttribute("aria-busy", "false");
+          },
+          // One console's best-rated games on a shelf; "see all" is that console's list.
+          systemRow(s) {
+            const block = document.createElement("div"); block.className = "home-row";
+            const h = document.createElement("h2");
+            if (s.iconUrl) { const im = document.createElement("img"); im.className = "sys-icon"; im.src = s.iconUrl; im.alt = ""; im.loading = "lazy"; h.append(im); }
+            h.append(document.createTextNode(nameOf(s)));
+            const n = document.createElement("span"); n.className = "row-count"; n.textContent = s.romCount.toLocaleString();
+            h.append(n);
+            const list = document.createElement("div"); list.className = "recent";
+            list.append(...s.games.slice(0, SHELF_MAX).map(card));
+            // "See all" is that console's list.
+            const toList = () => { showTab("retro"); this.showSystem(s.id); };
+            list.append(seeAllCard(toList));
+            block.append(h, list);
+            shelfControls(block, list, (() => { const c = iconButton("", "arrowright", "", t("row.seeAll")); c.addEventListener("click", toList); return c; })());
+            return block;
+          },
+          // The shelves of the consoles `ids` names, for another platform's preview. Null: the answer did not come.
+          async shelvesOf(ids) {
+            if (!systems) await this.open(); // cards name their console from the system list
+            try { return keepLabels(await getJson("/api/retro/home?limit=20")).systems.filter((s) => ids.includes(s.id) && s.games.length).map((s) => this.systemRow(s)); } catch { return null; }
           },
           async showSystem(id) {
             if (!systems) await this.open();
@@ -5496,18 +5645,7 @@
           flashBox.replaceChildren();
           usb.hidden = !usbApp;
           usb.disabled = false;
-          usb.onclick = usbApp ? () => {
-            // First of all, while the click still counts as one: the browser opens its port window for nothing else.
-            const asked = navigator.serial?.requestPort() ?? null;
-            asked?.catch(() => {}); // told by the installer
-            flashBox.hidden = false;
-            flashBox.textContent = t("esp32.flashConnecting");
-            // ?v: the copy browsers were once told to keep for an hour is not this one.
-            import("/assets/esp32-flash.js?v=2").then((m) => m.runEsp32UsbInstall(usb, flashBox, usbApp, t, asked)).catch((err) => {
-              flashBox.hidden = false;
-              flashBox.textContent = t("esp32.flashFail", err?.message || String(err));
-            });
-          } : null;
+          usb.onclick = usbApp ? () => usbInstall(usb, flashBox, usbApp) : null;
           openSheet("xmodal");
           // Keyboard users start on the X at the top (the close button at the bottom would scroll the window
           // down to it); a touch screen gets no focus at all, so nothing is zoomed or outlined.
@@ -5554,7 +5692,20 @@
         if (!sel.value) sel.value = "updated";
         sel.addEventListener("change", () => {
           try { localStorage.setItem(XSORT_KEY + view, sel.value); } catch { /* this visit only */ }
-          if (view === "patches" || view === "saves") extras.resort(view); else if (view.startsWith("vita-")) vita.resort(view); else if (view === "esp32") esp32.resort(view); else homebrew.resort(view);
+          if (view === "patches" || view === "saves") extras.resort(view); else if (view.startsWith("vita-")) vita.resort(view); else if (view.startsWith("esp32-")) esp32.resort(view); else homebrew.resort(view);
+        });
+      }
+      // Puts firmware on the board the click's port window picks; `box` tells how it goes.
+      function usbInstall(button, box, app) {
+        // First of all, while the click still counts as one: the browser opens its port window for nothing else.
+        const asked = navigator.serial?.requestPort() ?? null;
+        asked?.catch(() => {}); // told by the installer
+        box.hidden = false;
+        box.textContent = t("esp32.flashConnecting");
+        // ?v: the copy browsers were once told to keep for an hour is not this one.
+        import("/assets/esp32-flash.js?v=2").then((m) => m.runEsp32UsbInstall(button, box, app, t, asked)).catch((err) => {
+          box.hidden = false;
+          box.textContent = t("esp32.flashFail", err?.message || String(err));
         });
       }
       const xorder = (view) => $(view + "-sort").value || "updated";
@@ -6004,7 +6155,7 @@
           draw(view, (apps ?? []).filter((a) => (a.kind === "port" ? "port" : "tool") === kind));
         }
         // `of` as `view`'s rows, searched and sorted by its own toolbar. The Vita's homebrew and plugins are drawn by it too.
-        function draw(view, of) {
+        function draw(view, of, make = card) {
           const q = folded($(view + "-search").value.trim());
           const list = of
             .filter((a) => !q || [a.name, a.app, a.author, a.description].some((x) => folded(x).includes(q)))
@@ -6015,7 +6166,7 @@
               if (order === "size") return (Number(y.size) || 0) - (Number(x.size) || 0) || byName(x, y);
               return byName(x, y);
             });
-          $(view + "-list").replaceChildren(...list.map(card));
+          $(view + "-list").replaceChildren(...list.map(make));
           $(view + "-count").textContent = list.length.toLocaleString();
           $(view + "-empty").hidden = list.length > 0;
           $(view + "-empty").innerHTML = t(q ? "homebrew.empty" : view + ".none");
@@ -6060,13 +6211,13 @@
           const meta = document.createElement("div"); meta.className = "meta";
           const name = document.createElement("div"); name.className = "name"; name.textContent = a.name || a.app; name.title = name.textContent;
           const sub = document.createElement("div"); sub.className = "sub";
-          const pill = document.createElement("span"); pill.className = "pill base"; pill.textContent = t("tab.ports"); sub.appendChild(pill);
+          const pill = document.createElement("span"); pill.className = "pill base"; pill.textContent = kindName(a); sub.appendChild(pill);
           meta.append(name, sub);
           c.append(poster, meta);
           return c;
         }
         return {
-          load, open, portsNewestFirst, shelfCard, draw, skeleton,
+          load, open, portsNewestFirst, shelfCard, draw, skeleton, detail,
           resort(view) { if (apps) render(view); },
           nameOf: (app) => byApp(app)?.name || app,
           hasApp: (app) => apps === null || loadFailed ? null : Boolean(byApp(app)),
@@ -6318,30 +6469,184 @@
         return { open, resort(view) { if (apps) render(view); }, genresNamed() { if (current === "vita-games" && library) showCharts(); }, relabel() { apps = null; if (current?.startsWith("vita-")) open(current); } };
       })();
 
+      // ESP32: the OS for each board first, then what it plays: its games, its songs, and the retro games its emulators run.
       const esp32 = (() => {
         let apps = null;
-        const folded = (x) => String(x ?? "").normalize("NFC").toLowerCase();
-        async function load() {
-          if (apps) return apps;
+        let retroShelves = null;
+        const RETRO = ["gb", "gbc", "nes"];
+        // The boards the OS is made for. One firmware serves both round ones, told apart by their flash (the installer reads it).
+        const BOARDS = [
+          { board: "ws-p4-lcd-7b", size: "32mb", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", screen: "esp32.screenP4", sd: true },
+          { board: "ws-amoled-175c", size: "16mb", name: "ESP32-S3 1.75", face: "round", img: "esp32-round", screen: "esp32.screenRound", sd: true },
+          { board: "ws-amoled-175c", size: "32mb", name: "ESP32-S3 1.75C", face: "round", img: "esp32-round-c", screen: "esp32.screenRound" },
+        ];
+        const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text == null ? {} : { textContent: text });
+        const getJson = async (url) => {
           try {
-            const r = await fetch(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`, { headers: { Accept: "application/json" } });
-            apps = r.ok ? (await r.json()).homebrew ?? [] : [];
-          } catch { apps = []; }
-          return apps;
+            const r = await fetch(url, { headers: { Accept: "application/json" } });
+            return r.ok ? await r.json() : null;
+          } catch { return null; }
+        };
+        // The list's pictures are cut for a console's small screen; the page asks for the large ones.
+        const load = async () => (apps ??= ((await getJson(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`))?.homebrew ?? [])
+          .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
+        const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
+        const gamesOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
+        const newest = (list) => [...list].sort((x, y) => timeOf(y.released_at) - timeOf(x.released_at) || String(x.name).localeCompare(String(y.name), lang, { numeric: true }));
+
+        function boardCard(app, b) {
+          const card = el("article", "board");
+          const face = el("div", "board-face " + (b?.face ?? "plain"));
+          const img = el("img"); img.alt = ""; img.decoding = "async";
+          img.src = b ? `/assets/${b.img}.webp` : app.icon_url || coverPlaceholder();
+          face.append(img);
+          const text = el("div", "board-text");
+          text.append(el("b", "", b?.name ?? app.name));
+          const facts = b ? [t(b.screen), [t("esp32.storage", b.size.replace("mb", "MB")), b.sd && t("esp32.sd")].filter(Boolean).join(" · ")] : [[app.chip?.toUpperCase(), app.board].filter(Boolean).join(" · ")];
+          for (const f of facts.filter(Boolean)) text.append(el("span", "", f));
+          if (app.version) text.append(el("span", "board-ver", t("client.version", app.version, (app.size / 1048576).toFixed(1))));
+          const box = el("div", "esp-flash"); box.hidden = true;
+          const go = el("div", "board-go");
+          const usb = el("button", "client-get", t("esp32.flashUsb")); usb.type = "button"; usb.dataset.icon = "upload";
+          usb.setAttribute("aria-label", `${b?.name ?? app.name} ${t("esp32.flashUsb")}`);
+          usb.addEventListener("click", () => usbInstall(usb, box, app));
+          const more = el("button", "btn", t("xm.more")); more.type = "button"; more.dataset.icon = "eye";
+          more.addEventListener("click", () => xmodal.show(homebrew.detail(app)));
+          go.append(usb, more);
+          card.append(face, text, box, go);
+          return card;
         }
-        const render = () => homebrew.draw("esp32", (apps ?? []).filter((a) => !folded($("esp32-search").value.trim()) || [a.name, a.chip, a.board, a.author, a.description].some((x) => folded(x).includes(folded($("esp32-search").value.trim())))));
-        async function open() {
-          if (!apps) homebrew.skeleton("esp32");
-          await load();
-          render();
+        // Each board's card in the table's order, then firmware for a board the table does not know.
+        function boardCards() {
+          const firmware = (apps ?? []).filter((a) => a.kind === "firmware");
+          const known = BOARDS.flatMap((b) => firmware.filter((a) => a.board === b.board && (!a.flash?.partitions || a.flash.partitions[b.size])).map((a) => [a, b]));
+          const shown = new Set(known.map(([a]) => a));
+          return [...known, ...firmware.filter((a) => !shown.has(a)).map((a) => [a])].map(([a, b]) => boardCard(a, b));
         }
-        $("esp32-search").addEventListener("input", debounce(render, 120));
-        addEventListener("cf-art-changed", (e) => {
-          if (e.detail?.kind !== "homebrew") return;
-          apps = null;
-          if (current === "esp32") open();
-        });
-        return { open, resort() { if (apps) render(); }, relabel() { apps = null; if (current === "esp32") open(); } };
+
+        // One song at a time, on every record that shows it. The next one on the page follows it.
+        const player = (() => {
+          let audio = null, id = null;
+          const cards = () => [...document.querySelectorAll('[data-tab-panel]:not([hidden]) .lp')];
+          function sync() {
+            const part = audio?.duration > 0 ? audio.currentTime / audio.duration : 0;
+            for (const c of document.querySelectorAll(".lp")) {
+              const on = c.dataset.song === id, playing = on && !audio.paused;
+              c.classList.toggle("on", on); c.classList.toggle("playing", playing);
+              c.querySelector(".lp-play").setAttribute("aria-label", `${c.dataset.name} ${t(playing ? "esp32.pause" : "esp32.play")}`);
+              c.querySelector(".lp-ring circle + circle").style.strokeDashoffset = String(100 - (on ? part * 100 : 0));
+            }
+          }
+          function stop() { if (audio) { audio.pause(); audio.removeAttribute("src"); } id = null; sync(); }
+          function play(card) {
+            if (!audio) {
+              audio = new Audio();
+              for (const e of ["play", "pause", "timeupdate"]) audio.addEventListener(e, sync);
+              audio.addEventListener("ended", () => {
+                const all = cards(), next = all[all.findIndex((c) => c.dataset.song === id) + 1];
+                if (next) play(next); else stop();
+              });
+            }
+            if (id === card.dataset.song) { if (audio.paused) audio.play().catch(() => {}); else audio.pause(); return; }
+            id = card.dataset.song;
+            audio.src = card.dataset.url;
+            audio.play().catch((err) => {
+              if (err?.name === "AbortError") return; // another song was picked first
+              stop(); toast(t("esp32.cannotPlay"));
+            });
+            sync();
+          }
+          return { play, stop, sync };
+        })();
+        const RING = '<svg class="lp-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" pathLength="100"/><circle cx="50" cy="50" r="49" pathLength="100"/></svg>';
+        const KEY = '<span class="lp-key" aria-hidden="true"><svg class="go" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg><svg class="stop" viewBox="0 0 24 24"><path d="M6 4.5h4v15H6zM14 4.5h4v15h-4z"/></svg></span>';
+        function record(a) {
+          const c = el("div", "game lp");
+          Object.assign(c.dataset, { song: a.id, name: a.name, url: a.download_url });
+          const disc = el("button", "lp-play"); disc.type = "button";
+          const face = el("span", "lp-disc"), label = el("span", "lp-label");
+          if (a.icon_url) {
+            const img = el("img"); img.alt = ""; img.loading = "lazy"; img.decoding = "async";
+            img.src = a.icon_url;
+            img.addEventListener("error", () => img.remove()); // a plain label
+            label.append(img);
+          }
+          face.append(label);
+          disc.append(face);
+          disc.insertAdjacentHTML("beforeend", RING + KEY);
+          disc.addEventListener("click", () => player.play(c));
+          const info = el("button", "lp-info"); info.type = "button";
+          info.append(el("b", "", a.name), el("span", "", a.author || fmtBytes(a.size)));
+          info.addEventListener("click", () => xmodal.show(homebrew.detail(a)));
+          c.append(disc, info);
+          return c;
+        }
+
+        function shelf(title, list, make, view) {
+          const block = el("div", "home-row"), h = el("h2");
+          h.append(document.createTextNode(title), el("span", "row-count", list.length.toLocaleString()));
+          const row = el("div", "recent"); row.append(...newest(list).slice(0, SHELF_MAX).map(make));
+          const all = iconButton("", "arrowright", "", t("row.seeAll")); all.addEventListener("click", () => showTab(view));
+          block.append(h, row);
+          shelfControls(block, row, all);
+          return block;
+        }
+        const countUp = (id, n) => {
+          const e = $("esp32-stat-" + id);
+          if (n === undefined) { e.classList.remove("sk"); e.textContent = "—"; return; }
+          if (!e.classList.contains("sk")) { e.textContent = n.toLocaleString(); return; }
+          e.classList.remove("sk"); animateCount(e, n);
+        };
+        const DRAW = {
+          esp32() {
+            const cards = boardCards();
+            $("esp32-boards").replaceChildren(...cards);
+            $("esp32-boards").setAttribute("aria-busy", "false");
+            $("esp32-empty").hidden = cards.length > 0; $("esp32-empty").innerHTML = t("esp32.none");
+            countUp("games", gamesOf().length); countUp("music", songsOf().length);
+            $("esp32-stat-size").classList.remove("sk");
+            $("esp32-stat-size").textContent = fmtBytes(apps.reduce((n, a) => n + (Number(a.size) || 0), 0));
+          },
+          "esp32-home"() {
+            const rows = [];
+            if (gamesOf().length) rows.push(shelf(t("tab.games"), gamesOf(), homebrew.shelfCard, "esp32-games"));
+            if (songsOf().length) rows.push(shelf(t("esp32.music"), songsOf(), record, "esp32-music"));
+            $("esp32-rows").replaceChildren(...rows, ...(retroShelves ?? []));
+            $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-games.none");
+            $("esp32-rows").setAttribute("aria-busy", "false");
+          },
+          "esp32-games"() { homebrew.draw("esp32-games", gamesOf(), homebrew.shelfCard); },
+          "esp32-music"() { homebrew.draw("esp32-music", songsOf(), record); },
+        };
+        function render(view) { DRAW[view](); player.sync(); }
+        // What a view shows until its list is here.
+        function waiting(view) {
+          if (view === "esp32") return;
+          const box = $(view === "esp32-home" ? "esp32-rows" : view + "-list");
+          box.replaceChildren(...(view === "esp32-home" ? skeletonShelves(2) : skeletonCards(6)));
+          box.setAttribute("aria-busy", "true");
+        }
+        async function open(view) {
+          if (!apps) waiting(view);
+          const needsRetro = view === "esp32-home" && !retroShelves && available.has("retro");
+          await Promise.all([load(), needsRetro ? retro.shelvesOf(RETRO).then((r) => { retroShelves = r; }) : null]);
+          if (current !== view) return;
+          render(view);
+          if (view === "esp32") {
+            const d = available.has("retro") ? await getJson("/api/retro/systems") : null;
+            countUp("retro", d?.systems?.filter((s) => RETRO.includes(s.id)).reduce((n, s) => n + (s.romCount ?? 0), 0));
+          }
+        }
+        for (const view of ["esp32-games", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
+        for (const b of document.querySelectorAll("#esp32-stats [data-view]")) {
+          b.hidden = !available.has(b.dataset.view);
+          b.addEventListener("click", () => showTab(b.dataset.view));
+        }
+        $("esp32-to-retro").hidden = !available.has("retro");
+        $("esp32-to-retro").querySelector("button").addEventListener("click", () => showTab("retro"));
+        const again = () => { apps = null; retroShelves = null; if (current?.startsWith("esp32")) open(current); };
+        addEventListener("cf-art-changed", (e) => { if (e.detail?.kind === "homebrew") again(); });
+        return { open, resort(view) { if (apps) render(view); }, relabel: again, quiet: player.stop };
       })();
 
       // All games or the client preview: one at a time, remembered and linkable (#all, #preview).
@@ -6350,11 +6655,13 @@
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-games", "esp32-music"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
-        "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins", esp32: "tab.esp32" };
+        "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins",
+        esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-games": "tab.games", "esp32-music": "esp32.music" };
       const TAB_HASH = { games: "all", preview: "preview", retro: "retro", "retro-home": "retro-home", patches: "patches", saves: "saves", tools: "tools", ports: "ports",
-        "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins", esp32: "esp32" };
+        "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins",
+        esp32: "esp32", "esp32-home": "esp32-home", "esp32-games": "esp32-games", "esp32-music": "esp32-music" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
       let current = null;
@@ -6392,7 +6699,7 @@
         if (name === "retro-home") retro.openHome();
         if (name === "patches" || name === "saves") extras.open(name);
         if (name === "tools" || name === "ports") homebrew.open(name);
-        if (name === "esp32") esp32.open();
+        if (name.startsWith("esp32")) esp32.open(name); else esp32.quiet();
         if (name.startsWith("vita-")) vita.open(name);
       }
       document.querySelector(".tabs").addEventListener("click", (e) => {
