@@ -1096,7 +1096,7 @@
       .modal-wish[aria-pressed="true"] svg { fill: currentColor; }
       /* Editing: the header stays, the detail under it gives way to the edit page. */
       .modal.editing .body > :not(.modal-head):not(.edit-pane):not(.modal-actions) { display: none !important; }
-      .modal.editing #modal-download, .modal.editing #xm-download, .modal.editing #xm-usb, .modal.editing #xm-flash-box { display: none; }
+      .modal.editing #modal-download, .modal.editing #xm-download, .modal.editing #xm-play, .modal.editing #xm-usb, .modal.editing #xm-flash-box { display: none; }
       .edit-pane { animation: edit-in .22s ease; }
       @keyframes edit-in { from { opacity: 0; transform: translateY(8px); } }
       .arted-head .ef-langs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 100px; background: var(--sunk); }
@@ -1303,6 +1303,16 @@
       .lp-info span { display: block; margin-top: 2px; font-size: 12.5px; color: var(--secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .lp-info:hover b { text-decoration: underline; text-underline-offset: 3px; }
       .lp-info:focus-visible { outline: 2px solid var(--butter); outline-offset: 2px; border-radius: 8px; }
+      /* A .foil game over the whole page, in the shape of the device it was made for. */
+      .foil-play { position: fixed; inset: 0; z-index: 150; display: flex; flex-direction: column; background: #0c0c0f; color: #f4f4f6; user-select: none; -webkit-user-select: none; overscroll-behavior: contain; }
+      .foil-play[hidden] { display: none; }
+      .foil-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: max(12px, env(safe-area-inset-top)) 16px 8px 20px; }
+      .foil-top b { font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .foil-stage { flex: 1; min-height: 0; display: grid; place-items: center; padding: 8px 12px max(20px, env(safe-area-inset-bottom)); container-type: size; }
+      .foil-case { position: relative; width: min(100cqw, 100cqh, 700px); aspect-ratio: 1; border-radius: 50%; background: #000; border: clamp(6px, 1.6cqmin, 12px) solid #202026; box-shadow: 0 0 0 1px #33333b, 0 24px 60px rgba(0, 0, 0, 0.6); overflow: hidden; }
+      .foil-case canvas { display: block; width: 100%; height: 100%; touch-action: none; -webkit-touch-callout: none; }
+      .foil-case p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 18%; text-align: center; font-size: 15px; line-height: 1.5; color: #c9c9d1; pointer-events: none; word-break: keep-all; }
+      .foil-case p:empty { display: none; }
       .toast-rack { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 200; pointer-events: none; }
       .toast {
         display: flex; align-items: center; gap: 9px; width: max-content; max-width: calc(100vw - 32px); margin-inline: auto;
@@ -1711,6 +1721,11 @@
         </div>
       </div>
 
+      <div class="foil-play" id="foil-play" role="dialog" aria-modal="true" aria-labelledby="foil-name" hidden>
+        <div class="foil-top"><b id="foil-name"></b><button class="modal-x" id="foil-close" type="button" data-i18n-label="action.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="foil-stage"><div class="foil-case"><canvas id="foil-screen" width="466" height="466" aria-labelledby="foil-name"></canvas><p id="foil-say" role="status"></p></div></div>
+      </div>
+
       <div class="footer">
         <p>
           <span class="foot-name wordmark" aria-label="CookingFoil">cookingfoil<span class="dot">.</span></span> <code id="version">v?</code>
@@ -1786,6 +1801,7 @@
           <div id="xm-sections"></div>
           <div class="esp-flash" id="xm-flash-box" hidden></div>
           <div class="modal-actions">
+            <button class="btn" id="xm-play" type="button" hidden data-icon="play" data-i18n="esp32.playGame"></button>
             <button class="btn" id="xm-usb" type="button" hidden data-i18n="esp32.flashUsb"></button>
             <a class="btn" id="xm-download" href="#" download data-i18n="extras.download"></a>
             <div class="edit-danger" hidden></div>
@@ -1957,6 +1973,9 @@
           "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
           "esp32.sd": "SD 카드",
           "esp32.fits": "16MB · 32MB 자동 구분",
+          "esp32.playGame": "실행",
+          "esp32.gameLoading": "게임을 불러오는 중...",
+          "esp32.gameFailed": (m) => `게임을 실행하지 못했습니다: ${m}`,
           "esp32.ota": "OTA 업데이트 지원",
           "esp32.file": "파일로 설치",
           "esp32.fileHint": "ESP32 설치 도구로 0x0 주소에 쓰는 파일 하나입니다. 처음 설치하는 보드에 씁니다. 보드의 내장 메모리에 맞는 파일을 고르십시오.",
@@ -2366,6 +2385,9 @@
           "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
           "esp32.sd": "SD card",
           "esp32.fits": "16MB · 32MB, told apart",
+          "esp32.playGame": "Play",
+          "esp32.gameLoading": "Loading the game...",
+          "esp32.gameFailed": (m) => `The game could not run: ${m}`,
           "esp32.ota": "OTA updates",
           "esp32.file": "Install from a file",
           "esp32.fileHint": "One file for any ESP32 flashing tool, written at address 0x0. Use it for a board's first install, and pick the one for the board's flash.",
@@ -2774,6 +2796,9 @@
           "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
           "esp32.sd": "SD カード",
           "esp32.fits": "16MB · 32MB 自動判別",
+          "esp32.playGame": "プレイ",
+          "esp32.gameLoading": "ゲームを読み込み中...",
+          "esp32.gameFailed": (m) => `ゲームを実行できませんでした: ${m}`,
           "esp32.ota": "OTA アップデート対応",
           "esp32.file": "ファイルでインストール",
           "esp32.fileHint": "ESP32 の書き込みツールで 0x0 番地に書き込む 1 つのファイルです。初めてインストールするボードに使います。ボードの内蔵メモリに合うファイルを選んでください。",
@@ -3182,6 +3207,9 @@
           "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
           "esp32.sd": "SD 卡",
           "esp32.fits": "16MB · 32MB 自動辨識",
+          "esp32.playGame": "開始遊玩",
+          "esp32.gameLoading": "正在載入遊戲...",
+          "esp32.gameFailed": (m) => `無法執行遊戲：${m}`,
           "esp32.ota": "支援 OTA 更新",
           "esp32.file": "以檔案安裝",
           "esp32.fileHint": "可用任何 ESP32 燒錄工具寫入 0x0 位址的單一檔案，適用於首次安裝的開發板。請選擇符合開發板快閃記憶體的檔案。",
@@ -5635,7 +5663,7 @@
           draw();
         }
         const edit = editPage("xmodal");
-        function show({ icon, title, sub, pills = [], check = null, meta = [], desc = "", source = null, where = null, sections = [], download = null, usbApp = null, banner = null, shots = [], art = null }) {
+        function show({ icon, title, sub, pills = [], check = null, meta = [], desc = "", source = null, where = null, sections = [], download = null, playApp = null, usbApp = null, banner = null, shots = [], art = null }) {
           paintPictures({ icon, banner, shots });
           paintArt(art, icon);
           edit.offer(art ? {
@@ -5682,6 +5710,9 @@
           flashBox.replaceChildren();
           usb.hidden = !usbApp;
           usb.disabled = false;
+          const play = $("xm-play");
+          play.hidden = !playApp;
+          play.onclick = playApp ? () => foilPlayer.open(playApp) : null;
           usb.onclick = usbApp ? () => usbInstall(usb, flashBox, usbApp) : null;
           openSheet("xmodal");
           // Keyboard users start on the X at the top (the close button at the bottom would scroll the window
@@ -5745,6 +5776,49 @@
           box.textContent = t("esp32.flashFail", err?.message || String(err));
         });
       }
+      // A .foil game played here: the same file, the same pixels as on the device (assets/foil-play.js).
+      const foilPlayer = (() => {
+        const box = $("foil-play"), say = $("foil-say");
+        let stop = null, turn = 0, before = null;
+        function close() {
+          if (box.hidden) return;
+          turn++;
+          stop?.(); stop = null;
+          box.hidden = true;
+          document.body.style.overflow = "";
+          before?.focus({ preventScroll: true });
+        }
+        async function open(app) {
+          const mine = ++turn;
+          // Made in the click: a phone lets sound begin nowhere else, and plays it with its ring switch off only when told so.
+          let sound = null;
+          try {
+            if (navigator.audioSession) navigator.audioSession.type = "playback";
+            sound = new AudioContext({ sampleRate: 32000 });
+            sound.resume().catch(() => {});
+          } catch { /* it plays without sound */ }
+          before = document.activeElement;
+          $("foil-name").textContent = app.name;
+          say.textContent = t("esp32.gameLoading");
+          $("foil-screen").getContext("2d").clearRect(0, 0, 466, 466);
+          box.hidden = false;
+          document.body.style.overflow = "hidden";
+          $("foil-close").focus({ preventScroll: true });
+          const failed = (err) => { if (mine === turn) say.textContent = t("esp32.gameFailed", err?.message || String(err)); };
+          try {
+            const { playFoil } = await import("/assets/foil-play.js");
+            if (mine !== turn) { sound?.close(); return; }
+            const end = await playFoil({ url: app.download_url, key: `cookingfoil:foil:${app.id}`, screen: $("foil-screen"), sound, onEnd: failed });
+            if (mine !== turn) { end(); return; }
+            stop = end;
+            say.textContent = "";
+          } catch (err) { sound?.close().catch(() => {}); failed(err); }
+        }
+        $("foil-close").addEventListener("click", close);
+        // First to hear it, or the window behind would close too.
+        addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) { e.stopImmediatePropagation(); close(); } }, true);
+        return { open };
+      })();
       const xorder = (view) => $(view + "-sort").value || "updated";
 
       // What the delete button on an edit page does, per kind. text() is read when the question opens, so it follows the language.
@@ -6158,6 +6232,7 @@
             // A folder app is its whole folder (or the zip it is kept as); the .nro alone would not run.
             download: a.bundle_url || a.archive?.url || a.download_url,
             usbApp: a.platform === "esp32" && a.kind === "firmware" ? a : null,
+            playApp: a.platform === "esp32" && a.kind === "foil" ? a : null,
             banner: a.banner_url || null,
             shots: Array.isArray(a.screenshots) ? a.screenshots : [],
             art: a.install_type === "plugin" ? null : { kind: "homebrew", id: a.id, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },

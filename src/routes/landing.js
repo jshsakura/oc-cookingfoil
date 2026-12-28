@@ -33,7 +33,7 @@ import { webViews } from "./library-info.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // The names the page's buttons may use (landing.html, BTN_ICON_FOR and data-icon), and the retro preview's row icons.
-const BUTTON_ICON_NAMES = ["download", "x", "refresh", "file", "folder", "upload", "save", "undo", "arrowright", "chevleft", "chevright", "trash", "check", ...ROW_ICON_NAMES];
+const BUTTON_ICON_NAMES = ["download", "x", "refresh", "file", "folder", "upload", "save", "undo", "arrowright", "chevleft", "play", "info", "chevright", "trash", "check", ...ROW_ICON_NAMES];
 const TEMPLATE_PATH = path.join(__dirname, "../views/landing.html");
 // The chat widget is drawn with the admin page's token names; here they map to the web page's.
 const WEB_CHAT_CSS = `${CHAT_WIDGET_CSS}
