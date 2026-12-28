@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const text = await readFile(new URL("../../src/views/assets/esp32-flash.js", import.meta.url), "utf8");
-const { flashBoard, fetchPart } = await import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
+const { flashBoard, fetchPart, firmwareImage, imageSizes } = await import(`data:text/javascript;base64,${Buffer.from(text).toString("base64")}`);
 const library = await readFile(new URL("../../src/views/assets/esptool.js", import.meta.url), "utf8");
 
 const table = new Uint8Array(3072).fill(7);
@@ -97,4 +97,17 @@ test("a server that is starting is waited out, a missing file is not", async (t)
   await assert.rejects(fetchPart("x", { waitMs: 1 }), /HTTP 404/);
   answers.length = 0; answers.push(503, 503, 200);
   await assert.rejects(fetchPart("x", { waitMs: 1, tries: 2 }), /HTTP 503/);
+});
+
+test("one file holds what the USB install writes, with the bootloader told the board's flash size", async () => {
+  const { createHash } = await import("node:crypto");
+  const boot = new Uint8Array(64); boot[0] = 0xe9; boot[3] = 0x5f; boot[23] = 1;
+  const parts = { boot, table, table16, ota: new Uint8Array(4).fill(3), updater: new Uint8Array(4).fill(4), app: new Uint8Array(4).fill(5) };
+  assert.deepEqual(imageSizes(app), ["16mb", "32mb"]);
+  const image = await firmwareImage(app, "16mb", async (url) => parts[url]);
+  assert.equal(image.length, 0x520004);
+  assert.equal(image[3], 0x4f);
+  assert.deepEqual(Buffer.from(image.subarray(32, 64)), createHash("sha256").update(image.subarray(0, 32)).digest());
+  assert.deepEqual([image[64], image[0x8000], image[0xf000], image[0x20000], image[0x520000]], [0xff, 6, 3, 5, 4]);
+  assert.equal(boot[3], 0x5f);
 });

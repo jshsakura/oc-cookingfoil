@@ -136,7 +136,8 @@ async function encode(key, views) {
       params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5 },
     }),
   ]);
-  const encoded = { identity, gzip, br, etag, csp: policy(scriptHashes(identity.toString())) };
+  // WebAssembly: the ESP32 songs' decoder (assets/song.js). Scripts from text stay refused.
+  const encoded = { identity, gzip, br, etag, csp: policy([...scriptHashes(identity.toString()), "'wasm-unsafe-eval'"]) };
   debug.log(
     "landing: encoded for %s (identity=%d B, gzip=%d B, br=%d B)",
     key || "(relative)", identity.length, gzip.length, br.length

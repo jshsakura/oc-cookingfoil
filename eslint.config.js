@@ -15,6 +15,7 @@ const IGNORED = [
   "playwright-report/**",
   "public/vendor/**",
   "src/views/assets/esptool.js",
+  "src/views/assets/ogg-opus-decoder.js",
 ];
 
 export default [
@@ -48,7 +49,7 @@ export default [
   },
   {
     // Browser modules served under /assets/ and /ra-link.
-    files: ["src/views/ra-link.js", "src/views/assets/esp32-flash.js"],
+    files: ["src/views/ra-link.js", "src/views/assets/esp32-flash.js", "src/views/assets/song.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.browser } },
   },
   {
