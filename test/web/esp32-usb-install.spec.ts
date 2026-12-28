@@ -46,7 +46,7 @@ test('the USB install asks for the port in the click, and a picture comes back a
 const file = (id: string, path: string) => ({ path, role: 'app', size: 4096, sha256: 'a'.repeat(64), url: `/api/homebrew/${id}/file?path=${path}` });
 const app = (id: string, kind: string, name: string, more = {}) => ({ id, install_type: 'esp32', platform: 'esp32', kind, name, file_name: kind === 'firmware' ? 'fw.bin' : `${id}.opus`, size: 4096, icon_url: null, author: 'Someone', files: [file(id, 'a.bin')], download_url: `/api/homebrew/${id}/download`, released_at: '2026-11-01T00:00:00Z', ...more });
 const APPS = [
-  app('m-000000000001', 'firmware', 'OS round', { chip: 'esp32s3', board: 'ws-amoled-175c', version: '0.2.0', flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, partitions: { offset: '0x8000', '16mb': { file: 'p16.bin' }, '32mb': { file: 'p32.bin' } } } }),
+  app('m-000000000001', 'firmware', 'OS round', { chip: 'esp32s3', board: 'ws-amoled-175c', version: '0.2.0', flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, updater: { file: 'u.bin', offset: '0x520000' }, partitions: { offset: '0x8000', '16mb': { file: 'p16.bin' }, '32mb': { file: 'p32.bin' } } } }),
   app('m-000000000002', 'firmware', 'OS tablet', { chip: 'esp32p4', board: 'ws-p4-lcd-7b', version: '0.2.1', flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, partitions: { offset: '0x8000', '32mb': { file: 'p32.bin' } } } }),
   app('m-000000000003', 'foil', 'A Game'), app('m-000000000004', 'wasm', 'A Cart'),
   app('m-000000000005', 'music', 'First Song', { released_at: '2026-11-03T00:00:00Z' }), app('m-000000000006', 'music', 'Second Song', { released_at: '2026-11-02T00:00:00Z' }),
@@ -65,6 +65,8 @@ test('ESP32 opens on a card for each board, and its games and records have views
   await expect(page.locator('#subtabs [data-view]')).toHaveText(['펌웨어', '미리보기', '홈브류', '음악']);
   await expect(page.locator('#esp32-boards .board-text b')).toHaveText(['ESP32-P4 7\u2033', 'ESP32-S3 1.75 · 1.75C']);
   await expect(page.locator('#esp32-boards .board-ver')).toContainText(['0.2.1', '0.2.0']);
+  // Only a firmware that brings its updater says it updates itself.
+  await expect(page.locator('#esp32-boards .board .ota')).toHaveText(['OTA 업데이트 지원']);
   await expect(page.locator('#esp32-stat-homebrew')).toHaveText('2');
   // The same install as one file, for each flash size.
   await page.route('**/api/homebrew/m-*/file?*', (r) => r.fulfill({ contentType: 'application/octet-stream', body: Buffer.alloc(64, 1) }));

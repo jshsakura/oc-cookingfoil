@@ -1250,7 +1250,12 @@
       .board-text { display: grid; gap: 5px; flex: 1; align-content: start; }
       .board-text b { font-size: 17px; font-weight: 800; }
       .board-text span { font-size: 13.5px; color: var(--secondary); line-height: 1.45; word-break: keep-all; }
-      .board-ver { font-weight: 600; }
+      .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .board-text .board-ver { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .board-marks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+      .board-marks span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; background: var(--sunk); font-size: 12px; font-weight: 600; }
+      .board-marks .ota { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
+      .board-marks .bi { width: 12px; height: 12px; }
       .board-go { display: flex; gap: 8px; }
       .board-go .client-get { flex: 1; }
       @media (max-width: 640px) { .board-go { flex-wrap: wrap; } .board-go .client-get { flex-basis: 100%; } .board-go .btn { flex: 1; } }
@@ -1942,14 +1947,15 @@
           "esp32-homebrew.none": "<strong>아직 등록된 홈브류가 없습니다.</strong>관리자가 홈브류 폴더에 .foil 또는 WASM-4 앱을 넣으면 여기에 나타납니다.",
           "esp32-music.none": "<strong>아직 등록된 음악이 없습니다.</strong>관리자가 홈브류 폴더에 음악을 넣으면 여기에서 듣고 기기로 받을 수 있습니다.",
           "esp32.install": "CookingFoil OS 설치",
-          "esp32.installHint": "PC의 Chrome이나 Edge에서 보드를 USB로 연결하고 설치합니다. 한 번 설치하면 다음 버전부터는 기기의 설정에서 Wi-Fi로 받습니다.",
+          "esp32.installHint": "PC의 Chrome이나 Edge에서 USB로 한 번만 설치합니다. 다음 버전부터는 기기의 설정에서 Wi-Fi로 업데이트합니다.",
           "esp32.retroStat": "레트로 (GB · GBC · FC)",
           "esp32.retroNote": "게임보이, 게임보이 컬러, 패미컴 게임은 레트로에 있습니다. 기기의 스토어에서 바로 받을 수 있습니다.",
           "esp32.openRetro": "레트로 열기",
           "esp32.screenP4": "7인치 터치 화면 1024×600",
           "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
-          "esp32.sd": "SD 카드 사용 가능",
-          "esp32.fits": "16MB와 32MB 보드를 설치할 때 자동으로 구분합니다.",
+          "esp32.sd": "SD 카드",
+          "esp32.fits": "16MB · 32MB 자동 구분",
+          "esp32.ota": "OTA 업데이트 지원",
           "esp32.file": "파일로 설치",
           "esp32.fileHint": "ESP32 설치 도구로 0x0 주소에 쓰는 파일 하나입니다. 처음 설치하는 보드에 씁니다. 보드의 내장 메모리에 맞는 파일을 고르십시오.",
           "esp32.fileMaking": "파일을 만드는 중...",
@@ -1958,7 +1964,6 @@
           "esp32.play": "재생",
           "esp32.pause": "일시정지",
           "esp32.cannotPlay": "이 브라우저에서 재생할 수 없는 곡입니다.",
-          "esp32.storage": (v) => `내장 메모리 ${v}`,
           "client.vitaTitle": "CookingFoil 클라이언트 (PS Vita)",
           "client.vitaHint": "VPK 를 받아 Vita 에 설치하면 앱 안에서 이 서버로 연결해 게임, 홈브류, 플러그인, 레트로를 받습니다.",
           "tab.plugins": "플러그인",
@@ -2351,14 +2356,15 @@
           "esp32-homebrew.none": "<strong>No homebrew yet.</strong>It shows up here once the admin puts .foil or WASM-4 apps in the homebrew folder.",
           "esp32-music.none": "<strong>No music yet.</strong>Once the admin puts songs in the homebrew folder, you can listen here and get them on the device.",
           "esp32.install": "Install CookingFoil OS",
-          "esp32.installHint": "Open this page in Chrome or Edge on a computer, connect the board over USB and install. After the first time, new versions arrive over Wi-Fi from the device's settings.",
+          "esp32.installHint": "Install once over USB, in Chrome or Edge on a computer. After that the device updates itself over Wi-Fi from its settings.",
           "esp32.retroStat": "Retro (GB · GBC · NES)",
           "esp32.retroNote": "Game Boy, Game Boy Color and NES games are under Retro. The device's store gets them directly.",
           "esp32.openRetro": "Open Retro",
           "esp32.screenP4": "7-inch touch screen, 1024×600",
           "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
-          "esp32.sd": "Takes an SD card",
-          "esp32.fits": "Tells 16MB and 32MB boards apart by itself while installing.",
+          "esp32.sd": "SD card",
+          "esp32.fits": "16MB · 32MB, told apart",
+          "esp32.ota": "OTA updates",
           "esp32.file": "Install from a file",
           "esp32.fileHint": "One file for any ESP32 flashing tool, written at address 0x0. Use it for a board's first install, and pick the one for the board's flash.",
           "esp32.fileMaking": "Making the file...",
@@ -2367,7 +2373,6 @@
           "esp32.play": "Play",
           "esp32.pause": "Pause",
           "esp32.cannotPlay": "This browser cannot play this song.",
-          "esp32.storage": (v) => `${v} flash`,
           "client.vitaTitle": "CookingFoil client (PS Vita)",
           "client.vitaHint": "Install the VPK on your Vita; the app connects to this server for games, homebrew, plugins and retro.",
           "tab.plugins": "Plugins",
@@ -2759,14 +2764,15 @@
           "esp32-homebrew.none": "<strong>自作アプリはまだありません。</strong>管理者が Homebrew フォルダーに .foil または WASM-4 のアプリを入れるとここに表示されます。",
           "esp32-music.none": "<strong>音楽はまだありません。</strong>管理者が Homebrew フォルダーに曲を入れると、ここで聴いたり本体で受け取ったりできます。",
           "esp32.install": "CookingFoil OS のインストール",
-          "esp32.installHint": "PC の Chrome または Edge でこのページを開き、ボードを USB で接続してインストールします。2 回目からは、本体の設定から Wi-Fi で新しいバージョンを受け取れます。",
+          "esp32.installHint": "PC の Chrome または Edge から USB で一度だけインストールします。次のバージョンからは、本体の設定で Wi-Fi を使って更新できます。",
           "esp32.retroStat": "レトロ (GB · GBC · FC)",
           "esp32.retroNote": "ゲームボーイ、ゲームボーイカラー、ファミコンのゲームはレトロにあります。本体のストアから直接受け取れます。",
           "esp32.openRetro": "レトロを開く",
           "esp32.screenP4": "7 インチタッチ画面 1024×600",
           "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
-          "esp32.sd": "SD カード対応",
-          "esp32.fits": "インストール時に 16MB と 32MB のボードを自動で判別します。",
+          "esp32.sd": "SD カード",
+          "esp32.fits": "16MB · 32MB 自動判別",
+          "esp32.ota": "OTA アップデート対応",
           "esp32.file": "ファイルでインストール",
           "esp32.fileHint": "ESP32 の書き込みツールで 0x0 番地に書き込む 1 つのファイルです。初めてインストールするボードに使います。ボードの内蔵メモリに合うファイルを選んでください。",
           "esp32.fileMaking": "ファイルを作成中...",
@@ -2775,7 +2781,6 @@
           "esp32.play": "再生",
           "esp32.pause": "一時停止",
           "esp32.cannotPlay": "このブラウザーでは再生できない曲です。",
-          "esp32.storage": (v) => `内蔵メモリ ${v}`,
           "client.vitaTitle": "CookingFoil クライアント (PS Vita)",
           "client.vitaHint": "VPK を Vita にインストールすると、アプリがこのサーバーに接続してゲームや自作アプリ、プラグイン、レトロを受け取れます。",
           "tab.plugins": "プラグイン",
@@ -3167,14 +3172,15 @@
           "esp32-homebrew.none": "<strong>還沒有自製軟體。</strong>管理員將 .foil 或 WASM-4 應用放入自製軟體資料夾後，會顯示在這裡。",
           "esp32-music.none": "<strong>還沒有音樂。</strong>管理員將歌曲放入自製軟體資料夾後，可以在這裡聆聽，也能下載到裝置。",
           "esp32.install": "安裝 CookingFoil OS",
-          "esp32.installHint": "在電腦上用 Chrome 或 Edge 開啟此頁，以 USB 連接開發板後安裝。安裝過一次之後，新版本可在裝置的設定中透過 Wi-Fi 取得。",
+          "esp32.installHint": "在電腦的 Chrome 或 Edge 上以 USB 安裝一次即可，之後的版本可在裝置的設定中透過 Wi-Fi 更新。",
           "esp32.retroStat": "復古 (GB · GBC · FC)",
           "esp32.retroNote": "Game Boy、Game Boy Color 與紅白機遊戲在復古分頁中，也可直接從裝置的商店下載。",
           "esp32.openRetro": "開啟復古",
           "esp32.screenP4": "7 吋觸控螢幕 1024×600",
           "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
-          "esp32.sd": "可使用 SD 卡",
-          "esp32.fits": "安裝時會自動辨識 16MB 與 32MB 開發板。",
+          "esp32.sd": "SD 卡",
+          "esp32.fits": "16MB · 32MB 自動辨識",
+          "esp32.ota": "支援 OTA 更新",
           "esp32.file": "以檔案安裝",
           "esp32.fileHint": "可用任何 ESP32 燒錄工具寫入 0x0 位址的單一檔案，適用於首次安裝的開發板。請選擇符合開發板快閃記憶體的檔案。",
           "esp32.fileMaking": "正在製作檔案...",
@@ -3183,7 +3189,6 @@
           "esp32.play": "播放",
           "esp32.pause": "暫停",
           "esp32.cannotPlay": "此瀏覽器無法播放這首歌曲。",
-          "esp32.storage": (v) => `快閃記憶體 ${v}`,
           "client.vitaTitle": "CookingFoil 用戶端 (PS Vita)",
           "client.vitaHint": "把 VPK 安裝到 Vita 後，應用程式會連到此伺服器下載遊戲、自製軟體、外掛與復古遊戲。",
           "tab.plugins": "插件",
@@ -6506,8 +6511,8 @@
         const RETRO = ["gb", "gbc", "nes"];
         // The boards the OS is made for. One firmware serves both round ones: the installer reads the flash and fits itself to it.
         const BOARDS = [
-          { board: "ws-p4-lcd-7b", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", facts: () => [t("esp32.screenP4"), `${t("esp32.storage", "32MB")} · ${t("esp32.sd")}`] },
-          { board: "ws-amoled-175c", name: "ESP32-S3 1.75 · 1.75C", face: "round", img: "esp32-round", facts: () => [t("esp32.screenRound"), t("esp32.fits")] },
+          { board: "ws-p4-lcd-7b", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", screen: "esp32.screenP4", marks: () => ["32MB", t("esp32.sd")] },
+          { board: "ws-amoled-175c", name: "ESP32-S3 1.75 · 1.75C", face: "round", img: "esp32-round", screen: "esp32.screenRound", marks: () => [t("esp32.fits")] },
         ];
         const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text == null ? {} : { textContent: text });
         const getJson = async (url) => {
@@ -6530,10 +6535,14 @@
           img.src = b ? `/assets/${b.img}.webp` : app.icon_url || coverPlaceholder();
           face.append(img);
           const text = el("div", "board-text");
-          text.append(el("b", "", b?.name ?? app.name));
-          const facts = b ? b.facts() : [[app.chip?.toUpperCase(), app.board].filter(Boolean).join(" · ")];
-          for (const f of facts.filter(Boolean)) text.append(el("span", "", f));
-          if (app.version) text.append(el("span", "board-ver", t("client.version", app.version, (app.size / 1048576).toFixed(1))));
+          const head = el("div", "board-head");
+          head.append(el("b", "", b?.name ?? app.name), ...(app.version ? [el("span", "board-ver", "v" + app.version.replace(/^v/i, ""))] : []));
+          text.append(head, el("span", "", b ? t(b.screen) : [app.chip?.toUpperCase(), app.board].filter(Boolean).join(" · ")));
+          const marks = el("div", "board-marks");
+          // A firmware with its updater on the board fetches its next versions itself.
+          if (app.flash?.updater) { const ota = el("span", "ota", t("esp32.ota")); ota.insertAdjacentHTML("afterbegin", BTN_ICONS.refresh); marks.append(ota); }
+          marks.append(...(b?.marks() ?? []).map((m) => el("span", "", m)));
+          if (marks.childElementCount) text.append(marks);
           const box = el("div", "esp-flash"); box.hidden = true;
           const go = el("div", "board-go");
           const usb = el("button", "client-get", t("esp32.flashUsb")); usb.type = "button"; usb.dataset.icon = "upload";
