@@ -95,6 +95,8 @@ export const SETTINGS = {
   chatContextTokens: whole(4096, 2000000),
   // Where a console's recorded question is written down (speech/wyoming.js); empty is off.
   speechUrl: { parse: (v) => String(v ?? "").trim(), check: (v) => v === "" || parseSpeechUrl(v) !== null },
+  // Where an answer is read out loud for a console (speech/voice.js); empty is off.
+  voiceUrl: { parse: (v) => String(v ?? "").trim(), check: (v) => v === "" || parseSpeechUrl(v) !== null },
   // The NSZ conversion queue (meta/nsz-queue.js).
   nszEnabled: bool,
   nszAutoQueue: bool,

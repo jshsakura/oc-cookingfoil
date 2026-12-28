@@ -21,7 +21,7 @@ export function parseSpeechUrl(value) {
   return m && port >= 1 && port <= 65535 ? { host: m[1].replace(/^\[|\]$/g, ""), port } : null;
 }
 
-const line = (type, data, payload) => {
+export const line = (type, data, payload) => {
   const head = Buffer.from(`${JSON.stringify({ type, data, ...(payload ? { payload_length: payload.length } : {}) })}\n`);
   return payload ? Buffer.concat([head, payload]) : head;
 };
@@ -34,8 +34,11 @@ export function clipMessages({ pcm, sampleRate, channels, bitsPerSample, lang })
   return [line("transcribe", { language: lang }), line("audio-start", format), ...chunks, line("audio-stop", {})];
 }
 
-/** The first whole message in `buf`: { event, rest }, or null while it is still arriving. Throws on what is no message. Pure. */
-export function readMessage(buf) {
+/**
+ * The first whole message in `buf`: { event, rest }, or null while it is still arriving. Throws on what is no message.
+ * With `payload` the event carries the bytes sent along. Pure.
+ */
+export function readMessage(buf, { payload = false } = {}) {
   const end = buf.indexOf(10);
   if (end < 0) return null;
   const head = JSON.parse(buf.toString("utf8", 0, end));
@@ -44,7 +47,7 @@ export function readMessage(buf) {
   const total = dataEnd + size(head?.payload_length);
   if (buf.length < total) return null;
   const extra = dataEnd > end + 1 ? JSON.parse(buf.toString("utf8", end + 1, dataEnd)) : null;
-  return { event: { type: head?.type, data: { ...head?.data, ...extra } }, rest: buf.subarray(total) };
+  return { event: { type: head?.type, data: { ...head?.data, ...extra }, ...(payload ? { payload: buf.subarray(dataEnd, total) } : {}) }, rest: buf.subarray(total) };
 }
 
 function transcribe({ host, port }, clip) {

@@ -50,6 +50,7 @@ const SHEET_HTML = /* html */ `
       <label>${top("ch.persona")}<textarea id="ch-persona-in" rows="5" maxlength="600"></textarea></label>
       <label>${top("ch.window")}<input id="ch-window-in" type="number" min="4096" max="2000000" step="1024"></label>
       <label>${top("ch.speechUrl")}<input id="ch-speech-in" type="text" autocomplete="off" spellcheck="false" placeholder="tcp://192.0.2.10:10300"></label>
+      <label>${top("ch.voiceUrl")}<input id="ch-voice-in" type="text" autocomplete="off" spellcheck="false" placeholder="tcp://192.0.2.10:10301"></label>
       <div class="actions"><button type="submit" class="primary">${top("fp.save")}</button></div>
     </form>
     <div class="ch-danger"><button type="button" class="danger" id="ch-del">${top("ch.delete")}</button></div>
@@ -438,15 +439,15 @@ async function chRefresh(){
     chState.ready=Boolean(f.baseUrl?.value&&f.model?.value&&keySet);
     $('ch-on').checked=chState.enabled;
     $('ch-name-in').value=set.settings.chatName?.value||'';$('ch-persona-in').value=set.settings.chatPersona?.value||'';
-    $('ch-window-in').value=set.settings.chatContextTokens?.value||'';$('ch-speech-in').value=$('ch-speech-in').dataset.saved=set.settings.speechUrl?.value||'';
+    $('ch-window-in').value=set.settings.chatContextTokens?.value||'';$('ch-speech-in').value=$('ch-speech-in').dataset.saved=set.settings.speechUrl?.value||'';$('ch-voice-in').value=$('ch-voice-in').dataset.saved=set.settings.voiceUrl?.value||'';
     chState.name=set.settings.chatName?.value||'';}
   chShowName();
   const live=chState.enabled&&chState.ready;
   $('ch-dock').hidden=!live;$('ch-pick').hidden=!live;$('ch-new').hidden=!live;
   if(live){await chPickList(chConv);if(!chConv)chEmpty();}else{chConv=null;chEmpty();}
   if(CH_ADMIN)$('ch-del').disabled=!chConv;chFit();}
-// The transcription address goes along only when it was changed; emptied, it is sent as '' (off), over a compose value too.
-function chSpeechChange(){const el=$('ch-speech-in'),v=el.value.trim();return v===(el.dataset.saved||'')?{}:{speechUrl:v};}
+// The transcription and voice addresses go along only when they were changed; emptied, one is sent as '' (off), over a compose value too.
+function chSpeechChange(){const out={};for(const[id,name]of[['ch-speech-in','speechUrl'],['ch-voice-in','voiceUrl']]){const el=$(id),v=el.value.trim();if(v!==(el.dataset.saved||''))out[name]=v;}return out;}
 function chOpenSheet(){if(!CH_ADMIN)return;$('ch-del').disabled=!chConv;$('ch-sheet').showModal();}
 function loadChat(){chIcon();chSendState();chFit();chRefresh().catch((err)=>toast(err.message));}
 addEventListener('resize',chFit);if(window.visualViewport)window.visualViewport.addEventListener('resize',chFit);
