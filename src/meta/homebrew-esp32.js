@@ -9,6 +9,8 @@
  *   firmware: { platform: "esp32", kind: "firmware", chip: "esp32s3", board?: "ws-amoled-175c",
  *               file: "app.bin", data?: "assets.bin", name?, description?, version?, author?, icon?, source_url? }
  *             (app.bin <= 5 MB; bootloader and partition files are never accepted)
+ *             systems?: ["gb", "nes"]: the consoles whose games this board plays, by the library's ids. Boards differ in
+ *             buttons, memory and speed, so each firmware says its own
  *
  * Any of them may carry accounts: ["alice", "google:<sub>"]: only those accounts, on the web and on the
  * consoles they hold, are shown it or can fetch it. A list that cannot be read leaves the app out for everyone.
@@ -28,6 +30,8 @@ const SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,23}$/;
 const BOARD_RE = /^[a-z0-9][a-z0-9._-]{1,47}$/;
 const ICON_RE = /\.(png|webp|jpe?g)$/i;
 const HEX_OFFSET_RE = /^0x[0-9a-fA-F]{1,8}$/;
+const SYSTEM_RE = /^[a-z0-9][a-z0-9_-]{0,23}$/;
+const SYSTEMS_MOST = 64;
 const FLASH_SIZES = ["4mb", "8mb", "16mb", "32mb"];
 // Bootloaders and partition tables brick devices when flashed blindly; refuse them in file/data.
 const FORBIDDEN_IMAGE_RE = /(bootloader|partition)/i;
@@ -144,6 +148,13 @@ export function readEsp32Manifest(manifest, names, statOf) {
     flash = { app_offset: appOffset, ...(bootloader ? { bootloader } : {}), ...(ota_data ? { ota_data } : {}), ...(updater ? { updater } : {}), ...(partitions ? { partitions } : {}) };
   }
 
+  let systems = null;
+  if (manifest.systems != null) {
+    if (kind !== "firmware" || !Array.isArray(manifest.systems) || manifest.systems.length > SYSTEMS_MOST
+      || !manifest.systems.every((x) => typeof x === "string" && SYSTEM_RE.test(x))) return { error: "systems" };
+    systems = [...new Set(manifest.systems)];
+  }
+
   let accounts = null;
   if (manifest.accounts !== undefined) {
     const named = Array.isArray(manifest.accounts) ? manifest.accounts.map((a) => text(a, 128)) : [];
@@ -160,6 +171,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
     data,
     icon,
     flash,
+    systems,
     name: text(manifest.name, 80),
     description: multilineText(manifest.description, 2000),
     version: text(manifest.version, 32),

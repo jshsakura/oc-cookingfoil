@@ -329,3 +329,12 @@ test("accounts that cannot be read, or an oversized .foil, leave the app out for
   assert.equal(read({}, 200 * 1024 * 1024).error, undefined);
   assert.equal(read({}).accounts, null);
 });
+
+test("a firmware says which consoles its board plays, and nothing else may", () => {
+  const stat = () => ({ isFile: () => true, size: 100 });
+  const read = (more) => readEsp32Manifest({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "os.bin", ...more }, ["os.bin", "a.wasm"], stat);
+  assert.deepEqual(read({ systems: ["gb", "nes", "gb"] }).systems, ["gb", "nes"]);
+  assert.equal(read({}).systems, null);
+  for (const systems of ["gb", [1], ["../gb"], Array(65).fill("gb")]) assert.equal(read({ systems }).error, "systems");
+  assert.equal(read({ kind: "wasm", file: "a.wasm", systems: ["gb"] }).error, "systems");
+});
