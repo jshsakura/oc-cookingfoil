@@ -7,7 +7,7 @@ test('the admin renames the assistant in the settings sheet and the greeting and
   page.on('pageerror', (e) => errors.push(e.message));
   await signIn(page);
   expect((await page.request.post('/admin/api/integrations/chat', { data: { baseUrl: 'https://llm.example.com/v1', model: 'test-model', apiKey: 'sk-test-0000-0000' } })).ok()).toBe(true);
-  expect((await page.request.post('/admin/api/server-settings', { data: { chatEnabled: true, chatName: null, chatPersona: null, speechUrl: null } })).ok()).toBe(true);
+  expect((await page.request.post('/admin/api/server-settings', { data: { chatEnabled: true, chatName: null, chatPersona: null, speechUrl: null, voiceUrl: null } })).ok()).toBe(true);
   try {
     await page.goto('/admin/chat');
     await expect(page.locator('#ch-name')).toHaveAttribute('title', 'AI 채팅');
@@ -18,6 +18,7 @@ test('the admin renames the assistant in the settings sheet and the greeting and
     await page.locator('#ch-name-in').fill('모찌');
     await page.locator('#ch-persona-in').fill('차분한 사서처럼 말합니다.');
     await page.locator('#ch-speech-in').fill('tcp://192.0.2.10:10300');
+    await page.locator('#ch-voice-in').fill('tcp://192.0.2.10:10301');
     await page.locator('#ch-persona-form button[type=submit]').click();
     await expect(page.locator('#toast')).toContainText('저장했습니다');
     await page.locator('#ch-sheet-x').click();
@@ -28,6 +29,7 @@ test('the admin renames the assistant in the settings sheet and the greeting and
     expect(saved.settings.chatName.value).toBe('모찌');
     expect(saved.settings.chatPersona.value).toBe('차분한 사서처럼 말합니다.');
     expect(saved.settings.speechUrl.value).toBe('tcp://192.0.2.10:10300');
+    expect(saved.settings.voiceUrl.value).toBe('tcp://192.0.2.10:10301');
 
     // Another save leaves the address alone; emptied, it is off.
     await page.request.post('/admin/api/server-settings', { data: { speechUrl: 'tcp://192.0.2.20:10300' } });
@@ -41,7 +43,7 @@ test('the admin renames the assistant in the settings sheet and the greeting and
     expect(await address()).toBe('');
     expect(errors).toEqual([]);
   } finally {
-    await page.request.post('/admin/api/server-settings', { data: { chatEnabled: false, chatName: null, chatPersona: null, speechUrl: null } });
+    await page.request.post('/admin/api/server-settings', { data: { chatEnabled: false, chatName: null, chatPersona: null, speechUrl: null, voiceUrl: null } });
     await page.request.post('/admin/api/integrations/chat/clear');
   }
 });
