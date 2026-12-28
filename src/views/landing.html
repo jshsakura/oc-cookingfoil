@@ -1256,6 +1256,8 @@
       .board-marks span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 100px; background: var(--sunk); font-size: 12px; font-weight: 600; }
       .board-marks .ota { background: color-mix(in srgb, var(--good) 15%, transparent); color: var(--good); }
       .board-marks .bi { width: 12px; height: 12px; }
+      .board-plays { display: flex; align-items: flex-start; gap: 7px; margin: 5px 0 0; }
+      .board-plays .bi { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--secondary); }
       .board-go { display: flex; gap: 8px; }
       .board-go .client-get { flex: 1; }
       @media (max-width: 640px) { .board-go { flex-wrap: wrap; } .board-go .client-get { flex-basis: 100%; } .board-go .btn { flex: 1; } }
@@ -1948,8 +1950,8 @@
           "esp32-music.none": "<strong>아직 등록된 음악이 없습니다.</strong>관리자가 홈브류 폴더에 음악을 넣으면 여기에서 듣고 기기로 받을 수 있습니다.",
           "esp32.install": "CookingFoil OS 설치",
           "esp32.installHint": "PC의 Chrome이나 Edge에서 USB로 한 번만 설치합니다. 다음 버전부터는 기기의 설정에서 Wi-Fi로 업데이트합니다.",
-          "esp32.retroStat": "레트로 (GB · GBC · FC)",
-          "esp32.retroNote": "게임보이, 게임보이 컬러, 패미컴 게임은 레트로에 있습니다. 기기의 스토어에서 바로 받을 수 있습니다.",
+          "esp32.retroStat": "기기에서 되는 레트로 게임",
+          "esp32.retroNote": "게임보이, 패미컴 같은 게임기의 게임은 레트로에 있습니다. 기기의 스토어에는 그 기기에서 되는 게임기만 나옵니다.",
           "esp32.openRetro": "레트로 열기",
           "esp32.screenP4": "7인치 터치 화면 1024×600",
           "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
@@ -2357,8 +2359,8 @@
           "esp32-music.none": "<strong>No music yet.</strong>Once the admin puts songs in the homebrew folder, you can listen here and get them on the device.",
           "esp32.install": "Install CookingFoil OS",
           "esp32.installHint": "Install once over USB, in Chrome or Edge on a computer. After that the device updates itself over Wi-Fi from its settings.",
-          "esp32.retroStat": "Retro (GB · GBC · NES)",
-          "esp32.retroNote": "Game Boy, Game Boy Color and NES games are under Retro. The device's store gets them directly.",
+          "esp32.retroStat": "Retro games the devices play",
+          "esp32.retroNote": "Games for consoles like the Game Boy and NES are under Retro. A device's store lists only the consoles that device plays.",
           "esp32.openRetro": "Open Retro",
           "esp32.screenP4": "7-inch touch screen, 1024×600",
           "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
@@ -2765,8 +2767,8 @@
           "esp32-music.none": "<strong>音楽はまだありません。</strong>管理者が Homebrew フォルダーに曲を入れると、ここで聴いたり本体で受け取ったりできます。",
           "esp32.install": "CookingFoil OS のインストール",
           "esp32.installHint": "PC の Chrome または Edge から USB で一度だけインストールします。次のバージョンからは、本体の設定で Wi-Fi を使って更新できます。",
-          "esp32.retroStat": "レトロ (GB · GBC · FC)",
-          "esp32.retroNote": "ゲームボーイ、ゲームボーイカラー、ファミコンのゲームはレトロにあります。本体のストアから直接受け取れます。",
+          "esp32.retroStat": "本体で遊べるレトロゲーム",
+          "esp32.retroNote": "ゲームボーイやファミコンなどのゲームはレトロにあります。本体のストアには、その本体で遊べる機種だけが表示されます。",
           "esp32.openRetro": "レトロを開く",
           "esp32.screenP4": "7 インチタッチ画面 1024×600",
           "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
@@ -3173,8 +3175,8 @@
           "esp32-music.none": "<strong>還沒有音樂。</strong>管理員將歌曲放入自製軟體資料夾後，可以在這裡聆聽，也能下載到裝置。",
           "esp32.install": "安裝 CookingFoil OS",
           "esp32.installHint": "在電腦的 Chrome 或 Edge 上以 USB 安裝一次即可，之後的版本可在裝置的設定中透過 Wi-Fi 更新。",
-          "esp32.retroStat": "復古 (GB · GBC · FC)",
-          "esp32.retroNote": "Game Boy、Game Boy Color 與紅白機遊戲在復古分頁中，也可直接從裝置的商店下載。",
+          "esp32.retroStat": "裝置可玩的復古遊戲",
+          "esp32.retroNote": "Game Boy、紅白機等主機的遊戲在復古分頁中。裝置的商店只會列出該裝置可玩的主機。",
           "esp32.openRetro": "開啟復古",
           "esp32.screenP4": "7 吋觸控螢幕 1024×600",
           "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
@@ -6508,7 +6510,7 @@
       const esp32 = (() => {
         let apps = null;
         let retroShelves = null;
-        const RETRO = ["gb", "gbc", "nes"];
+        let consoles = null; // the library's consoles by id: their names and how many games each has
         // The boards the OS is made for. One firmware serves both round ones: the installer reads the flash and fits itself to it.
         const BOARDS = [
           { board: "ws-p4-lcd-7b", name: "ESP32-P4 7\u2033", face: "tablet", img: "esp32-tablet", screen: "esp32.screenP4", marks: () => ["32MB", t("esp32.sd")] },
@@ -6526,6 +6528,10 @@
           .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
         const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
         const appsOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
+        // What each board plays is its firmware's to say; the preview and the count take all of them together.
+        const systemsOf = (list) => [...new Set(list.flatMap((a) => a.systems ?? []))];
+        const consoleName = (id) => { const c = consoles?.get(id); return c?.names?.[lang] ?? c?.names?.en ?? id.toUpperCase(); };
+        const loadConsoles = async () => (consoles ??= new Map(((available.has("retro") ? await getJson("/api/retro/systems") : null)?.systems ?? []).map((c) => [c.id, c])));
         const newest = (list) => [...list].sort((x, y) => timeOf(y.released_at) - timeOf(x.released_at) || String(x.name).localeCompare(String(y.name), lang, { numeric: true }));
 
         function boardCard(app, b) {
@@ -6543,6 +6549,12 @@
           if (app.flash?.updater) { const ota = el("span", "ota", t("esp32.ota")); ota.insertAdjacentHTML("afterbegin", BTN_ICONS.refresh); marks.append(ota); }
           marks.append(...(b?.marks() ?? []).map((m) => el("span", "", m)));
           if (marks.childElementCount) text.append(marks);
+          if (app.systems?.length) {
+            const plays = el("p", "board-plays");
+            plays.insertAdjacentHTML("beforeend", BTN_ICONS.joystick);
+            plays.append(el("span", "", app.systems.map(consoleName).join(" · ")));
+            text.append(plays);
+          }
           const box = el("div", "esp-flash"); box.hidden = true;
           const go = el("div", "board-go");
           const usb = el("button", "client-get", t("esp32.flashUsb")); usb.type = "button"; usb.dataset.icon = "upload";
@@ -6718,14 +6730,11 @@
         }
         async function open(view) {
           if (!apps) waiting(view);
-          const needsRetro = view === "esp32-home" && !retroShelves && available.has("retro");
-          await Promise.all([load(), needsRetro ? retro.shelvesOf(RETRO).then((r) => { retroShelves = r; }) : null]);
+          await Promise.all([load(), view === "esp32" ? loadConsoles() : null]);
+          if (view === "esp32-home" && !retroShelves && available.has("retro")) retroShelves = await retro.shelvesOf(systemsOf(apps ?? []));
           if (current !== view) return;
           render(view);
-          if (view === "esp32") {
-            const d = available.has("retro") ? await getJson("/api/retro/systems") : null;
-            countUp("retro", d?.systems?.filter((s) => RETRO.includes(s.id)).reduce((n, s) => n + (s.romCount ?? 0), 0));
-          }
+          if (view === "esp32") countUp("retro", systemsOf(apps).reduce((n, id) => n + (consoles.get(id)?.romCount ?? 0), 0));
         }
         for (const view of ["esp32-homebrew", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
         for (const b of document.querySelectorAll("#esp32-stats [data-view]")) {
@@ -6734,7 +6743,7 @@
         }
         $("esp32-to-retro").hidden = !available.has("retro");
         $("esp32-to-retro").querySelector("button").addEventListener("click", () => showTab("retro"));
-        const again = () => { apps = null; retroShelves = null; if (current?.startsWith("esp32")) open(current); };
+        const again = () => { apps = null; retroShelves = null; consoles = null; if (current?.startsWith("esp32")) open(current); };
         addEventListener("cf-art-changed", (e) => { if (e.detail?.kind === "homebrew") again(); });
         return { open, resort(view) { if (apps) render(view); }, relabel: again, quiet: player.stop };
       })();

@@ -731,6 +731,7 @@ async function readManualEsp32(dir, folder, names, manifest, seen) {
     chip: parsed.chip,
     board: parsed.board,
     ...(parsed.flash ? { flash: parsed.flash } : {}),
+    ...(parsed.systems ? { systems: parsed.systems } : {}),
     title_id: null,
     install_path: null,
     id: idFor("manual", folder),
