@@ -99,3 +99,25 @@ test('ESP32 opens on a card for each board, and its games and records have views
   await records.first().locator('.lp-info').click();
   await expect(page.locator('#xmodal')).toContainText('First Song');
 });
+
+test('a .foil game plays in the page, with its touch, and keeps what it kept', async ({ page }) => {
+  const pack = fs.readFileSync(path.join(import.meta.dirname, '..', 'fixtures', 'touch.foil'));
+  await page.addInitScript(() => { try { localStorage.setItem('cookingfoil:lang', 'ko'); } catch { /* none */ } });
+  await signIn(page);
+  await page.route('**/api/homebrew?*', (r) => r.fulfill({ json: { homebrew: new URL(r.request().url()).searchParams.get('platform') === 'esp32' ? APPS : [] } }));
+  await page.route('**/api/homebrew/m-*/download', (r) => r.fulfill({ body: pack }));
+  const middle = () => page.locator('#foil-screen').evaluate((c: HTMLCanvasElement) => [...c.getContext('2d')!.getImageData(233, 233, 1, 1).data.slice(0, 3)].join());
+  await page.goto('/#esp32-homebrew');
+  const card = page.locator('#esp32-homebrew-list .game', { hasText: 'A Game' });
+  await card.click();
+  await page.locator('#xm-play').click();
+  await expect.poll(middle).toBe('255,0,0');
+  await page.locator('#foil-screen').click();
+  await expect.poll(middle).toBe('0,255,0');
+  // Escape ends the game and leaves the window it was opened from.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#foil-play')).toBeHidden();
+  await expect(page.locator('#xmodal')).toHaveClass(/open/);
+  await page.locator('#xm-play').click();
+  await expect.poll(middle).toBe('0,255,0');
+});
