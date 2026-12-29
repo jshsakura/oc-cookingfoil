@@ -56,6 +56,7 @@ import { METADATA_CSS, METADATA_REVIEW_HTML, METADATA_REVIEW_SCRIPT, METADATA_AR
 import { PIC_SLOT_CSS } from "./picture-slot.js";
 import { RQ_CSS, RQ_PAGE_HTML, RQ_PAGE_SCRIPT, RQ_SCRIPT } from "./retro-requirements-panel.js";
 import { CLIENT_RELEASE_HTML, CLIENT_RELEASE_SCRIPT } from "./client-release-panel.js";
+import { ESP32_CSS, ESP32_HTML, ESP32_SCRIPT } from "./esp32-page.js";
 import { PLATFORM_CSS, PLATFORM_HTML, PLATFORM_SCRIPT } from "./platform-pages.js";
 import { NONCE } from "../../security/csp.js";
 
@@ -149,6 +150,10 @@ export const SPLIT_PAGES = {
   "/admin/vita/plugins": bundle({ css: PLATFORM_CSS, body: PLATFORM_HTML.vitaPlugins, script: PLATFORM_SCRIPT, init: "loadVitaPlugins();" }),
   "/admin/vita/saves": bundle({ css: PLATFORM_CSS, body: PLATFORM_HTML.vitaSaves, script: PLATFORM_SCRIPT, init: "loadVitaSaves();" }),
   "/admin/vita/retroarch": bundle({ css: PLATFORM_CSS, body: PLATFORM_HTML.vitaRetroArch, script: PLATFORM_SCRIPT, init: "loadVitaRetroArch();" }),
+  // The ESP32 row (esp32-page.js): one list, by what is in it.
+  "/admin/esp32/homebrew": bundle({ css: ESP32_CSS, body: ESP32_HTML.homebrew, script: ESP32_SCRIPT, init: "loadEsp32('homebrew');" }),
+  "/admin/esp32/music": bundle({ css: ESP32_CSS, body: ESP32_HTML.music, script: ESP32_SCRIPT, init: "loadEsp32('music');" }),
+  "/admin/esp32/firmware": bundle({ css: ESP32_CSS, body: ESP32_HTML.firmware, script: ESP32_SCRIPT, init: "loadEsp32('firmware');" }),
   // Switch › RetroArch: the retro page's cores and RetroArch settings, without its other views.
   "/admin/switch/retroarch": withFolder({ css: RETRO_ART_CSS, body: RETRO_ART_HTML, script: RETRO_ART_SCRIPT, init: "setTimeout(retroArchOpen,0);" }),
   "/admin/trash": bundle({ css: TRASH_CSS, body: TRASH_HTML, script: TRASH_SCRIPT, init: "loadTrash();" }),

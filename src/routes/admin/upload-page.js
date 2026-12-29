@@ -28,6 +28,7 @@ export const UPLOAD_HTML = /* html */ `<section id="tab-upload" hidden>
     <button type="button" data-kind="save"><b>${top("u.kSave")}</b><span>${top("u.kSaveD")}</span></button>
     <button type="button" data-kind="homebrew"><b>${top("u.kHomebrew")}</b><span>${top("u.kHomebrewD")}</span></button>
     <button type="button" data-kind="port"><b>${top("u.kPort")}</b><span>${top("u.kPortD")}</span></button>
+    <button type="button" data-kind="esp32"><b>${top("u.kEsp32")}</b><span>${top("u.kEsp32D")}</span></button>
     <button type="button" data-kind="client"><b>${top("u.kClient")}</b><span>${top("u.kClientD")}</span></button>
     <button type="button" data-kind="retro" data-pick="retro"><b>${top("u.kRetro")}</b><span>${top("u.kRetroD")}</span></button>
   </div>
@@ -64,8 +65,8 @@ let upPending=['patch','save'].includes(upQuery.get('kind'))?{kind:upQuery.get('
 // The page opens on the file chooser. What the names say is a suggestion shown next to it; the
 // kinds and consoles only appear once files are picked, and only as many as the suggestion needs.
 const upT=(k,v)=>{let s=topText('u.'+k);if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s;};
-const UP_KIND_KEY={game:'kGame',patch:'kPatch',save:'kSave',homebrew:'kHomebrew',port:'kPort',client:'kClient',retro:'kRetro'};
-const UP_HINT_KEY={game:'hGame',retro:'hRetro',patch:'hPatch',save:'hSave',homebrew:'hHomebrew',client:'hClient',port:'hPort'};
+const UP_KIND_KEY={game:'kGame',patch:'kPatch',save:'kSave',homebrew:'kHomebrew',port:'kPort',esp32:'kEsp32',client:'kClient',retro:'kRetro'};
+const UP_HINT_KEY={game:'hGame',retro:'hRetro',patch:'hPatch',save:'hSave',homebrew:'hHomebrew',esp32:'hEsp32',client:'hClient',port:'hPort'};
 let upKind=null,upInfo=null,upFiles=[],upPaths=null,upSystems=[],upGuess=null,upPreset=false,upOpen=false,upAllSys=false,upBusy=false;
 let upUnits=[],upHistory=[],upDone=[];
 ${guessUpload.toString()}
@@ -118,7 +119,7 @@ function upPlanText(){
   if(upKind==='retro'){const s=upSysName($('up-system').value);return s?upT('pRetro',{sys:s}):upT('pRetroNone');}
   if(upKind==='patch')return upT(app?'pPatchApp':'pPatch');
   if(upKind==='save')return upT(app?'pSaveApp':'pSave');
-  return upT({homebrew:'pHomebrew',port:'pPort',client:'pClient'}[upKind]);}
+  return upT({homebrew:'pHomebrew',port:'pPort',esp32:'pEsp32',client:'pClient'}[upKind]);}
 function upHintText(){
   if(!upKind)return '';
   const app=$('up-target').value;
@@ -166,7 +167,7 @@ function upRender(){
   $('up-required-l').hidden=!(upKind==='patch'&&$('up-target').value==='');
   $('up-hint').textContent=upHintText()+(upPreset&&n&&mm?' '+upT('mismatch',{kind:mm}):'');
   $('up-plan').textContent=upPlanText();
-  const w=upKind&&upInfo&&upInfo.targets[upKind==='port'?'homebrew':upKind];$('up-note').replaceChildren();
+  const w=upKind&&upInfo&&upInfo.targets[upKind==='port'||upKind==='esp32'?'homebrew':upKind];$('up-note').replaceChildren();
   if(w&&!w.writable){const nt=el('div',null,'note warn');
     nt.append(el('div',topText(w.exists===false?'u.noFolder':'u.folderRO'),'t'),
       el('div',topText(w.exists===false?'u.noFolderD':'u.folderRODesc'),'d'));$('up-note').append(nt);}
@@ -304,7 +305,7 @@ async function upSend(u,label){
     if(k==='patch'&&!app&&$('up-required').checked)fields.required='true';}
   if(k==='port')fields.port='true';
   const bar=$('up-bar');bar.hidden=false;bar.firstElementChild.style.width='0';$('up-progress').textContent=label;
-  const r=await chunkedKind(k==='port'?'homebrew':k,u.files,{fields,paths:u.paths,onProgress:(x)=>{bar.firstElementChild.style.width=(x*100).toFixed(1)+'%';}});
+  const r=await chunkedKind(k==='port'||k==='esp32'?'homebrew':k,u.files,{fields,paths:u.paths,onProgress:(x)=>{bar.firstElementChild.style.width=(x*100).toFixed(1)+'%';}});
   const d=r.d||{};
   u.status=r.status;u.d=d;u.msg=d.error||'';u.code=d.code||null;u.state=r.status===201?'ok':'fail';
   upPaint(u);}
@@ -319,7 +320,7 @@ async function upSubmit(only){
     if(!$('up-target').value&&!upTitleId()){toast(upT('tTarget'));return;}
     if(!$('up-name').value.trim()){toast(upT('tName'));return;}}
   if(!upUnits.length){
-    upUnits=splitUnits({kind:upKind,names:upFiles.map((f)=>f.name),paths:upPaths}).map((s)=>({label:s.label,files:s.from.map((i)=>upFiles[i]),paths:upPaths&&upKind!=='game'?s.from.map((i)=>upPaths[i]):null,state:'wait',f:{kind:upKind,system:$('up-system').value,app:$('up-target').value,titleId:upTitleId()}}));
+    upUnits=splitUnits({kind:upKind,names:upFiles.map((f)=>f.name),paths:upPaths}).map((s)=>({label:s.label,files:s.from.map((i)=>upFiles[i]),paths:upPaths&&upKind!=='game'&&upKind!=='esp32'?s.from.map((i)=>upPaths[i]):null,state:'wait',f:{kind:upKind,system:$('up-system').value,app:$('up-target').value,titleId:upTitleId()}}));
     upDone=[];
     for(const u of upUnits)upHistory.push(u);
     // Rows go in newest first, so the batch reads top to bottom in the order it was picked.

@@ -48,6 +48,11 @@ export const sidecarSpec = (width, height) => ({ format: "webp", width, height, 
 /** Box art of a retro game: a paletted PNG inside width by height. */
 export const coverSpec = (width, height) => ({ format: "png", width, height, palette: true, quality: 90, effort: 10, compressionLevel: 9, failOn: "none" });
 
+/** A song's cover inside its Opus file: a small square baseline JPEG, which is what the player on the device unpacks. */
+export const SONG_COVER = Object.freeze({ format: "jpeg", width: 300, height: 300, quality: 82, fit: "cover", failOn: "none" });
+/** An ESP32 app's icon, see-through where the picture is. */
+export const ESP32_ICON = Object.freeze({ format: "webp", width: 256, height: 256, quality: 90, effort: 5, fit: "cover", failOn: "none" });
+
 /** `input` may also be a file path or a Buffer; pictures from outside are held to maxBytes (ingest, fetchImage), pictures the admin placed are not. */
 export async function shrink(input, spec) {
   if (!Buffer.isBuffer(input) && !(input instanceof Uint8Array) && typeof input !== "string") throw new IngestError("not-bytes");

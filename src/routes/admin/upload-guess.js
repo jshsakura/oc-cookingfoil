@@ -8,7 +8,7 @@
  *   zipNames  the entries of a lone .zip, null when there is no zip or it can't be read
  *   systems   [{ id, extensions }] the retro consoles the server knows
  *
- * → { kind: game|retro|patch|save|homebrew|client|null, systems?, titleId?, name?, mixed? }
+ * → { kind: game|retro|patch|save|homebrew|esp32|client|null, systems?, titleId?, name?, mixed? }
  *   kind null means the files did not say; the admin picks it. `mixed` marks loose files of
  *   different kinds (a package next to a ROM): one upload takes one kind, so none is guessed.
  */
@@ -20,6 +20,10 @@ export function guessUpload({ names, paths = null, zipNames = null, systems = []
   if (!paths && exts.every((e) => [".nsp", ".nsz", ".xci", ".xcz"].includes(e))) return { kind: "game" };
   if (!paths && names.length === 1 && /^cookingfoil.*\.nro$/i.test(names[0])) return { kind: "client" };
   if (!paths && names.length === 1 && exts[0] === ".nro") return { kind: "homebrew" };
+
+  // Songs and .foil apps are an ESP32 console's.
+  const forEsp32 = (e) => [".mp3", ".flac", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".wma", ".aif", ".aiff", ".wav", ".foil"].includes(e);
+  if (!paths && exts.every(forEsp32)) return { kind: "esp32" };
 
   const inside = paths ?? (names.length === 1 && exts[0] === ".zip" ? zipNames : null);
   if (inside) {

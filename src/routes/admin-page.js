@@ -55,6 +55,7 @@ import { mountClientLogsApi } from "./admin/client-logs-api.js";
 import { mountClientReleaseApi } from "./admin/client-release-api.js";
 import { mountFirmwareApi } from "./admin/firmware-api.js";
 import { mountHomebrewApi } from "./admin/homebrew-api.js";
+import { mountEsp32Api } from "./admin/esp32-api.js";
 import { mountVitaPluginsApi } from "./admin/vita-plugins-api.js";
 import { mountHomebrewAppsApi } from "./admin/homebrew-apps-api.js";
 import { mountPatchesApi } from "./admin/patches-api.js";
@@ -173,11 +174,11 @@ function clientBuildWarnings() {
 // the trash, the one delete nothing brings back. Restoring from the trash and undoing a move
 // stay open. Routes match
 // case-insensitively and Express decodes params, so this tests the decoded path case-insensitively.
-export const TOKEN_BLOCKED_RE = /^\/api\/(?:(?:users|accounts|google|tokens|chat|2fa|passkeys|admin-password|server|devices|pair|clients|alerts|integrations\/(?:telegram|chat)|client-release|keys|upload\/(?:client|homebrew|patch)|patches\/(?:required|[^/]+\/info)|content\/patch\/(?:move|remove)|library\/(?:files|other)\/remove|files\/(?:mkdir|rename|move|copy|info|sizes|shares?|trash|upload|zip)|retro-art\/games\/remove|retro-cores\/(?:official|user-version)|retro-patch\/[^/]+\/(?:apply|restore)|nsz\/purge-kept|trash\/empty|plugins\/(?:rescan|restore|recommended\/install|install(?:\/confirm)?|[^/]+\/(?:enabled|trash|cache\/clear)))(?:\/|$)|homebrew(?:\/asset)?\/?$)/i;
+export const TOKEN_BLOCKED_RE = /^\/api\/(?:(?:users|accounts|google|tokens|chat|2fa|passkeys|admin-password|server|devices|pair|clients|alerts|integrations\/(?:telegram|chat)|client-release|keys|upload\/(?:client|homebrew|patch)|patches\/(?:required|[^/]+\/info)|content\/patch\/(?:move|remove)|library\/(?:files|other)\/remove|files\/(?:mkdir|rename|move|copy|info|sizes|shares?|trash|upload|zip)|retro-art\/games\/remove|retro-cores\/(?:official|user-version)|retro-patch\/[^/]+\/(?:apply|restore)|nsz\/purge-kept|trash\/empty|plugins\/(?:rescan|restore|recommended\/install|install(?:\/confirm)?|[^/]+\/(?:enabled|trash|cache\/clear)))(?:\/|$)|homebrew(?:\/asset)?\/?$|homebrew\/esp32\/)/i;
 
 // Reads a token may not make either: the token list (tokens never handle tokens), the chat
 // (a person's tool), the admin login's second step, and where consoles and accounts connected from.
-export const TOKEN_BLOCKED_READ_RE = /^\/api\/(?:(?:tokens|chat|2fa|passkeys|access-history|counts)(?:\/|$)|plugins\/[^/]+\/download\/?$|files\/(?:download\/?$|zip(?:\/|$)|copy\/|shares\/?$))/i;
+export const TOKEN_BLOCKED_READ_RE = /^\/api\/(?:(?:tokens|chat|2fa|passkeys|access-history|counts)(?:\/|$)|plugins\/[^/]+\/download\/?$|files\/(?:download\/?$|zip(?:\/|$)|copy\/|shares\/?$)|homebrew\/esp32\/file\/?$)/i;
 
 /**
  * Whether an automation token is refused `method path`, with the path decoded and as this router
@@ -672,6 +673,7 @@ export default function adminPageRouter() {
   mountHomebrewApi(router, requireSession);
   mountVitaPluginsApi(router, requireSession);
   mountHomebrewAppsApi(router, requireSession);
+  mountEsp32Api(router, requireSession);
   mountPatchesApi(router, requireSession);
   mountDescriptionsApi(router, requireSession);
   mountUploadApi(router, requireSession);
