@@ -60,6 +60,7 @@ put("weather-fw/.cookingfoil.json", JSON.stringify({
   name: "Weather Clock",
   description: "AMOLED weather firmware.",
   version: "0.4.1",
+  changes: [{ version: "0.4.1", ko: "비가 보입니다.\n빨라졌습니다.", en: "It shows rain.\nIt is faster." }, { version: "0.4.0", en: "First." }, { version: "", ko: "x" }, "broken"],
 }));
 const FOIL_BIN = Buffer.concat([Buffer.from("FOILAPP1"), Buffer.alloc(300 * 1024, 0x33)]);
 const foil = (extra) => JSON.stringify({ platform: "esp32", kind: "foil", file: "game.foil", icon: "icon.png", ...extra });
@@ -155,6 +156,17 @@ test("readEsp32Manifest enforces wasm <= 256KB, firmware <= 5MB + chip, and reje
   assert.equal(validWasm.kind, "wasm");
   assert.equal(validWasm.chip, null);
   assert.equal(validWasm.board, null);
+});
+
+test("firmware says what each version brought, in the language asked for, and what cannot be read is left out", async () => {
+  const board = async (lang) => (await list({ ...ESP32, "Accept-Language": lang })).find((r) => r.name === "Weather Clock");
+  assert.deepEqual((await board("ko")).changes, [{ version: "0.4.1", text: "비가 보입니다.\n빨라졌습니다." }, { version: "0.4.0", text: "First." }]);
+  const en = await board("en");
+  assert.equal(en.changes[0].text, "It shows rain.\nIt is faster.");
+  assert.equal(en.release_notes, "0.4.1\nIt shows rain.\nIt is faster.\n\n0.4.0\nFirst.");
+  assert.ok(!("changes" in (await list(ESP32)).find((r) => r.name === "Snake 4")));
+  const files = () => ({ isFile: () => true, size: 100, mtimeMs: 1 });
+  assert.equal(readEsp32Manifest({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "a.bin", changes: "broken" }, ["a.bin"], files).error, undefined);
 });
 
 test("ESP32 pairs under platform=esp32, is blocked from Switch library routes, and sees only ESP32 apps", async () => {

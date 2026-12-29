@@ -11,6 +11,8 @@
  *             (app.bin <= 5 MB; bootloader and partition files are never accepted)
  *             systems?: ["gb", "nes"]: the consoles whose games this board plays, by the library's ids. Boards differ in
  *             buttons, memory and speed, so each firmware says its own
+ *             changes?: [{ version: "0.2.42", ko?: "...", en?: "..." }]: what each version brought, the newest first, a line
+ *             a thing. A device shows them before it updates, all those it has not had yet
  *
  * Any of them may carry accounts: ["alice", "google:<sub>"]: only those accounts, on the web and on the
  * consoles they hold, are shown it or can fetch it. A list that cannot be read leaves the app out for everyone.
@@ -32,6 +34,7 @@ const ICON_RE = /\.(png|webp|jpe?g)$/i;
 const HEX_OFFSET_RE = /^0x[0-9a-fA-F]{1,8}$/;
 const SYSTEM_RE = /^[a-z0-9][a-z0-9_-]{0,23}$/;
 const SYSTEMS_MOST = 64;
+const CHANGES_MOST = 20;
 const FLASH_SIZES = ["4mb", "8mb", "16mb", "32mb"];
 // Bootloaders and partition tables brick devices when flashed blindly; refuse them in file/data.
 const FORBIDDEN_IMAGE_RE = /(bootloader|partition)/i;
@@ -49,6 +52,22 @@ const httpUrl = (v) => {
     return null;
   }
 };
+
+/** What each version brought, the newest first. An entry that cannot be read is left out: words never hold a build back. */
+function readChanges(list) {
+  if (!Array.isArray(list)) return null;
+  const read = list.slice(0, CHANGES_MOST)
+    .map((c) => ({ version: text(c?.version, 32), ko: multilineText(c?.ko, 1000), en: multilineText(c?.en, 1000) }))
+    .filter((c) => c.version && (c.ko || c.en));
+  return read.length ? read : null;
+}
+
+/** The same in one language, as the list sends it: { changes: [{ version, text }], release_notes } or nothing. Pure. */
+export function changesFor(changes, lang) {
+  if (!changes?.length) return {};
+  const said = changes.map((c) => ({ version: c.version, text: (lang === "ko" ? c.ko ?? c.en : c.en ?? c.ko) }));
+  return { changes: said, release_notes: said.map((c) => `${c.version}\n${c.text}`).join("\n\n") };
+}
 
 /**
  * Validates `manifest` against `names` (directory entries) and `statOf(fileName)` -> `{ isFile(), size } | null`.
@@ -172,6 +191,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
     icon,
     flash,
     systems,
+    changes: kind === "firmware" ? readChanges(manifest.changes) : null,
     name: text(manifest.name, 80),
     description: multilineText(manifest.description, 2000),
     version: text(manifest.version, 32),
