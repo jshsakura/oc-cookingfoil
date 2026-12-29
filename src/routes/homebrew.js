@@ -26,6 +26,9 @@
  *       votes: { up, down } (잘 돼요 / 안 돼요), my_vote ("up" | "down" | null: this voter's, see /api/votes),
        banner_url, screenshots }
 
+ * ESP32 firmware whose manifest says so carries `changes`: [{ version, text }], the newest first, in the language of the
+ * request, and the same as one text in `release_notes`.
+
  * `banner_url` (or null) and `screenshots` (addresses, possibly none) lay an
  * app out as a game: a wide picture behind its header, screenshots under its
  * description (meta/homebrew-media.js).
@@ -105,6 +108,7 @@ import { homebrewTarget, shortcutSpec } from "../retro/shortcut.js";
 import fs from "fs";
 import fsp from "fs/promises";
 import { createTracker, folderHash, idFor, installPathFor, manualNspIcon, noteManualHomes, scanManual, scanManualOne, useManualHashes } from "../meta/homebrew.js";
+import { changesFor } from "../meta/homebrew-esp32.js";
 import { fileKey } from "../helpers/hash-cache.js";
 import { appDb } from "../db/database.js";
 import { catalogStore, hashStore } from "../db/stores.js";
@@ -390,6 +394,7 @@ export const defaultService = {
         ...(platformOfApp(e) === "esp32" ? {} : sizeFields(e)),
         name: names.nameOf(e.id, lang, e.name),
         description: descriptions.describe(e.id, lang, e.description ?? null),
+        ...changesFor(e.changes, lang),
         kind: platformOfApp(e) === "esp32" ? e.kind : kinds.kindOf(e.id),
         forwarder_cores: cores.coresOf(e.id),
         ...verified.fields(e.id),
