@@ -78,7 +78,7 @@ export const RETRO_CONFIG_WORDS = {
     "rc.adv.fetchQ": "{core} 코어가 아직 서버에 없습니다. 받아 와서 {name} 게임을 이 코어로 켭니다.",
     "rc.adv.fetching": "{core} 코어를 받습니다. 다 받으면 {name} 이(가) 이 코어로 바뀝니다.",
     "rc.adv.alts": "다른 코어 {n}개",
-    "rc.adv.separate": "libretro nightly 에 Switch 빌드가 없습니다. 위의 '코어 레포' 를 지정하거나 '코어 올리기' 로 직접 넣습니다.",
+    "rc.adv.separate": "libretro nightly 에 Switch 빌드가 없습니다. 위의 '코어 레포' 를 지정하거나 '코어 업로드' 로 직접 넣습니다.",
     "rc.adv.col": "추천",
   },
   en: {

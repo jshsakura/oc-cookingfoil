@@ -10,7 +10,7 @@ export const NOTICE_TEXT = Object.freeze({
     asked: "{name}님이 {menu}에서 {label} 작업을 요청했습니다",
     times: "{name}님이 {menu}에서 {label} 작업을 {count}건 했습니다",
     menu_games: "게임", menu_library: "라이브러리", menu_retro: "레트로", menu_admin: "관리", menu_plugins: "플러그인", menu_jobs: "작업",
-    label_upload_apply: "파일 올리기",
+    label_upload_apply: "파일 업로드",
     label_game_art_set: "이미지 변경", label_game_art_crop: "이미지 자르기", label_retro_cover_set: "이미지 변경",
     label_retro_art_match: "이미지 맞추기", label_retro_art_sync: "이미지 가져오기",
     label_retro_ko_name_decide: "한국어 이름 정하기", label_settings_set: "설정 변경", label_integration_set: "연동 변경",

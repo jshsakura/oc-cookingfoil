@@ -12,7 +12,7 @@ test("a carried-out upload says who, which menu and what", () => {
   assert.equal(n.level, "info");
   assert.equal(n.sticky, false);
   assert.match(n.title, /새 파일/);
-  assert.match(n.body, /Tester님이 레트로 > GBA에서 파일 올리기 작업을 했습니다/);
+  assert.match(n.body, /Tester님이 레트로 > GBA에서 파일 업로드 작업을 했습니다/);
   assert.match(n.body, /Sample Hack\.gba/);
   assert.match(n.body, /16MB/);
   assert.deepEqual([n.actor, n.area, n.capId, n.count], ["Tester", "retro", "upload_apply", 1]);

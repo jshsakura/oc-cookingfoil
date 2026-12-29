@@ -38,7 +38,7 @@ export const RQ_WORDS = {
     "reason.hash": "받은 파일의 해시가 맞지 않습니다.",
     "reason.not-in-nightly": "nightly 빌드에 없습니다.",
     "reason.not-in-repo": "지정한 레포의 최신 릴리스에 없습니다.",
-    "reason.upload": "직접 올리기로 정한 코어입니다. 올리면 씁니다.",
+    "reason.upload": "직접 업로드하기로 정한 코어입니다. 올리면 씁니다.",
     "reason.no-repo": "코어 레포가 지정되지 않았습니다.",
     "reason.in-trash": "휴지통에 있습니다.",
     "reason.auto-off": "자동 설치가 꺼져 있습니다.",

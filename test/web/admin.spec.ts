@@ -175,7 +175,7 @@ test('files dropped into the upload box pick their own kind and go in one by one
   await expect(page.locator('#up-kinds [data-kind="game"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#up-hint')).toContainText('2개를 하나씩');
   try {
-    await page.getByRole('button', { name: '올리기', exact: true }).click();
+    await page.getByRole('button', { name: '업로드', exact: true }).click();
     await expect(page.locator('#up-log .note:not(.warn)')).toHaveCount(2);
     await expect(page.locator('#up-form')).toBeHidden();
   } finally {

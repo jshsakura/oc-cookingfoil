@@ -61,9 +61,9 @@ test('a pick shows what it allows in words at the bottom, and 파일 메뉴 hold
   expect(box.y + box.height).toBeLessThanOrEqual(844);
   for (const b of await bar.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await page.locator('#fb-clear').click();
-  await expect(bar.getByRole('button')).toHaveText(['올리기', '파일 메뉴']);
+  await expect(bar.getByRole('button')).toHaveText(['업로드', '파일 메뉴']);
   // With nothing picked the bar is icons only: the names are the buttons' accessible names, not words on the screen.
-  await expect(bar.getByRole('button', { name: '올리기', exact: true })).toBeVisible();
+  await expect(bar.getByRole('button', { name: '업로드', exact: true })).toBeVisible();
   for (const label of await bar.locator('button span').all()) await expect(label).toBeHidden();
 
   await row(page, 'loose.nsp').click({ position: { x: 120, y: 10 } });
@@ -227,12 +227,12 @@ test('a search turned back to this folder by hand stays there', async ({ page })
 
 test('with nothing picked the bottom edge offers upload and 파일 메뉴, which holds the rest', async ({ page }) => {
   const bar = page.locator('#fb-pick-acts');
-  await expect(bar.getByRole('button')).toHaveText(['올리기', '파일 메뉴']);
+  await expect(bar.getByRole('button')).toHaveText(['업로드', '파일 메뉴']);
   for (const b of await bar.getByRole('button').all()) expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect(page.locator('#fb-foot .fb-sel-act')).toBeHidden();
   await bar.getByRole('button', { name: '파일 메뉴' }).click();
   const menu = page.locator('#fb-menu');
-  for (const name of ['새 폴더', '올리기', '폴더 올리기', '정리', '다시 스캔', '속성']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
+  for (const name of ['새 폴더', '업로드', '폴더 업로드', '정리', '다시 스캔', '속성']) await expect(menu.getByRole('menuitem', { name, exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   const first = await page.locator('#fb-rows tr').first().boundingBox();
   // The library's six tabs take two rows on a phone so none hides past the edge, and the list starts under them.
@@ -252,7 +252,7 @@ test('모두 선택 beside the count picks the whole list and lets it all go aga
   await expect(page.locator('#fb-info')).toHaveText('4개를 골랐습니다');
   await all.click();
   await expect(page.locator('#fb-info')).not.toHaveText(/골랐습니다/);
-  await expect(page.locator('#fb-pick-acts').getByRole('button')).toHaveText(['올리기', '파일 메뉴']);
+  await expect(page.locator('#fb-pick-acts').getByRole('button')).toHaveText(['업로드', '파일 메뉴']);
   await row(page, 'loose.nsp').click({ position: { x: 120, y: 10 } });
   await page.locator('#fb-pick-acts').getByRole('button', { name: '파일 메뉴' }).click();
   await expect(page.locator('#fb-menu').getByRole('menuitem', { name: '이 페이지를 전부 고릅니다' })).toHaveCount(0);
@@ -273,10 +273,10 @@ test('a cut speaks in taps, shows its count, survives leaving the page and can b
   await expect(bar.getByRole('button')).toHaveCount(2);
   await bar.getByRole('button', { name: '파일 메뉴' }).click();
   await page.locator('#fb-menu').getByRole('menuitem', { name: '붙여넣기 취소' }).click();
-  await expect(bar.getByRole('button')).toHaveText(['올리기', '파일 메뉴']);
+  await expect(bar.getByRole('button')).toHaveText(['업로드', '파일 메뉴']);
   await expect(row(page, 'loose.nsp')).not.toHaveClass(/fb-cut/);
   await page.reload();
-  await expect(bar.getByRole('button')).toHaveText(['올리기', '파일 메뉴']);
+  await expect(bar.getByRole('button')).toHaveText(['업로드', '파일 메뉴']);
   expect(has('loose.nsp')).toBe(true);
 });
 

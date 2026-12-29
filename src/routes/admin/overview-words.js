@@ -13,7 +13,7 @@ export const OV_WORDS = {
     "ov.w.oldIncomingD": "새 incoming 에 같은 이름이 있거나 다른 디스크라 옮기지 못했습니다. 직접 옮기기 전에는 목록에도 정리에도 들어가지 않습니다. {paths}",
     "ov.w.noProdKeysT": "prod.keys 가 없어 스위치 게임 파일을 분석할 수 없습니다",
     "ov.w.noProdKeysD": "지금은 파일 이름의 [타이틀ID][vN] 로만 게임을 알아봅니다. 이름에 ID 가 없는 파일은 어떤 게임인지 모르고, 파일에서 이름과 아이콘 읽기, NSZ 변환, 홈 화면 바로가기를 쓸 수 없습니다. 레트로, 홈브류, 세이브, 패치는 그대로 씁니다. 설정 탭에서 자기 기기에서 덤프한 prod.keys 를 올리면 다시 시작하지 않아도 바로 적용됩니다.",
-    "ov.w.uploadKeys": "설정에서 올리기",
+    "ov.w.uploadKeys": "설정에서 업로드",
     "ov.w.admin2faSkippedT": "2단계 인증 없이 관리 페이지가 열립니다",
     "ov.w.admin2faSkippedD": "셋업에서 인증 앱을 건너뛰어 관리자 계정 비밀번호만 알면 누구든 이 서버를 관리할 수 있습니다. 설정 탭에서 인증 앱을 등록합니다.",
     "ov.w.enroll": "설정에서 등록",

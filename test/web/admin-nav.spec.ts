@@ -38,7 +38,7 @@ test('the upload entry in the header is on every group and leads to the one uplo
     await page.goto(`/admin${hash}`);
     const entry = page.locator('#up-entry');
     await expect(entry, hash).toBeVisible();
-    await expect(entry).toHaveAttribute('aria-label', '파일 올리기');
+    await expect(entry).toHaveAttribute('aria-label', '파일 업로드');
   }
   await page.goto('/admin#overview');
   await page.locator('#up-entry').click();
