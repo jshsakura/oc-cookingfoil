@@ -36,6 +36,9 @@ export const ADMIN_PAGES = [
   { path: "/admin/vita/plugins", tab: "vita-plugins", label: "mn.plugins", row: "vita", group: "library", icon: "puzzle" },
   { path: "/admin/vita/saves", tab: "vita-saves", label: "m.saves", row: "vita", group: "library", icon: "save" },
   { path: "/admin/vita/retroarch", tab: "vita-retroarch", label: "mn.retroarch", row: "vita", group: "library", icon: "joystick" },
+  { path: "/admin/esp32/homebrew", tab: "esp32-homebrew", label: "g.homebrew", row: "esp32", group: "library", icon: "package" },
+  { path: "/admin/esp32/music", tab: "esp32-music", label: "mn.songs", row: "esp32", group: "library", icon: "music" },
+  { path: "/admin/esp32/firmware", tab: "esp32-firmware", label: "mn.firmware", row: "esp32", group: "library", icon: "chip" },
   { path: "/admin/retro", tab: "retro", label: "mn.retro", group: "library", icon: "joystick" },
   { path: "/admin/trash", tab: "trash", label: "m.trash", group: "library", icon: "trash" },
   // metadata: what the library shows about its items, the kind chosen with a filter on each page
@@ -70,6 +73,7 @@ export const ADMIN_PAGE_BY_PATH = new Map(ADMIN_PAGES.map((p) => [p.path, p]));
 const ROWS = {
   switch: { label: "mn.switch", icon: "monitor" },
   vita: { label: "mn.vita", icon: "device" },
+  esp32: { label: "mn.esp32", icon: "chip" },
   meta: { label: "mn.meta", icon: "image" },
   people: { label: "mn.users", icon: "users" },
   ops: { label: "mn.system", icon: "monitor" },

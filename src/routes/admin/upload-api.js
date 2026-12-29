@@ -17,6 +17,8 @@
  *     homebrew  port ("true" marks the placed app a port); a .nro, a release .zip or the app folder
  *                                              → <homebrew>/<app>/; with replace=<id>, one .nro or .nsp
  *                                              that becomes that hand-placed app's file (homebrew-upload.js)
+ *               one or more songs (.mp3, .flac, .wav, .m4a, ...) or .foil apps go to the ESP32 consoles instead
+ *               (esp32-place.js): a song becomes a small Opus file, and shared ("true") shows it to every account
  *     core    one <core>_libretro_libnx.nro    → <retro>/retroarch/cores/; replace ("true") swaps a core of that
  *             name, which goes to the retro trash first (retro/core-files.js)
  *     client  the CookingFoil client build, one .nro → <data>/client/cookingfoil.nro, replacing the one
@@ -44,6 +46,8 @@ import { syncArt } from "../../retro/art/sync.js";
 import * as integrations from "../../security/integrations.js";
 import { romKey } from "./retro-art-api.js";
 import { HomebrewUploadError, placeHomebrew, replaceHomebrewFile } from "./homebrew-upload.js";
+import { placeEsp32, replaceEsp32File, takesEsp32 } from "./esp32-place.js";
+import { approverName } from "../../security/link-identity.js";
 import { defaultService } from "../homebrew.js";
 import { installPathFor } from "../../meta/homebrew.js";
 import { loadSystems } from "../../retro/systems.js";
@@ -66,7 +70,7 @@ import { sameOrigin } from "../../security/same-origin.js";
 
 const KINDS = ["game", "retro", "patch", "save", "homebrew", "client", "core"];
 
-const FIELD_NAMES = ["system", "homebrew", "titleId", "name", "description", "descriptionKo", "saveType", "required", "port", "replace"];
+const FIELD_NAMES = ["system", "homebrew", "titleId", "name", "description", "descriptionKo", "saveType", "required", "port", "replace", "shared"];
 
 
 const rootOf = (kind) => ({ game: romsDirPath, retro: retroDir, patch: patchesDir, save: savesDir, homebrew: homebrewDir, client: path.dirname(CLIENT_NRO), core: path.join(packDirOf(retroDir), "cores") })[kind];
@@ -254,6 +258,16 @@ async function newWork(kind) {
   return work;
 }
 
+/** Runs `fn(work)` with a work folder on `kind`'s disk, which goes when it ends. */
+export async function withWork(kind, fn) {
+  const work = await newWork(kind);
+  try {
+    return await fn(work);
+  } finally {
+    await dropWork(work);
+  }
+}
+
 /**
  * Receives (`receive` fills req.files and req.body), places and answers an upload: the one path both the
  * multipart request and a finished chunked upload take. Leftovers go before the answer does.
@@ -266,6 +280,9 @@ async function handleUpload(req, kind, work, receive) {
     const { items, fromFolder } = await received(req, work);
     const placed = kind === "game" ? await placeGame(items)
       : kind === "retro" ? await placeRetro(items, req.body)
+      : kind === "homebrew" && takesEsp32(items) ? await (req.body?.replace
+        ? replaceEsp32File(items, req.body.replace, work, { by: actorOf(req) })
+        : placeEsp32(items, work, { by: actorOf(req), owner: req.body?.shared === "true" ? null : approverName(req) }))
       : kind === "homebrew" && req.body?.replace ? await replaceHomebrewFile(items, req.body.replace, { by: actorOf(req) })
       : kind === "homebrew" ? await placeHomebrew(items, work, { port: req.body?.port === "true", by: actorOf(req) })
       : kind === "client" ? await placeClient(items, req)

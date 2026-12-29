@@ -336,9 +336,9 @@ test('the sidebar holds its entries in the agreed order, and each entry opens it
   await page.goto('/admin');
   const side = page.locator('aside.adm-side > nav');
   const hrefs = (loc: ReturnType<typeof page.locator>) => loc.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-  expect(await hrefs(side.locator('a.adm-item'))).toEqual(['/admin', '/admin/incoming', '/admin/games', '/admin/vita/games', '/admin/retro', '/admin/trash', '/admin/metadata/review', '/admin/users', '/admin/featured', '/admin/convert', '/admin/settings/server']);
+  expect(await hrefs(side.locator('a.adm-item'))).toEqual(['/admin', '/admin/incoming', '/admin/games', '/admin/vita/games', '/admin/esp32/homebrew', '/admin/retro', '/admin/trash', '/admin/metadata/review', '/admin/users', '/admin/featured', '/admin/convert', '/admin/settings/server']);
   await expect(side.locator('.adm-group')).toHaveText('라이브러리');
-  await expect(side.locator('a.adm-item.adm-sub [data-top]')).toHaveText(['Switch', 'PS Vita', '레트로', '휴지통']);
+  await expect(side.locator('a.adm-item.adm-sub [data-top]')).toHaveText(['Switch', 'PS Vita', 'ESP32', '레트로', '휴지통']);
   await expect(side.locator('a.adm-item[href="/admin/incoming"] [data-top]')).toHaveText('업로드');
   await expect(side.locator('a.adm-item[href="/admin/convert"] [data-top]')).toHaveText('시스템');
   await expect(side.locator('a.adm-item[href="/admin/metadata/review"] [data-top]')).toHaveText('메타데이터');

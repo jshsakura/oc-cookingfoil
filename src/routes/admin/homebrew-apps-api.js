@@ -151,9 +151,11 @@ export async function appsView(lang) {
   const mark = (kind) => (x) => ({ ...x, verified: itemVerified.verifiedAt(kind, x.id) !== null });
   const extras = extrasByApp(patches.map(mark("patch")), saves.map(mark("save")));
   // A hand-placed .nro or .nsp takes a new build in place; a kept release zip does not.
-  const replaceable = new Set((await manualApps()).filter((m) => !m.archive).map((m) => m.id));
+  const manual = await manualApps();
+  const replaceable = new Set(manual.filter((m) => !m.archive).map((m) => m.id));
+  const pictured = new Set(manual.filter((m) => m.icon_path).map((m) => m.id));
   return {
-    apps: apps.map(({ id, name, version, display_version, author, size, kind, chip, board, files, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, sections, kernel, required }) => {
+    apps: apps.map(({ id, name, version, display_version, author, size, kind, chip, board, files, forwarder_cores, verified, enabled, source, repo_url, install_path, file_name, install_type, title_id, description, accounts, sections, kernel, required }) => {
       // The switch/<app>/ folder name, as the public listing gives it; an installable title (.nsp) has none.
       const title = install_type === "title";
       const platform = platformOfApp({ install_type });
@@ -170,7 +172,9 @@ export async function appsView(lang) {
           id, platform, name, version: version ?? null, size, source, kind, chip: chip ?? null, board: board ?? null, file_name,
           files: (files ?? []).map((f) => ({ path: f.path, role: f.role, size: f.size, sha256: f.sha256 })),
           enabled: enabled !== false, verified: verified === true,
+          author: author ?? null, description: description ?? null, shared: !accounts,
           ...media.urls(id),
+          icon_url: media.urls(id).icon_url ?? (pictured.has(id) ? `/admin/api/homebrew/esp32/icon?id=${id}` : null),
         };
       }
       const app = title ? null : (install_path ?? installPathFor(file_name)).split("/")[1];

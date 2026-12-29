@@ -94,9 +94,10 @@ COPY licenses/ /usr/share/licenses/cookingfoil/
 # tenant and we own the Python install, so this is safe.
 # unzip opens the patch and save zips uploaded from the admin page.
 # 7zip unpacks the official RetroArch bundle (.7z) that the retro tab fills the pack from.
+# ffmpeg turns the songs the admin uploads into the small Opus files ESP32 consoles play (src/meta/song.js).
 # su-exec drops from root to PUID:PGID in the entrypoint.
 # xdelta3 applies the xdelta (VCDIFF) patches the admin puts on a retro ROM.
-RUN apk add --no-cache python3 py3-pip unzip su-exec 7zip xdelta3 && \
+RUN apk add --no-cache python3 py3-pip unzip su-exec 7zip xdelta3 ffmpeg && \
     pip3 install --no-cache-dir --break-system-packages nsz && \
     # Drop pip caches & build deps to keep the runtime layer lean.
     rm -rf /root/.cache /tmp/* /var/cache/apk/*
