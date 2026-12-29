@@ -29,6 +29,7 @@ import userChatRouter from "./routes/chat.js";
 import adminItemsRouter from "./routes/admin-items.js";
 import votesRouter from "./routes/votes.js";
 import artRouter from "./routes/art.js";
+import esp32SiteRouter from "./routes/esp32-site.js";
 import adminPageRouter from "./routes/admin-page.js";
 import { mcpRoute } from "./mcp/route.js";
 import {
@@ -327,7 +328,7 @@ expressApp.use("/assets", webAssets);
 // Keep admin approval and clean configuration export reachable for onboarding.
 // The Switch library is a Switch console's: another platform's console is refused there.
 expressApp.use(SWITCH_ONLY_PATHS, switchOnly());
-expressApp.use(["/api/library", "/api/title", "/api/uploads", "/api/art", "/api/patches", "/api/homebrew", "/api/firmware", "/api/retro", "/api/saves", "/api/client", "/api/plugins", "/api/vita", BRIDGE_PATH], deviceContentGuard());
+expressApp.use(["/api/library", "/api/title", "/api/uploads", "/api/art", "/api/esp32", "/api/patches", "/api/homebrew", "/api/firmware", "/api/retro", "/api/saves", "/api/client", "/api/plugins", "/api/vita", BRIDGE_PATH], deviceContentGuard());
 
 // ── routes ──────────────────────────────────────────────────────────────
 // Authenticated upload tray (disabled by default — flip COOK_UPLOADS_ENABLED).
@@ -347,6 +348,8 @@ expressApp.use("/api/chat", sameOriginWrites());
 expressApp.use(userChatRouter());
 // Authenticated title-artwork overrides; pictures are not library uploads, so the upload setting does not hold them.
 expressApp.use("/api/art", sameOriginWrites(), adminOnly(), artRouter());
+// Songs and .foil apps for the ESP32 consoles, put up from the web page: admin accounts, reads too.
+expressApp.use("/api/esp32", sameOriginWrites(), adminOnly({ reads: true }), esp32SiteRouter());
 
 // Canonical library protocol. Legacy paths below share these exact handlers during migration.
 expressApp.get("/api/library/icon/:titleId", iconRoute);

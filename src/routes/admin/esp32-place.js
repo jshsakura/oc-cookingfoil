@@ -15,9 +15,11 @@ import debug from "../../debug.js";
 import { homebrewDir } from "../../helpers/envs.js";
 import { moveNoClobber } from "../../library/safe-move.js";
 import * as trashService from "../../library/trash-service.js";
+import { cropOf, uprightSize } from "../../meta/art-crop.js";
 import { ESP32_ICON, shrink } from "../../meta/art-ingest.js";
 import { readFoil } from "../../meta/foil-pack.js";
 import * as descriptions from "../../meta/homebrew-descriptions.js";
+import * as media from "../../meta/homebrew-media.js";
 import * as names from "../../meta/homebrew-names.js";
 import { MANIFEST, idFor, noteManualHome, sha256File } from "../../meta/homebrew.js";
 import { UploadError } from "../../meta/library-upload.js";
@@ -61,14 +63,14 @@ async function placeFolder(built, folder) {
   return { id: idFor("manual", folder), folder };
 }
 
-/** Converts `abs`, sent as `fileName`, to the Opus file `to`: { title, artist, cover } as its tags have them now. */
-async function convert(abs, fileName, to, work) {
+/** Converts `abs`, sent as `fileName`, to the Opus file `to`: { title, artist, cover } as its tags have them now. What `typed` gives wins over the file's own. */
+async function convert(abs, fileName, to, work, typed = {}) {
   try {
     const song = await readSong(abs);
     const byName = nameFromFile(fileName);
-    const title = song.title ?? byName.title ?? "song";
-    const artist = song.artist ?? (song.title ? null : byName.artist);
-    const cover = song.cover ? await coverOf(abs, work) : null;
+    const title = typed.name || (song.title ?? byName.title ?? "song");
+    const artist = typed.author || (song.artist ?? (song.title ? null : byName.artist));
+    const cover = typed.picture ?? (song.cover ? await coverOf(abs, work) : null);
     await writeSong(abs, to, { title, artist, cover, copy: song.codec === "opus" }, work);
     return { title, artist, cover };
   } catch (err) {
@@ -92,14 +94,14 @@ export async function fileOf(id) {
   return app ? { path: app.path, name: /\.opus$/i.test(app.path) ? downloadName(app.name, app.author) : path.basename(app.path) } : null;
 }
 
-async function placeSong(item, work, accounts) {
+async function placeSong(item, work, accounts, typed) {
   const fileName = path.posix.basename(item.rel);
   // The same file twice is the same folder, so it is said before the long part.
   const mark = (await sha256File(item.abs)).slice(0, 8);
   const had = (await manualApps()).find((m) => m.kind === "music" && path.basename(path.dirname(m.path)).endsWith(`-${mark}`));
   if (had) throw UploadError.of(409, "upload.exists", { name: had.name });
   const sound = path.join(work, "placed.opus");
-  const { title, artist, cover } = await convert(item.abs, fileName, sound, work);
+  const { title, artist, cover } = await convert(item.abs, fileName, sound, work, typed);
   const stem = `${slugOf(title) || "song"}-${mark}`;
   const built = path.join(work, `song-${stem}`);
   await fsp.mkdir(built);
@@ -156,12 +158,15 @@ async function replaceFoil(app, item, about, by) {
   return { id: app.id, folder, kind: "foil", name: app.name, size: (await fsp.stat(app.path)).size, replaced: true };
 }
 
-/** items: songs and .foil files as received. `owner` alone sees what is new; null shares it. Returns what upload-api.js answers. */
-export async function placeEsp32(items, work, { by = null, owner = null } = {}) {
+/**
+ * items: songs and .foil files as received. `owner` alone sees what is new; null shares it. `typed` { name, author, picture }
+ * is what the sender said of the one item, picture being what squarePicture made. Returns what upload-api.js answers.
+ */
+export async function placeEsp32(items, work, { by = null, owner = null, typed = {} } = {}) {
   const accounts = owner ? { accounts: [owner] } : {};
   return inTurn(async () => {
     const placed = [];
-    for (const item of items) placed.push(FOIL_EXT_RE.test(item.rel) ? await placeFoil(item, work, accounts, by) : await placeSong(item, work, accounts));
+    for (const item of items) placed.push(FOIL_EXT_RE.test(item.rel) ? await placeFoil(item, work, accounts, by) : await placeSong(item, work, accounts, typed));
     debug.log("esp32: placed %s", placed.map((p) => p.folder).join(", "));
     return { where: placed.map((p) => `homebrew/${p.folder}`).join(", "), files: placed.length, placed, shared: !owner };
   });
@@ -235,22 +240,47 @@ export async function changeEsp32(id, fields, work, { owner = null } = {}) {
   });
 }
 
+/** `raw` as a song's cover or an app's icon: the area `crop` picks, else the middle square, made small. */
+export async function squarePicture(raw, { song, crop = null }) {
+  try {
+    let area = crop;
+    if (!area) {
+      const { width, height } = await uprightSize(raw, "none");
+      const side = Math.min(width, height);
+      area = { x: (width - side) / 2 / width, y: (height - side) / 2 / height, w: side / width, h: side / height };
+    }
+    const cut = await cropOf(raw, area, { failOn: "none" });
+    return await (song ? coverJpeg(cut) : shrink(cut, ESP32_ICON));
+  } catch {
+    throw refuse("image.unreadable");
+  }
+}
+
+/** What an app says of itself now, for the site's edit page, or null. */
+export async function aboutEsp32(id) {
+  const app = await esp32App(id);
+  if (!app) return null;
+  const { name, author, version, description, accounts } = await readManifest(path.dirname(app.path));
+  return { id: app.id, kind: app.kind, name: name ?? app.name, author: author ?? "", version: version ?? "", description: description ?? "", shared: !accounts };
+}
+
 /** Another picture: a song's cover, in its file too, or an app's icon. */
-export async function pictureEsp32(id, raw, work) {
+export async function pictureEsp32(id, raw, work, { crop = null } = {}) {
   return inTurn(async () => {
     const app = await esp32App(id);
     if (!app) throw refuse("homebrew.noApp");
     const dir = path.dirname(app.path);
     const manifest = await readManifest(dir);
     const song = app.kind === "music";
-    const picture = await (song ? coverJpeg(raw) : shrink(raw, ESP32_ICON))
-      .catch(() => { throw refuse("image.unreadable"); });
+    const picture = await squarePicture(raw, { song, crop });
     if (song) await retag(app, dir, manifest, work, picture);
     const icon = song ? "cover.jpg" : "icon.webp";
     const waiting = path.join(dir, `.${icon}.new`);
     await fsp.writeFile(waiting, picture);
     await fsp.rename(waiting, path.join(dir, icon));
     await writeManifest(dir, { ...manifest, icon });
+    // One the site's picture editor put over it would go on hiding this one.
+    if (media.iconPath(app.id)) await media.removeIcon(app.id);
     await refreshManualApp(path.basename(dir));
   });
 }
