@@ -413,7 +413,7 @@ test('a stopped upload goes on from its own row', async ({ page }) => {
   await item.getByRole('button', { name: /resume-me.bin/ }).first().click();
   await expect(item).toHaveAttribute('data-state', 'stop');
   slow = false;
-  await item.getByRole('button', { name: 'resume-me.bin 이어서 올리기' }).click();
+  await item.getByRole('button', { name: 'resume-me.bin 이어서 업로드' }).click();
   await expect(item).toHaveAttribute('data-state', 'done');
   await expect(row(page, 'resume-me.bin')).toBeVisible();
   await page.evaluate(() => (window as any).api('/admin/api/files/trash', { method: 'POST', body: { root: 'games', paths: ['fb-taken/resume-me.bin'] } }));

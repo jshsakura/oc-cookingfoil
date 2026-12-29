@@ -145,7 +145,7 @@ test('a duplicate is refused with its reason, the others go up, and the retry se
   await shot(page, { path: 'out/web/admin-upload-flow-partial-phone.png', fullPage: true });
   expect(fs.existsSync(path.join(GAMES, names[0]))).toBe(true);
   // The retry is offered for the failed one only; the name is still taken, so it fails again, and nothing else is sent.
-  const retry = page.getByRole('button', { name: '실패한 1개만 다시 올리기' });
+  const retry = page.getByRole('button', { name: '실패한 1개만 다시 업로드' });
   await expect(retry).toBeVisible();
   await retry.click();
   await expect(page.locator('#up-sum')).toContainText('성공 2개 · 실패 1개');
@@ -153,7 +153,7 @@ test('a duplicate is refused with its reason, the others go up, and the retry se
   expect((await seen())[3]).toBe(names[1]);
   // Freeing the name and retrying finishes the batch without touching the two that went up.
   fs.rmSync(path.join(GAMES, names[1]));
-  await page.getByRole('button', { name: '실패한 1개만 다시 올리기' }).click();
+  await page.getByRole('button', { name: '실패한 1개만 다시 업로드' }).click();
   await expect(page.locator('#up-log .note.warn')).toHaveCount(0);
   await expect(page.locator('#up-log .note')).toHaveCount(3);
   expect((await seen()).slice(4)).toEqual([names[1]]);

@@ -36,7 +36,7 @@ export const CORE_ADVICE_WORDS = {
     mini: "포켓몬 미니 전용입니다.", gw: "게임 & 워치 전용입니다.", pico8: "PICO-8 카트리지를 돌립니다.",
     chip8: "CHIP-8 과 SUPER-CHIP 을 돌립니다.", tama: "다마고치 전용입니다.",
     scummvm: "ScummVM 게임은 이 코어로만 돌립니다. 스레드 비디오를 꺼야 켜지므로 RetroArch 설정의 추천을 따릅니다.",
-    openbor: "OpenBOR 게임 전용입니다. libretro nightly 에 Switch 빌드가 없어 코어 레포나 직접 올리기로 받습니다.",
+    openbor: "OpenBOR 게임 전용입니다. libretro nightly 에 Switch 빌드가 없어 코어 레포나 직접 업로드로 받습니다.",
   },
   en: {
     nes: "Light, with wide mapper support: nearly every game runs.", "nes.mesen": "The most accurate; heavier, but glitches are rare.", "nes.nestopia": "Balanced accuracy and speed.",

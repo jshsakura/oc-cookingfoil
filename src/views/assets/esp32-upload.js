@@ -14,10 +14,10 @@ const FOIL_RE = /\.foil$/i;
 const PICTURE_PX = 1200;
 
 const WORDS = {
-  ko: { title: "ESP32에 올리기", drop: "파일을 여기에 놓거나 고릅니다", more: "파일 더 고르기", music: "MP3, FLAC, WAV, M4A 를 Opus 로 작게 변환합니다", app: ".foil 앱", both: "음악은 Opus 로 작게 변환하고, .foil 은 앱으로 등록합니다",
+  ko: { title: "ESP32 업로드", drop: "파일을 여기에 놓거나 고릅니다", more: "파일 더 고르기", music: "MP3, FLAC, WAV, M4A 를 Opus 로 작게 변환합니다", app: ".foil 앱", both: "음악은 Opus 로 작게 변환하고, .foil 은 앱으로 등록합니다",
     cover: "표지 그림 고르기", icon: "아이콘 그림 고르기", name: "제목", appName: "이름", artist: "가수", author: "만든 사람", fromFile: "비우면 자동", all: "모든 계정에게 보이기", allHint: "끄면 내 계정과 내 기기에만 보입니다",
-    cancel: "취소", close: "닫기", go: "올리기", drop1: "빼기", wait: "대기", sending: (p) => `보내는 중 ${p}%`, work: "처리하는 중", done: "등록했습니다", song: (a, b) => `변환했습니다 · ${a} → ${b}`, replaced: "새 판으로 바꿨습니다", everyone: "계정으로 로그인하지 않아 모두에게 보입니다",
-    lost: "연결이 끊겨 보내지 못했습니다. 다시 올리면 이어서 보냅니다", kind: (n) => `${n} 은 받지 않는 파일입니다`, badPic: "그림 파일이 아닙니다" },
+    cancel: "취소", close: "닫기", go: "업로드", drop1: "빼기", wait: "대기", sending: (p) => `보내는 중 ${p}%`, work: "처리하는 중", done: "등록했습니다", song: (a, b) => `변환했습니다 · ${a} → ${b}`, replaced: "새 판으로 바꿨습니다", everyone: "계정으로 로그인하지 않아 모두에게 보입니다",
+    lost: "연결이 끊겨 보내지 못했습니다. 다시 업로드하면 이어서 보냅니다", kind: (n) => `${n} 은 받지 않는 파일입니다`, badPic: "그림 파일이 아닙니다" },
   en: { title: "Upload to ESP32", drop: "Drop files here or choose them", more: "Choose more files", music: "MP3, FLAC, WAV and M4A are converted to small Opus files", app: ".foil apps", both: "Music is converted to small Opus files, a .foil is listed as an app",
     cover: "Choose a cover picture", icon: "Choose an icon picture", name: "Title", appName: "Name", artist: "Artist", author: "Author", fromFile: "automatic when empty", all: "Show to every account", allHint: "When off, only my account and my devices see it",
     cancel: "Cancel", close: "Close", go: "Upload", drop1: "Take out", wait: "Waiting", sending: (p) => `Sending ${p}%`, work: "Working", done: "Registered", song: (a, b) => `Converted · ${a} → ${b}`, replaced: "Replaced with the new version", everyone: "Everyone can see it: you are not signed in with an account",

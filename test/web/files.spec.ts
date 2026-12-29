@@ -170,7 +170,7 @@ test('a right click opens a menu of what the pick allows, and on the empty list 
 
   await page.locator('#fb-empty').evaluate((e) => { e.hidden = false; });
   await page.locator('#fb-empty').click({ button: 'right' });
-  await expect(menu.getByRole('menuitem')).toHaveText(['새 폴더', '올리기', '폴더 올리기', '되돌리기', '속성']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['새 폴더', '업로드', '폴더 업로드', '되돌리기', '속성']);
   await expect(page.locator('#fb-info')).toHaveText('폴더 2개 · 파일 1개');
 });
 

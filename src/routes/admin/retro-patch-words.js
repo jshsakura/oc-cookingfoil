@@ -23,7 +23,7 @@ export const RETRO_PATCH_WORDS = {
     "rpt.no.multi-file": "여러 파일로 된 게임은 안 됩니다",
     "rpt.verified": "원본 확인함",
     "rpt.unverified": "원본 확인 못 함",
-    "rpt.apply": "패치 올리기",
+    "rpt.apply": "패치 업로드",
     "rpt.restore": "원본으로 되돌리기",
     "rpt.applying": "{file} 에 패치를 입히고 있습니다.",
     "rpt.applied": "패치를 입혔습니다. 원본은 따로 백업해 두었습니다.",

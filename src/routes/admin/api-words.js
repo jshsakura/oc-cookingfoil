@@ -13,7 +13,7 @@ export const API_WORDS = {
     "esp32.noFfmpeg": "서버에 ffmpeg 가 없어 곡을 변환하지 못했습니다. 서버 이미지를 새 판으로 바꿉니다",
     "esp32.badSong": "{name} 은 읽을 수 있는 음악 파일이 아닙니다",
     "esp32.badFoil": "{name} 은 온전한 .foil 파일이 아닙니다. 다시 만들거나 다시 받습니다",
-    "esp32.badKind": "{name} 은 받지 않는 파일입니다. 음악 파일이나 .foil 을 올립니다",
+    "esp32.badKind": "{name} 은 받지 않는 파일입니다. 음악 파일이나 .foil 을 업로드합니다",
     "esp32.noName": "이름은 비울 수 없습니다",
     "fileReplace.taken": "폴더에 {name} 이 이미 있어 바꾸지 않았습니다. 그 파일을 먼저 정리합니다",
     "fileReplace.one": "파일 하나만 올립니다 (.nro 또는 .nsp)",
