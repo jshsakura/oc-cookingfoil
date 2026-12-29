@@ -1270,10 +1270,8 @@
       .note-row[hidden] { display: none; }
       .toolbar + .note-row { margin-top: 14px; }
       /* Uploading from the ESP32 tabs: an admin's alone, shown once the server says who is looking. */
-      .es-add, .es-bar { display: none; }
+      .es-add { display: none; }
       body.can-edit .es-add { display: inline-flex; }
-      body.can-edit .es-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
-      .stats-panel .es-bar { margin: 16px 0 0 !important; }
       .toolbar .es-add { padding: 10px 16px; border-radius: 12px; }
       [data-tab-panel].es-over { outline: 3px dashed var(--butter); outline-offset: 8px; border-radius: 12px; }
       .note-row .btn { flex: none; }
@@ -1692,12 +1690,10 @@
               <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
             </div>
-            <div class="es-bar"><button type="button" class="btn es-add" data-es-add="music" data-icon="upload" data-i18n="esp32.addMusic"></button><button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button></div>
           </section>
         </div>
 
         <div data-tab-panel="esp32-home" hidden>
-          <div class="es-bar"><button type="button" class="btn es-add" data-es-add="music" data-icon="upload" data-i18n="esp32.addMusic"></button><button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button></div>
           <div id="esp32-rows" aria-busy="true"></div>
           <p class="empty" id="esp32-home-empty" hidden></p>
         </div>

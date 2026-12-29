@@ -56,6 +56,8 @@ test('an admin puts a song and an app up from the web page, a viewer sees no way
   await expect(box.locator('.eu-item.ok')).toHaveCount(1, { timeout: 20000 });
 
   await open(page, 'esp32-music');
+  // The firmware and the preview are for looking.
+  await expect(page.locator('[data-tab-panel="esp32"] .es-add, [data-tab-panel="esp32-home"] .es-add')).toHaveCount(0);
   await page.locator('[data-tab-panel="esp32-music"] .es-add').click();
   const chooser = page.waitForEvent('filechooser');
   await box.locator('.eu-drop').click();
