@@ -228,6 +228,13 @@ export const OPT_OUT = {
   "POST /api/uploads/finish": "binary-upload",
   "POST /api/art/chunks": "binary-upload",
   "PUT /api/art/chunks/:id": "binary-upload",
+  // Songs and .foil apps put up from the web page's ESP32 tabs, and what their edit page changes (routes/esp32-site.js).
+  "POST /api/esp32/chunks": "binary-upload",
+  "PUT /api/esp32/chunks/:id": "binary-upload",
+  "POST /api/esp32/upload": "binary-upload",
+  "POST /api/esp32/:id/icon": "binary-upload",
+  "GET /api/esp32/:id": "browser-only",
+  "POST /api/esp32/:id": "browser-only",
   // MCP's Streamable HTTP endpoint (src/mcp/route.js): calls arrive as POST; GET and DELETE answer 2025-era clients.
   "POST /mcp": "mcp-transport",
   "GET /mcp": "mcp-transport",

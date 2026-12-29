@@ -1269,6 +1269,13 @@
       .note-row { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 12px 16px; margin-bottom: 18px; border-radius: 14px; background: var(--sunk); font-size: 13.5px; color: var(--secondary); word-break: keep-all; }
       .note-row[hidden] { display: none; }
       .toolbar + .note-row { margin-top: 14px; }
+      /* Uploading from the ESP32 tabs: an admin's alone, shown once the server says who is looking. */
+      .es-add, .es-bar { display: none; }
+      body.can-edit .es-add { display: inline-flex; }
+      body.can-edit .es-bar { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+      .stats-panel .es-bar { margin: 16px 0 0 !important; }
+      .toolbar .es-add { padding: 10px 16px; border-radius: 12px; }
+      [data-tab-panel].es-over { outline: 3px dashed var(--butter); outline-offset: 8px; border-radius: 12px; }
       .note-row .btn { flex: none; }
       /* A song is the record its console player spins: grooves, two gaps between songs, light from two sides, the cover as the label. */
       .lp { min-width: 0; }
@@ -1372,7 +1379,7 @@
         .toolbar:has(.sort-select) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
         .toolbar:has(.sort-select) .search { grid-column: 1; grid-row: 1; min-width: 0; }
         .toolbar:has(.sort-select) .sort-select { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .toolbar:has(.sort-select) .chips { grid-column: 1 / -1; grid-row: 2; }
+        .toolbar:has(.sort-select) .chips, .toolbar:has(.sort-select) .es-add { grid-column: 1 / -1; grid-row: 2; }
         .lang-menu { margin-left: auto; }
         .tabs { order: 3; margin: 4px 0 0; width: 100%; overflow-x: auto; scrollbar-width: none; }
         /* Four views in four languages on one row: tight padding and a type size that follows the screen, never a scroll. */
@@ -1685,10 +1692,12 @@
               <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
             </div>
+            <div class="es-bar"><button type="button" class="btn es-add" data-es-add="music" data-icon="upload" data-i18n="esp32.addMusic"></button><button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button></div>
           </section>
         </div>
 
         <div data-tab-panel="esp32-home" hidden>
+          <div class="es-bar"><button type="button" class="btn es-add" data-es-add="music" data-icon="upload" data-i18n="esp32.addMusic"></button><button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button></div>
           <div id="esp32-rows" aria-busy="true"></div>
           <p class="empty" id="esp32-home-empty" hidden></p>
         </div>
@@ -1701,6 +1710,7 @@
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
+          <button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button>
           </div>
           <div class="note-row" id="esp32-to-retro" hidden><span data-i18n="esp32.retroNote"></span><button type="button" class="btn" data-icon="arrowright" data-i18n="esp32.openRetro"></button></div>
           <div class="games" id="esp32-homebrew-list" aria-busy="true"></div>
@@ -1715,6 +1725,7 @@
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
+          <button type="button" class="btn es-add" data-es-add="music" data-icon="upload" data-i18n="esp32.addMusic"></button>
           </div>
           <div class="games" id="esp32-music-list" aria-busy="true"></div>
           <p class="empty" id="esp32-music-empty" hidden></p>
@@ -1946,6 +1957,13 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "음악",
+          "esp32.addMusic": "음악 올리기",
+          "esp32.addApp": "앱 올리기",
+          "esp32.songName": "제목",
+          "esp32.artist": "가수",
+          "esp32.cover": "레코드 가운데 그림",
+          "esp32.shared": "모든 계정에게 보이기",
+          "esp32.sharedNote": "끄면 내 계정과 내 기기에만 보입니다.",
           "esp32.firmware": "펌웨어",
           "esp32.flashUsb": "USB 설치",
           "esp32.flashFullConfirm": (v) => `이 보드(${v})는 저장 공간을 나눈 방식이 이 펌웨어와 다릅니다. 설치하면 보드 안의 게임과 세이브가 모두 지워집니다. 계속하시겠습니까?`,
@@ -2358,6 +2376,13 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "Music",
+          "esp32.addMusic": "Upload music",
+          "esp32.addApp": "Upload apps",
+          "esp32.songName": "Title",
+          "esp32.artist": "Artist",
+          "esp32.cover": "Record label picture",
+          "esp32.shared": "Show to every account",
+          "esp32.sharedNote": "When off, only my account and my devices see it.",
           "esp32.firmware": "Firmware",
           "esp32.flashUsb": "USB Install",
           "esp32.flashFullConfirm": (v) => `This board (${v}) divides its storage differently from this firmware. Installing erases every game and save on it. Continue?`,
@@ -2769,6 +2794,13 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "音楽",
+          "esp32.addMusic": "音楽をアップロード",
+          "esp32.addApp": "アプリをアップロード",
+          "esp32.songName": "タイトル",
+          "esp32.artist": "アーティスト",
+          "esp32.cover": "レコード中央の画像",
+          "esp32.shared": "すべてのアカウントに表示",
+          "esp32.sharedNote": "オフにすると自分のアカウントと本体にだけ表示されます。",
           "esp32.firmware": "ファームウェア",
           "esp32.flashUsb": "USBインストール",
           "esp32.flashFullConfirm": (v) => `このボード(${v})は、このファームウェアと保存領域の分け方が異なります。インストールすると、ボード内のゲームとセーブがすべて消去されます。続行しますか？`,
@@ -3180,6 +3212,13 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "音樂",
+          "esp32.addMusic": "上傳音樂",
+          "esp32.addApp": "上傳應用",
+          "esp32.songName": "標題",
+          "esp32.artist": "歌手",
+          "esp32.cover": "唱片中央圖片",
+          "esp32.shared": "對所有帳號顯示",
+          "esp32.sharedNote": "關閉時，只有我的帳號和裝置能看到。",
           "esp32.firmware": "韌體",
           "esp32.flashUsb": "USB 安裝",
           "esp32.flashFullConfirm": (v) => `此開發板 (${v}) 的儲存空間劃分方式與此韌體不同。安裝後，開發板中的遊戲與存檔會全部清除。確定要繼續嗎？`,
@@ -5444,10 +5483,10 @@
       const CLIENT_LANGS = [["ko", "한국어"], ["en", "English"], ["ja", "日本語"], ["zh", "简体中文"], ["zh-Hant", "繁體中文"], ["es", "Español"],
         ["fr", "Français"], ["de", "Deutsch"], ["it", "Italiano"], ["pt", "Português"], ["ru", "Русский"], ["nl", "Nederlands"]];
       const textByLang = (v, langs) => Object.fromEntries(langs.map(([code]) => [code, v?.[code] ?? ""]));
-      function factsCard({ fields, save, reset = null, langs = EDIT_LANGS }) {
+      function factsCard({ fields, save, reset = null, langs = EDIT_LANGS, hint = t("edit.hint") }) {
         const card = document.createElement("section"); card.className = "arted";
         const head = document.createElement("div"); head.className = "arted-head";
-        head.append(Object.assign(document.createElement("h4"), { textContent: t("edit.facts") }), Object.assign(document.createElement("span"), { textContent: t("edit.hint") }));
+        head.append(Object.assign(document.createElement("h4"), { textContent: t("edit.facts") }), Object.assign(document.createElement("span"), { textContent: hint }));
         const form = document.createElement("form"); form.className = "ef-grid"; form.noValidate = true;
         const pairs = fields.filter((f) => f.pair);
         const typed = Object.fromEntries(pairs.map((f) => [f.name, textByLang(f.value, langs)]));
@@ -5570,6 +5609,33 @@
           reset: d.description ? async () => { await artJson(`/homebrew/${encodeURIComponent(id)}/meta/reset`, {}); changed(); refill(); } : null,
         });
       }
+      // A song or an app of the ESP32 consoles: what its own folder says of it (routes/esp32-site.js).
+      async function esp32Json(path, body) {
+        const r = await fetch("/api/esp32/" + path, { method: body ? "POST" : "GET", headers: { Accept: "application/json", "Accept-Language": lang, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body && JSON.stringify(body) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || t("edit.failed"));
+        return d;
+      }
+      async function esp32Facts(id, changed) {
+        let was = await esp32Json(encodeURIComponent(id));
+        const song = was.kind === "music";
+        return factsCard({
+          hint: "", // nothing stands behind an empty field here
+          fields: [
+            { name: "name", label: t(song ? "esp32.songName" : "edit.name"), value: was.name, wide: true },
+            { name: "author", label: t(song ? "esp32.artist" : "edit.author"), value: was.author },
+            ...(was.kind === "foil" || was.kind === "wasm" ? [{ name: "version", label: t("edit.version"), value: was.version }] : []),
+            ...(song ? [] : [{ name: "description", label: t("edit.desc"), value: was.description, area: true, wide: true }]),
+            { name: "shared", label: t("esp32.shared"), note: t("esp32.sharedNote"), value: was.shared, check: true },
+          ],
+          async save(v) {
+            // Only what was changed: a song's file is written again when its title or artist changes.
+            const body = Object.fromEntries(Object.entries(v).filter(([k, now]) => now !== was[k]));
+            if (Object.keys(body).length) was = await esp32Json(encodeURIComponent(id), body);
+            changed({ title: was.name, ...(song ? {} : { desc: was.description }) });
+          },
+        });
+      }
       // A patch: what the console lists about it, and whether its game needs it.
       async function patchFacts(id, changed) {
         const d = await artJson(`/patch/${encodeURIComponent(id)}/meta`);
@@ -5615,6 +5681,29 @@
           const mine = ++artSeq;
           box.replaceChildren(); box.hidden = true;
           if (!art || !canEditArt) return;
+          // A song is a record: one picture, its label, kept in the song itself.
+          if (art.esp32 === "music") {
+            const draw = (url) => {
+              box.replaceChildren(artEditor({
+                slots: { icon: { url: url || null, caption: t("esp32.cover") }, shots: null },
+                async upload(_slot, file, crop) {
+                  try {
+                    const small = await (await import("/assets/esp32-upload.js")).smallPicture(file);
+                    const r = await chunkedPost("/api/esp32/chunks", `/api/esp32/${encodeURIComponent(art.id)}/icon`, small, { headers: { Accept: "application/json", "Accept-Language": lang, ...(crop ? { "X-Crop": JSON.stringify(crop) } : {}) } });
+                    if (!r.ok) { toast((await r.json().catch(() => ({}))).error || t("art.failed")); return; }
+                    toast(t("art.saved"));
+                    window.dispatchEvent(new CustomEvent("cf-art-changed", { detail: art }));
+                    if (mine !== artSeq) return;
+                    const now = `/api/homebrew/${art.id}/icon?size=lg&_=${Date.now().toString(36)}`;
+                    paintPictures({ icon: now, banner: null, shots: [] }); draw(now);
+                  } catch { toast(t("art.failed")); }
+                },
+              }));
+              box.hidden = false;
+            };
+            draw(fallbackIcon);
+            return;
+          }
           const base = `/api/art/${art.kind}/${encodeURIComponent(art.id)}`;
           let st;
           try { const r = await fetch(base, { headers: { Accept: "application/json" } }); if (!r.ok) return; st = await r.json(); } catch { return; }
@@ -5669,7 +5758,7 @@
           edit.offer(art ? {
             key: art.kind + ":" + art.id,
             remove: art.remove ?? null,
-            build: (mark, refill) => (art.kind === "patch" ? patchFacts(art.id, mark) : homebrewFacts(art.id, mark, refill)),
+            build: (mark, refill) => (art.esp32 ? esp32Facts(art.id, mark) : art.kind === "patch" ? patchFacts(art.id, mark) : homebrewFacts(art.id, mark, refill)),
             changed(info) {
               window.dispatchEvent(new CustomEvent("cf-art-changed", { detail: art }));
               if (info.title) $("xm-title").textContent = info.title;
@@ -6235,7 +6324,7 @@
             playApp: a.platform === "esp32" && a.kind === "foil" ? a : null,
             banner: a.banner_url || null,
             shots: Array.isArray(a.screenshots) ? a.screenshots : [],
-            art: a.install_type === "plugin" ? null : { kind: "homebrew", id: a.id, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },
+            art: a.install_type === "plugin" ? null : { kind: "homebrew", id: a.id, esp32: a.install_type === "esp32" ? a.kind : null, remove: homebrewRemove(a), find: { q: a.name || a.app || "", base: null } },
           };
         }
         function card(a) {
@@ -6820,6 +6909,16 @@
         $("esp32-to-retro").querySelector("button").addEventListener("click", () => showTab("retro"));
         const again = () => { apps = null; retroShelves = null; consoles = null; if (current?.startsWith("esp32")) open(current); };
         addEventListener("cf-art-changed", (e) => { if (e.detail?.kind === "homebrew") again(); });
+        // An admin puts songs and apps up right here: a button, or files dropped on the tab.
+        const upload = (kind, files = []) => import("/assets/esp32-upload.js").then((m) => m.openEsp32Upload({ files, kind, lang,
+          send: (file, onBytes) => chunkUploadTo("/api/esp32/chunks", file, { onBytes, headers: { "Accept-Language": lang } }), done: again })).catch((err) => toast(err?.message || t("edit.failed")));
+        for (const b of document.querySelectorAll("[data-es-add]")) b.addEventListener("click", () => upload(b.dataset.esAdd));
+        for (const p of document.querySelectorAll('[data-tab-panel^="esp32"]')) {
+          const takes = (e) => canEditArt && [...(e.dataTransfer?.types ?? [])].includes("Files");
+          p.addEventListener("dragover", (e) => { if (takes(e)) { e.preventDefault(); p.classList.add("es-over"); } });
+          p.addEventListener("dragleave", (e) => { if (!p.contains(e.relatedTarget)) p.classList.remove("es-over"); });
+          p.addEventListener("drop", (e) => { if (!takes(e)) return; e.preventDefault(); p.classList.remove("es-over"); upload(null, [...e.dataTransfer.files]); });
+        }
         return { open, resort(view) { if (apps) render(view); }, relabel: again, quiet: player.stop };
       })();
 
@@ -8270,7 +8369,7 @@
       // web-uploads setting says: /api/art/access answers 200 to an admin and 403 to anyone else.
       let canEditArt = false;
       fetch("/api/art/access", { headers: { Accept: "application/json" } })
-        .then((r) => { canEditArt = r.ok; })
+        .then((r) => { canEditArt = r.ok; document.body.classList.toggle("can-edit", r.ok); })
         .catch(() => { /* off for this visit */ });
 
       __ACTIVITY_SCRIPT__

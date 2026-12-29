@@ -173,6 +173,46 @@ test("songs and .foil apps are placed, changed, shared and replaced from the adm
     assert.equal((await send("x.foil", app(null), { replace: song.id })).status, 400);
     assert.equal((await send("broken.foil", "FOILAPP1")).status, 400);
 
+    // The same from the web page: an admin's plain sign-in is enough, the picture and the typed names win over the file's own.
+    const alice = await webSession(BASE, "alice", "alice-password");
+    const site = async (who, url, body, headers = {}) => {
+      const r = await fetch(`${BASE}/api/esp32${url}`, { method: body === undefined ? "GET" : "POST", headers: { ...who, "Accept-Language": "en", "Content-Type": "application/json", ...headers }, body: body && JSON.stringify(body) });
+      return { status: r.status, ...(await r.json()) };
+    };
+    const piece = async (name, data) => {
+      const { id } = await site(alice, "/chunks", { name, size: data.length, lastModified: 1 });
+      const r = await fetch(`${BASE}/api/esp32/chunks/${id}?offset=0`, { method: "PUT", headers: { ...alice, "Content-Type": "application/octet-stream" }, body: data });
+      assert.equal(r.status, 200);
+      return id;
+    };
+    const wide = await sharp({ create: { width: 200, height: 100, channels: 3, background: "#0a0" } }).composite([{ input: { create: { width: 50, height: 100, channels: 3, background: "#f00" } }, left: 0, top: 0 }]).png().toBuffer();
+    const wav = path.join(root, "w.wav");
+    execFileSync("ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "sine=f=600:d=2", wav]);
+    r = await site(alice, "/upload", { id: await piece("tone.wav", fs.readFileSync(wav)), picture: await piece("p.png", wide), name: " 밤 산책 ", author: "Cat" });
+    assert.equal(r.status, 201, JSON.stringify(r));
+    const tone = r.placed[0];
+    assert.equal(tone.name, "밤 산책");
+    // The middle square of a wide picture, as the record's label.
+    const label = await sharp(path.join(dirs.homebrew, tone.folder, "cover.jpg")).raw().toBuffer({ resolveWithObject: true });
+    assert.equal(label.info.width, label.info.height);
+    assert.ok(label.data[1] > 100 && label.data[0] < 60, "the red edge is cut off");
+    assert.deepEqual(await site(alice, `/${tone.id}`), { status: 200, id: tone.id, kind: "music", name: "밤 산책", author: "Cat", version: "", description: "", shared: false });
+    r = await site(alice, `/${tone.id}/icon`, {}, { "X-Chunk-Id": await piece("p.png", wide), "X-Crop": JSON.stringify({ x: 0, y: 0, w: 0.25, h: 0.5 }) });
+    assert.equal(r.status, 200, JSON.stringify(r));
+    assert.ok((await sharp(path.join(dirs.homebrew, tone.folder, "cover.jpg")).raw().toBuffer())[0] > 200, "the picked area");
+    assert.equal((await site(alice, `/${tone.id}`, { shared: true })).shared, true);
+    r = await site(alice, "/upload", { id: await piece("Dots.foil", app({ id: "dots", name: "Dots" })), picture: await piece("p.png", wide), name: "점", shared: true });
+    assert.equal(r.status, 201, JSON.stringify(r));
+    now = await listed(r.placed[0].id);
+    assert.deepEqual([now.name, now.shared], ["점", true]);
+    assert.ok(fs.existsSync(path.join(dirs.homebrew, "foil-dots", "icon.webp")));
+    assert.equal((await site(alice, "/upload", { id: await piece("a.nro", Buffer.from("x")) })).status, 400);
+    // A picture that cannot be read leaves nothing behind.
+    assert.equal((await site(alice, "/upload", { id: await piece("n.foil", app({ id: "none" })), picture: await piece("p.png", Buffer.from("x")) })).status, 400);
+    assert.ok(!fs.existsSync(path.join(dirs.homebrew, "foil-none")));
+    assert.equal((await site(alice, "/m-000000000000")).status, 404);
+    for (const [url, body] of [[`/${tone.id}`], [`/${tone.id}`, { name: "x" }], ["/chunks", { name: "a.mp3", size: 1 }], ["/upload", { id: "0" }]]) assert.equal((await site(bob, url, body)).status, 403, url);
+
     // Nobody but an admin changes anything, and nothing is left behind in the staging folder.
     const no = await fetch(`${BASE}/admin/api/homebrew/esp32/info`, { method: "POST", headers: { ...bob, "Content-Type": "application/json" }, body: JSON.stringify({ id: clock.id, name: "x" }) });
     assert.ok([401, 403].includes(no.status), String(no.status));

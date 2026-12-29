@@ -1,6 +1,7 @@
 /** Administration overview: status summaries and links to task owners. */
 import { top, TOP_WORDS } from "./top-i18n.js";
 import { icon } from "../../views/icons.js";
+import { CHUNK_CLIENT } from "../chunk-client.js";
 
 const ko = (key) => `${TOP_WORDS.ko[key]}`;
 
@@ -9,6 +10,12 @@ export const OVERVIEW_HTML = /* html */ `<section id="tab-overview">
   <h3 class="ov-h" data-top="ov.todoH">${ko("ov.todoH")}</h3>
   <nav class="ov-board" id="ov-board" data-top-label="ov.todoH"></nav>
   <div id="warnings"></div>
+  <h3 class="ov-h" data-top="es.ovH">${ko("es.ovH")}</h3>
+  <div class="ov-es" id="ov-es">
+    <p class="muted" data-top="es.ovLead">${ko("es.ovLead")}</p>
+    <div class="ov-es-go"><button type="button" class="primary" data-es="music">${icon("music")}${top("es.ovSongs")}</button><button type="button" class="primary" data-es="app">${icon("package")}${top("es.ovApps")}</button>
+      <a href="/admin/esp32/music" data-top="es.ovMySongs">${ko("es.ovMySongs")}</a><a href="/admin/esp32/homebrew" data-top="es.ovMyApps">${ko("es.ovMyApps")}</a></div>
+  </div>
   <h3 class="ov-h" data-top="ov.addedH">${ko("ov.addedH")}</h3>
   <div class="ov-added">
     <section class="ov-col"><div class="ov-col-h"><b data-top="ov.addedGames">${ko("ov.addedGames")}</b><a href="/admin/games" data-top="ov.seeAll">${ko("ov.seeAll")}</a></div><ul class="ov-list" id="ov-added-games"></ul></section>
@@ -68,6 +75,13 @@ export const OVERVIEW_CSS = /* css */ `
 .ov-col{border:1px solid var(--line);border-radius:var(--r-2xl);background:var(--panel);overflow:hidden;min-width:0}
 .ov-col-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 16px;background:var(--sunk);border-bottom:1px solid var(--line);font-size:var(--fs-sm)}
 .ov-col-h a{color:var(--muted);font-size:var(--fs-xs);text-decoration:none;white-space:nowrap}.ov-col-h a:hover{color:var(--text)}
+.ov-es{padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-2xl);background:var(--panel)}
+.ov-es.over{border:1px dashed var(--accent);outline:2px dashed var(--accent)}
+.ov-es p{margin:0 0 12px}
+.ov-es-go{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
+.ov-es-go button{display:inline-flex;align-items:center;gap:8px}
+.ov-es-go a{color:var(--muted);font-size:var(--fs-sm)}
+@media (max-width:760px){.ov-es-go button{flex:1 1 40%;justify-content:center}.ov-es-go a{display:inline-flex;align-items:center;min-height:44px}}
 .ov-ra{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:var(--r-2xl);background:var(--panel)}
 .ov-ra .nm{flex:1;min-width:0;display:grid;gap:2px}
 .ov-ra .nm b{display:flex;align-items:center;gap:8px;font-size:var(--fs-md)}
@@ -211,6 +225,15 @@ function renderOverview(d){
 function showLibraryUrl(){$('library-url').textContent=location.origin.replace(/[/]$/,'');}
 $('library-url-copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('library-url').textContent);toast(topText('ov.copied'));}catch{toast(topText('ov.copyFail'));}});
 showLibraryUrl();
+
+// Songs and apps for the ESP32 consoles, put up from here: the window the web page opens too (views/assets/esp32-upload.js).
+const esSend=(()=>{${CHUNK_CLIENT}return (file,onBytes)=>chunkUploadTo('/api/esp32/chunks',file,{onBytes,headers:{'Accept-Language':adminLang}});})();
+const esOpen=(kind,files=[])=>import('/assets/esp32-upload.js').then((m)=>m.openEsp32Upload({files,kind,lang:adminLang,send:esSend})).catch((err)=>toast(errText(err)));
+for(const b of document.querySelectorAll('#ov-es [data-es]'))b.addEventListener('click',()=>esOpen(b.dataset.es));
+{const box=$('ov-es'),files=(e)=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+  box.addEventListener('dragover',(e)=>{if(files(e)){e.preventDefault();box.classList.add('over');}});
+  box.addEventListener('dragleave',(e)=>{if(!box.contains(e.relatedTarget))box.classList.remove('over');});
+  box.addEventListener('drop',(e)=>{if(!files(e))return;e.preventDefault();box.classList.remove('over');esOpen(null,[...e.dataTransfer.files]);});}
 
 async function loadOverview(){
   try{const d=await api('/admin/api/overview');ovData=d;renderOverview(d);await loadHealth();

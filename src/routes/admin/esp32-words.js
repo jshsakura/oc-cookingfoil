@@ -3,6 +3,7 @@
 
 export const ESP32_WORDS = {
   ko: {
+    "es.ovH": "ESP32에 올리기", "es.ovSongs": "음악 올리기", "es.ovApps": "앱 올리기", "es.ovMySongs": "음악 관리", "es.ovMyApps": "앱 관리", "es.ovLead": "음악과 .foil 앱을 표지나 아이콘과 함께 바로 올립니다. 파일을 여기에 놓아도 됩니다.",
     "u.kEsp32": "ESP32", "u.kEsp32D": "음악, .foil 앱",
     "u.hEsp32": "음악 파일은 Opus 로 작게 변환해 ESP32 음악에 넣고, .foil 은 ESP32 홈브류에 넣습니다. 처음에는 올린 계정에게만 보입니다.",
     "u.pEsp32": "파일마다 따로 등록합니다. 같은 .foil 앱은 새 판으로 바꾸고 옛 파일은 휴지통에 둡니다. 이미 있는 곡은 거절합니다.",
@@ -19,6 +20,7 @@ export const ESP32_WORDS = {
     "es.picture": "표지 그림", "es.icon": "아이콘 그림", "es.visible": "모든 계정에게 보이기", "es.save": "저장", "es.cancel": "취소", "es.saved": "저장했습니다", "es.noPlay": "이 곡을 재생하지 못했습니다", "es.noAccount": "계정으로 로그인하지 않아 모두에게 보입니다", "es.convertOnly": "라이브러리에 넣지 않고, 변환한 파일만 내려받기", "es.download": "내려받기", "es.doneFile": "변환해 내려받았습니다 · {before} → {after}",
   },
   en: {
+    "es.ovH": "Upload to ESP32", "es.ovSongs": "Upload music", "es.ovApps": "Upload apps", "es.ovMySongs": "Manage music", "es.ovMyApps": "Manage apps", "es.ovLead": "Put up music and .foil apps with a cover or an icon right here. Files can be dropped here too.",
     "u.kEsp32": "ESP32", "u.kEsp32D": "Music, .foil apps",
     "u.hEsp32": "Music is converted to small Opus files for ESP32 music, and a .foil goes to ESP32 homebrew. At first only the account that uploads can see it.",
     "u.pEsp32": "Each file is registered on its own. The same .foil app becomes a new version and the old file goes to the trash. A song that is already there is refused.",
@@ -35,6 +37,7 @@ export const ESP32_WORDS = {
     "es.picture": "Cover picture", "es.icon": "Icon picture", "es.visible": "Show to every account", "es.save": "Save", "es.cancel": "Cancel", "es.saved": "Saved", "es.noPlay": "This song could not be played", "es.noAccount": "Everyone can see it: you are not signed in with an account", "es.convertOnly": "Only download the converted file, without adding it to the library", "es.download": "Download", "es.doneFile": "Converted and downloaded · {before} → {after}",
   },
   ja: {
+    "es.ovH": "ESP32 にアップロード", "es.ovSongs": "音楽をアップロード", "es.ovApps": "アプリをアップロード", "es.ovMySongs": "音楽を管理", "es.ovMyApps": "アプリを管理", "es.ovLead": "音楽と .foil アプリをジャケットやアイコンと一緒にここからアップロードします。ファイルをここに置いてもかまいません。",
     "u.kEsp32": "ESP32", "u.kEsp32D": "音楽、.foil アプリ",
     "u.hEsp32": "音楽ファイルは小さな Opus に変換して ESP32 の音楽に、.foil は ESP32 の自作アプリに入れます。最初はアップロードしたアカウントにだけ表示されます。",
     "u.pEsp32": "ファイルごとに登録します。同じ .foil アプリは新しい版に置き換え、古いファイルはゴミ箱に入れます。すでにある曲は拒否します。",
@@ -51,6 +54,7 @@ export const ESP32_WORDS = {
     "es.picture": "ジャケット画像", "es.icon": "アイコン画像", "es.visible": "すべてのアカウントに表示", "es.save": "保存", "es.cancel": "キャンセル", "es.saved": "保存しました", "es.noPlay": "この曲を再生できませんでした", "es.noAccount": "アカウントでサインインしていないため全員に表示されます", "es.convertOnly": "ライブラリに入れず、変換したファイルだけをダウンロード", "es.download": "ダウンロード", "es.doneFile": "変換してダウンロードしました · {before} → {after}",
   },
   zh: {
+    "es.ovH": "上传到 ESP32", "es.ovSongs": "上传音乐", "es.ovApps": "上传应用", "es.ovMySongs": "管理音乐", "es.ovMyApps": "管理应用", "es.ovLead": "在这里直接上传音乐和 .foil 应用，并附上封面或图标。也可以把文件拖到这里。",
     "u.kEsp32": "ESP32", "u.kEsp32D": "音乐、.foil 应用",
     "u.hEsp32": "音乐文件会转换为较小的 Opus 并放入 ESP32 音乐，.foil 放入 ESP32 自制软件。起初只有上传的账户能看到。",
     "u.pEsp32": "每个文件单独登记。相同的 .foil 应用会换成新版本，旧文件移到回收站。已有的歌曲会被拒绝。",

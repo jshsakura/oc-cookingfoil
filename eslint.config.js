@@ -49,7 +49,7 @@ export default [
   },
   {
     // Browser modules served under /assets/ and /ra-link.
-    files: ["src/views/ra-link.js", "src/views/assets/esp32-flash.js", "src/views/assets/song.js", "src/views/assets/foil-play.js"],
+    files: ["src/views/ra-link.js", "src/views/assets/esp32-flash.js", "src/views/assets/esp32-upload.js", "src/views/assets/song.js", "src/views/assets/foil-play.js"],
     languageOptions: { sourceType: "module", globals: { ...globals.browser } },
   },
   {
