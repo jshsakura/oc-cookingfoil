@@ -15,7 +15,7 @@ const NOW = 1_800_000_000_000;
 const ZELDA = "0100AAAA00000000";
 const MARIO = "0100BBBB00000000";
 const file = (base, kind, mtime, extra = {}) => ({
-  rel: `${base}-${kind}.nsp`, name: `${base} ${kind}`, size: 10, kind, version: kind === "update" ? 65536 : 0, mtime, baseTitleId: base,
+  rel: `${base}-${kind}.nsp`, name: `${base} ${kind}`, size: 10, kind, version: kind === "update" ? 65536 : 0, mtime: Math.floor(mtime / 1000), baseTitleId: base,
   titleId: kind === "base" ? base : `${base.slice(0, 13)}${kind === "update" ? "800" : "001"}`, ...extra,
 });
 let n = 0;
@@ -33,6 +33,7 @@ test("a server with no log starts with its newest games, and a date in the futur
   log.seed(NOW);
   const items = log.list();
   assert.deepEqual(items.map((e) => e.titleId), [ZELDA, MARIO]);
+  assert.deepEqual(items.map((e) => e.at), [NOW - DAY, NOW - 2 * DAY], "the library's seconds are told in milliseconds");
   // Only what arrived with the newest file: the old base is not told as new again.
   assert.deepEqual(items[0].files.map((f) => f.kind), ["update"]);
   assert.deepEqual(items[1].files.map((f) => f.kind), ["base"]);
