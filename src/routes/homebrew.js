@@ -160,8 +160,8 @@ const keep = (write) => {
   }
 };
 // Which reading of the folder the kept list came from: raised whenever a scan lists something an older one
-// left out (a new kind of app), so the list kept by the older server is read again on start.
-export const MANUAL_FORMAT = 7;
+// left out or named otherwise (a new kind of app, other categories), so the list kept by the older server is read again on start.
+export const MANUAL_FORMAT = 8;
 const formatStore = catalogStore(appDb(), "homebrew-manual-format");
 let keptFormat = formatStore.load()?.items[0]?.v ?? 0;
 const kept = manualStore.load();
@@ -196,10 +196,11 @@ export function refreshManual() {
     rescan ??= manualScan.catch(() => {}).then(() => { rescan = null; return refreshManual(); });
     return rescan;
   }
+  const began = Date.now(); // what changes while it reads is newer than the list
   manualScan = scanManual(homebrewDir)
     .then((entries) => {
       const before = manual.entries;
-      manual = { at: Date.now(), entries };
+      manual = { at: began, entries };
       keep(() => {
         manualStore.replace(entries, manual.at);
         formatStore.replace([{ id: "format", v: MANUAL_FORMAT }], manual.at);
@@ -210,6 +211,29 @@ export function refreshManual() {
     })
     .finally(() => { manualScan = null; });
   return manualScan;
+}
+
+/**
+ * The folders in `root` that changed after `at`: the folder itself or a file right in it, by ctime, which a
+ * file moved into place cannot carry over from before.
+ */
+export async function foldersChangedSince(root, at) {
+  const out = [];
+  for (const dir of await fsp.readdir(root, { withFileTypes: true }).catch(() => [])) {
+    if (!dir.isDirectory() || dir.name.startsWith(".")) continue;
+    const here = path.join(root, dir.name);
+    const names = await fsp.readdir(here).catch(() => []);
+    const times = await Promise.all([here, ...names.map((n) => path.join(here, n))].map((f) => fsp.stat(f).then((st) => st.ctimeMs, () => 0)));
+    if (Math.max(...times) > at) out.push(dir.name);
+  }
+  return out;
+}
+
+/** What changed while the server was down, or before the watch stood, is seen by no event: it is read again here. */
+async function catchUp() {
+  await manualScan;
+  if (!manual.at) return;
+  for (const folder of await foldersChangedSince(homebrewDir, manual.at)) await refreshManualApp(folder);
 }
 
 /** One hand-placed app changed (the folder watch): read it alone and put it in the list. */
@@ -481,8 +505,11 @@ export function start() {
   // An app copied into the folder by hand, or any file changed deep inside one, is read again
   // (only that app, only its changed files hashed) a few seconds after the writes stop, so a
   // console fetches just what changed.
-  watch ??= watchItems(homebrewDir, { depth: 1, deep: true, quietMs: HOMEBREW_QUIET_MS, cooldownMs: HOMEBREW_COOLDOWN_MS,
-    label: "homebrew", onItem: (folder) => refreshManualApp(folder) });
+  if (!watch) {
+    watch = watchItems(homebrewDir, { depth: 1, deep: true, quietMs: HOMEBREW_QUIET_MS, cooldownMs: HOMEBREW_COOLDOWN_MS,
+      label: "homebrew", onItem: (folder) => refreshManualApp(folder) });
+    watch.ready.then(catchUp).catch((err) => debug.error("homebrew: catching up failed: %s", err.message));
+  }
   // Always scheduled: the admin can add a repository at any time.
   const run = () => githubTracker().checkAll()
     .then(() => githubTracker().fetchDescriptions())
