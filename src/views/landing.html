@@ -122,6 +122,28 @@
       .pop-list #logout-link, .pop-list #logout-link svg { color: var(--bad); }
       .pop-list .menu-sep { height: 1px; margin: 4px 6px; background: var(--line); }
 
+      /* BELL: what was added lately, a count of the unread on its corner */
+      .bell-menu .icon-btn { position: relative; }
+      .bell-count {
+        position: absolute; top: -5px; right: -5px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+        border-radius: 100px; background: var(--butter); color: var(--butter-ink); font: 800 11px/1 var(--font-body);
+      }
+      .bell-count[hidden] { display: none; }
+      .pop-list.bell-list { width: min(380px, calc(100vw - 32px)); max-height: min(70dvh, 620px); padding: 0; gap: 0; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+      .bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line); font-size: 14px; }
+      .bell-head button { height: 32px; padding: 0 12px; border: none; border-radius: 100px; background: transparent; color: var(--secondary); font: 700 13px var(--font-body); cursor: pointer; }
+      .bell-head button:hover { background: var(--sunk); color: var(--ink); }
+      .bell-items { overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
+      .bell-item { display: grid; grid-template-columns: 48px minmax(0, 1fr) 8px; align-items: center; gap: 12px; width: 100%; padding: 8px; border: none; border-radius: 10px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+      .bell-item:hover, .bell-item:focus-visible { background: var(--sunk); }
+      .bell-item img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; background: var(--sunk); }
+      .bell-item .n { display: block; overflow: hidden; text-overflow: ellipsis; font: 700 14px/1.35 var(--font-body); }
+      .bell-item .d { display: block; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; color: var(--secondary); font-size: 12.5px; }
+      .bell-item .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--butter); visibility: hidden; }
+      .bell-item.unread .dot { visibility: visible; }
+      .bell-item:not(.unread) .n { font-weight: 500; }
+      .bell-empty { margin: 0; padding: 28px 16px; color: var(--secondary); font-size: 13.5px; text-align: center; white-space: normal; }
+
       /* TABS: a pill group beside the wordmark, the open view filled */
       .tabs {
         display: inline-flex; gap: 2px; padding: 3px; margin: 0 auto 0 20px;
@@ -1379,6 +1401,10 @@
         .toolbar:has(.sort-select) .sort-select { grid-column: 2; grid-row: 1; min-width: 0; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .toolbar:has(.sort-select) .chips, .toolbar:has(.sort-select) .es-add { grid-column: 1 / -1; grid-row: 2; }
         .lang-menu { margin-left: auto; }
+        /* The bell's list spans the page on a phone, not the width left of its button. */
+        .top-row { position: relative; }
+        .bell-menu { position: static; }
+        .pop-list.bell-list { left: 0; right: 0; width: auto; }
         .tabs { order: 3; margin: 4px 0 0; width: 100%; overflow-x: auto; scrollbar-width: none; }
         /* Four views in four languages on one row: tight padding and a type size that follows the screen, never a scroll. */
         .tabs button { flex: 1 1 auto; min-width: 0; padding: 8px 4px; font-size: clamp(11px, 3.3vw, 13px); overflow: hidden; text-overflow: ellipsis; }
@@ -1413,6 +1439,17 @@
         .pager-btn .lbl { display: none; }
         .pager-ellipsis { padding: 0 1px; }
       }
+      /* A narrow phone: the brand, the language, the bell and the account still share the first line. */
+      @media (max-width: 420px) {
+        .lang-btn { padding: 0 11px; }
+        .lang-btn svg { display: none; }
+      }
+      @media (max-width: 370px) {
+        .top-row { gap: 6px; }
+        .brand { gap: 8px; }
+        .wordmark { font-size: 21px; }
+        .logo { width: 30px; height: 30px; }
+      }
     </style>
   </head>
 
@@ -1442,6 +1479,16 @@
             <button type="button" role="menuitemradio" data-lang="en" lang="en">English</button>
             <button type="button" role="menuitemradio" data-lang="ja" lang="ja">日本語</button>
             <button type="button" role="menuitemradio" data-lang="zh" lang="zh">中文</button>
+          </div>
+        </div>
+        <div class="acct-menu bell-menu" id="bell-menu">
+          <button class="icon-btn" id="bell-btn" type="button" aria-haspopup="dialog" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span class="bell-count" id="bell-count" aria-hidden="true" hidden></span>
+          </button>
+          <div class="pop-list bell-list" id="bell-list" role="dialog" aria-labelledby="bell-title" hidden>
+            <div class="bell-head"><b id="bell-title" data-i18n="bell.title"></b><button type="button" id="bell-read" data-i18n="bell.readAll" hidden></button></div>
+            <div class="bell-items" id="bell-items"></div>
           </div>
         </div>
         <div class="acct-menu activity-account" id="acct-menu">
@@ -2121,6 +2168,13 @@
           "action.copy": "복사",
           "action.language": "언어",
           "action.menu": "메뉴",
+          "bell.title": "최근 추가",
+          "bell.readAll": "모두 읽음",
+          "bell.empty": "아직 새로 추가된 게임이 없습니다.",
+          "bell.failed": "목록을 불러오지 못했습니다. 잠시 뒤에 다시 열면 됩니다.",
+          "bell.game": "새 게임",
+          "bell.update": "업데이트",
+          "bell.unread": (n) => `새 소식 ${n}개`,
           "share.open": "임시 공유",
           "share.title": "임시 공유",
           "share.lead": "관리자에게 전할 파일, 메모, 링크를 남깁니다. 관리자가 확인한 뒤 패치, 세이브, 홈브류로 정리합니다.",
@@ -2536,6 +2590,13 @@
           "action.copy": "Copy",
           "action.language": "Language",
           "action.menu": "Menu",
+          "bell.title": "Recently added",
+          "bell.readAll": "Mark all read",
+          "bell.empty": "No games have been added yet.",
+          "bell.failed": "The list could not be loaded. Open it again in a moment.",
+          "bell.game": "New game",
+          "bell.update": "Update",
+          "bell.unread": (n) => `${n} new`,
           "share.open": "Share with admin",
           "share.title": "Share with admin",
           "share.lead": "Leave files, a note or links for the admin. They will look at it and sort it into patches, saves or homebrew.",
@@ -2954,6 +3015,13 @@
           "action.copy": "コピー",
           "action.language": "言語",
           "action.menu": "メニュー",
+          "bell.title": "最近の追加",
+          "bell.readAll": "すべて既読",
+          "bell.empty": "新しく追加されたゲームはまだありません。",
+          "bell.failed": "一覧を読み込めませんでした。しばらくしてから開き直してください。",
+          "bell.game": "新しいゲーム",
+          "bell.update": "アップデート",
+          "bell.unread": (n) => `新着 ${n}件`,
           "share.open": "一時共有",
           "share.title": "一時共有",
           "share.lead": "管理者に渡したいファイル、メモ、リンクを残します。管理者が確認してパッチ、セーブ、自作アプリに整理します。",
@@ -3372,6 +3440,13 @@
           "action.copy": "複製",
           "action.language": "語言",
           "action.menu": "菜单",
+          "bell.title": "最近新增",
+          "bell.readAll": "全部已讀",
+          "bell.empty": "還沒有新增的遊戲。",
+          "bell.failed": "無法載入清單，請稍後再打開。",
+          "bell.game": "新遊戲",
+          "bell.update": "更新",
+          "bell.unread": (n) => `${n} 則新消息`,
           "share.open": "临时分享",
           "share.title": "临时分享",
           "share.lead": "给管理员留下文件、备注或链接。管理员查看后会整理到补丁、存档或自制程序里。",
@@ -8119,7 +8194,7 @@
         if (langList.getBoundingClientRect().left < 8) { langList.style.left = "0"; langList.style.right = "auto"; }
         langList.querySelector(".active")?.focus();
       }
-      $("lang-btn").addEventListener("click", (e) => { e.stopPropagation(); setAcctMenu(false); setLangMenu(langList.hidden); });
+      $("lang-btn").addEventListener("click", (e) => { e.stopPropagation(); bell.close(); setAcctMenu(false); setLangMenu(langList.hidden); });
       langList.addEventListener("click", (e) => {
         const b = e.target.closest("[data-lang]");
         if (!b) return;
@@ -8137,6 +8212,7 @@
         vita.relabel();
         esp32.relabel();
         share.relabel();
+        bell.relabel();
         if (current) renderSubtabs(current);
       });
       document.addEventListener("click", (e) => { if (!langList.hidden && !e.target.closest("#lang-menu")) setLangMenu(false); });
@@ -8151,9 +8227,94 @@
         if (open) activityMenu.permissions(session);
         if (open) acctList.querySelector("a:not([hidden])")?.focus();
       }
-      $("acct-btn").addEventListener("click", (e) => { e.stopPropagation(); setLangMenu(false); setAcctMenu(acctList.hidden); });
+      $("acct-btn").addEventListener("click", (e) => { e.stopPropagation(); bell.close(); setLangMenu(false); setAcctMenu(acctList.hidden); });
       document.addEventListener("click", (e) => { if (!acctList.hidden && !e.target.closest("#acct-menu")) setAcctMenu(false); });
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !acctList.hidden) { setAcctMenu(false); $("acct-btn").focus(); } });
+
+      // ─── bell ─────────────────────────────────────────────────────────────
+      // What was added lately (GET /api/library/added), the games the "new game" alert tells. What was
+      // read is remembered here by entry; a first visit starts with the last week unread.
+      const bell = (() => {
+        const READ_KEY = "cookingfoil:added-read";
+        const FIRST_UNREAD_MS = 7 * 86400_000, EVERY_MS = 5 * 60_000, REMEMBER = 300;
+        const box = $("bell-list"), btn = $("bell-btn");
+        let items = null, failed = false, read = null;
+        try { const kept = JSON.parse(localStorage.getItem(READ_KEY)); if (Array.isArray(kept)) read = new Set(kept); } catch { /* first visit, or storage blocked */ }
+        const keep = () => { try { localStorage.setItem(READ_KEY, JSON.stringify([...read].slice(-REMEMBER))); } catch { /* storage blocked: keep it for this visit */ } };
+        const mark = (ids) => { for (const id of ids) read.add(id); keep(); render(); };
+        // The game as the page lists it, for its name in this language, its cover and its detail.
+        const cardOf = (e) => {
+          const mine = renderedItems.filter((r) => e.titleId && titleKeyOf(r) === e.titleId.toUpperCase());
+          return mine.find((r) => r.kind === "base") ?? mine[0] ?? null;
+        };
+        function what(e) {
+          const of = (kind) => e.files.filter((f) => f.kind === kind);
+          const update = of("update").sort((a, b) => b.version - a.version)[0], dlc = of("dlc").length;
+          return [of("base").length && t("bell.game"), update && [t("bell.update"), update.displayVersion].filter(Boolean).join(" "), dlc && (dlc > 1 ? `DLC ${dlc}` : "DLC"),
+            new Date(e.at).toLocaleDateString(lang, { month: "short", day: "numeric" })].filter(Boolean).join(" · ");
+        }
+        function row(e) {
+          const r = cardOf(e);
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "bell-item"; b.classList.toggle("unread", !read.has(e.id));
+          const img = document.createElement("img");
+          img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.width = 48; img.height = 48;
+          img.onerror = () => { img.onerror = null; img.src = coverPlaceholder(); };
+          const icon = r?.item.icon_url;
+          img.src = icon ? icon + (icon.includes("?") ? "&" : "?") + "size=sm" : coverPlaceholder();
+          const text = document.createElement("span"); text.style.minWidth = "0";
+          const n = document.createElement("span"); n.className = "n"; n.textContent = pickName(sectionOf.get(e.titleId?.toUpperCase())?.names, r?.item.name || e.name);
+          const d = document.createElement("span"); d.className = "d"; d.textContent = what(e);
+          text.append(n, d);
+          const dot = document.createElement("i"); dot.className = "dot";
+          b.append(img, text, dot);
+          b.addEventListener("click", () => { mark([e.id]); if (r) { setOpen(false); openModal(r); } });
+          return b;
+        }
+        function render() {
+          const unread = (items ?? []).filter((e) => !read.has(e.id)).length;
+          $("bell-count").hidden = !unread;
+          $("bell-count").textContent = unread > 99 ? "99+" : String(unread);
+          btn.title = t("bell.title");
+          btn.setAttribute("aria-label", unread ? `${t("bell.title")}, ${t("bell.unread", unread)}` : t("bell.title"));
+          $("bell-read").hidden = !unread;
+          if (box.hidden) return;
+          if (items?.length) return $("bell-items").replaceChildren(...items.map(row));
+          const p = document.createElement("p"); p.className = "bell-empty";
+          p.textContent = failed ? t("bell.failed") : items ? t("bell.empty") : "…";
+          $("bell-items").replaceChildren(p);
+        }
+        async function load() {
+          try {
+            const r = await fetch("/api/library/added", { headers: { Accept: "application/json" } });
+            if (!r.ok) throw new Error(String(r.status));
+            items = (await r.json()).items;
+            failed = false;
+            if (!read) { read = new Set(items.filter((e) => Date.now() - e.at > FIRST_UNREAD_MS).map((e) => e.id)); keep(); }
+          } catch { failed = true; }
+          read ??= new Set();
+          render();
+        }
+        function setOpen(open) {
+          box.hidden = !open;
+          btn.setAttribute("aria-expanded", String(open));
+          if (open) { place(); render(); load(); }
+        }
+        // Between a phone and a wide page the buttons can wrap to the left of a second line: the list then opens to the right.
+        function place() {
+          box.style.left = ""; box.style.right = "";
+          if (box.getBoundingClientRect().left < 8) { box.style.left = "0"; box.style.right = "auto"; }
+        }
+        addEventListener("resize", () => { if (!box.hidden) place(); });
+        btn.addEventListener("click", (e) => { e.stopPropagation(); setLangMenu(false); setAcctMenu(false); setOpen(box.hidden); });
+        // A press on a row redraws the rows, so the way the press came is asked, not where its button is now.
+        document.addEventListener("click", (e) => { if (!box.hidden && !e.composedPath().includes($("bell-menu"))) setOpen(false); });
+        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) { setOpen(false); btn.focus(); } });
+        $("bell-read").addEventListener("click", () => mark((items ?? []).map((e) => e.id)));
+        setInterval(() => { if (!document.hidden) load(); }, EVERY_MS);
+        load();
+        return { close: () => setOpen(false), relabel: render };
+      })();
 
       // ─── theme ────────────────────────────────────────────────────────────
       // The picker in the account menu (src/views/themes.js), shared with the admin pages. Covers
