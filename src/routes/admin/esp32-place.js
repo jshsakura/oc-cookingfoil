@@ -130,7 +130,7 @@ async function placeFoil(item, work, accounts, by) {
   await fsp.rename(item.abs, path.join(built, `${stem}.foil`));
   const name = (about.name ?? fileName.replace(FOIL_EXT_RE, "")).slice(0, LIMITS.name);
   await writeManifest(built, {
-    platform: "esp32", kind: "foil", file: `${stem}.foil`, name, ...(about.version ? { version: about.version.slice(0, LIMITS.version) } : {}),
+    platform: "esp32", kind: "foil", ...(about.category ? { category: about.category } : {}), file: `${stem}.foil`, name, ...(about.version ? { version: about.version.slice(0, LIMITS.version) } : {}),
     ...(about.summary ? { description: about.summary.slice(0, LIMITS.description) } : {}), ...accounts, own_metadata: false,
   });
   return { ...(await placeFolder(built, folder)), kind: "foil", name, size };
