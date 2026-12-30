@@ -5,12 +5,15 @@
  * (not every region/lang pair exists upstream). All failures are non-fatal —
  * the merger just works with whatever files arrived (FINDINGS §7).
  */
-import { mkdir, readFile, rename, unlink, writeFile } from "fs/promises";
+import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import debug from "../debug.js";
 import { titledbRegions, titledbSource } from "../helpers/envs.js";
 import { downloadToFile, tmpPathFor } from "./titledb-download.js";
-import { atomicWrite, keepDropped, slimFromJson, slimPathFor } from "./titledb-slim.js";
+import { slimPathFor } from "./titledb-slim.js";
+import { heavy } from "./titledb-worker.js";
+
+export { rejectReason } from "./titledb-accept.js";
 
 export const DEFAULT_SOURCE = "https://raw.githubusercontent.com/blawar/titledb/master";
 
@@ -71,28 +74,6 @@ async function clearTombstone(destDir, region) {
   }
 }
 
-// A mirror can answer 200 with the wrong file (an error page, another JSON).
-// Saving that would replace a region's names with nothing, so a download is
-// kept only when it holds games and doesn't shrink the region to under half.
-export const MIN_ENTRIES = 10;
-
-async function previousSlim(slimPath) {
-  try {
-    return JSON.parse(await readFile(slimPath, "utf-8"));
-  } catch {
-    return null;
-  }
-}
-
-const countOf = (slim) => (slim ? Object.keys(slim).filter((k) => k !== "_schemaVersion").length : 0);
-
-/** Why a downloaded region must not replace the cached one, or null when it may. */
-export function rejectReason(count, before) {
-  if (count < MIN_ENTRIES) return `only ${count} games`;
-  if (count * 2 < before) return `${count} games, down from ${before}`;
-  return null;
-}
-
 export async function fetchRegion(region, destDir) {
   const url = regionUrl(region);
   const finalPath = path.join(destDir, `${region}.json`);
@@ -120,25 +101,13 @@ export async function fetchRegion(region, destDir) {
   }
 
   try {
-    const fresh = slimFromJson(JSON.parse(await readFile(tmpPath, "utf-8")));
-    const before = await previousSlim(slimPath);
-    const reason = rejectReason(fresh.count, countOf(before));
-    if (reason) throw new Error(`refused, ${reason}`);
-    const { slim, kept } = keepDropped(fresh.slim, before);
-    const count = fresh.count + kept;
+    const { count, kept, slimError } = await heavy("acceptRegion", { tmpPath, finalPath, slimPath }, got.bytes);
     if (kept) debug.log("titledb: %s keeps %d games the source no longer lists", region, kept);
-    await rename(tmpPath, finalPath);
     // Region is back — drop any stale absent-marker from a prior 404.
     await clearTombstone(destDir, region);
     debug.log("titledb: %s saved (%d bytes)", region, got.bytes);
-    // Emit slim sibling so the next boot skips the multi-second raw parse.
-    // Non-fatal: if it fails the store falls back to the raw file.
-    try {
-      await atomicWrite(slimPath, slim);
-      debug.log("titledb: %s slim written (%d entries)", region, count);
-    } catch (slimErr) {
-      debug.error("titledb: slim write failed for %s: %s", region, slimErr.message);
-    }
+    if (slimError) debug.error("titledb: slim write failed for %s: %s", region, slimError);
+    else debug.log("titledb: %s slim written (%d entries)", region, count);
     return { region, ok: true, bytes: got.bytes, path: finalPath };
   } catch (err) {
     // The cached file stays as it was; only the download is thrown away.

@@ -1,8 +1,13 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
-import {
-  normalizeName, similarity, bestMatch, steamRating, dueTitles, ratingOf, reset,
-} from "../../src/meta/rating-sync.js";
+import { mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+process.env.COOK_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "rating-sync-test-"));
+const {
+  normalizeName, similarity, bestMatch, steamRating, dueTitles, ratingOf, reset, runBatch,
+} = await import("../../src/meta/rating-sync.js");
 
 beforeEach(() => reset());
 
@@ -50,17 +55,55 @@ test("a loose match or a game without reviews is a miss", async () => {
   assert.deepEqual(await steamRating(["Tiny Game"], { fetchImpl: fakeSteam([{ id: 2, name: "Tiny Game" }], { total_reviews: 0 }) }), { miss: true });
 });
 
-test("never-looked-up titles come first, then misses past two weeks and hits past a week", () => {
+test("never-looked-up titles come first, then results past a month", () => {
   const day = 24 * 60 * 60 * 1000, now = 100 * day;
   const wanted = new Map([
     ["A", { names: ["A game"] }], ["B", { names: ["B game"] }], ["C", { names: ["C game"] }], ["D", { names: ["D game"] }], ["E", { names: [] }],
   ]);
   const store = {
-    B: { steam: { at: now - 8 * day, percent: 90, count: 500 } },  // hit, a week old: due
+    B: { steam: { at: now - 31 * day, percent: 90, count: 500 } }, // hit, a month old: due
     C: { steam: { at: now - 3 * day, miss: true } },               // recent miss: not due
-    D: { steam: { at: now - 15 * day, miss: true } },              // old miss: due
+    D: { steam: { at: now - 32 * day, miss: true } },              // old miss: due
   };
   assert.deepEqual(dueTitles(wanted, store, now).map((d) => d.tid), ["A", "D", "B"]);
+  assert.deepEqual(dueTitles(wanted, store, now, { refresh: false }).map((d) => d.tid), ["A"], "between refreshes only the new game");
+});
+
+const three = ["A", "B", "C"].map((titleId) => ({ titleId, names: [`${titleId} game`] }));
+
+for (const [what, answer] of [
+  ["429", { ok: false, status: 429 }],
+  ["a web page", { ok: true, json: async () => JSON.parse("<!DOCTYPE html>") }],
+]) {
+  test(`${what} from Steam ends the batch, marks no game and keeps Steam alone for six hours`, async () => {
+    reset({}, three);
+    let asked = 0, clock = 1e12;
+    const run = () => runBatch({ now: () => clock, pauseMs: 0, fetchImpl: async () => { asked++; return answer; } });
+    await run();
+    assert.equal(asked, 1);
+    clock += 5 * 3_600_000;
+    await run();
+    assert.equal(asked, 1, "five hours later");
+    clock += 3_600_000;
+    await run();
+    assert.equal(asked, 2, "six hours later the same games are asked for again");
+  });
+}
+
+test("a kept score is refreshed in four batches a day at most, a new game at once", async () => {
+  const store = () => Object.fromEntries(Array.from({ length: 50 }, (_, i) => [`T${i}`, { steam: { at: 1, percent: 90, count: 500 } }]));
+  const list = Array.from({ length: 50 }, (_, i) => ({ titleId: `T${i}`, names: [`Game number ${i}`] }));
+  reset(store(), list);
+  let asked = 0, clock = 1e12;
+  const run = () => runBatch({ now: () => clock, pauseMs: 0, fetchImpl: async () => { asked++; return { ok: true, json: async () => ({ items: [] }) }; } });
+  await run();
+  assert.equal(asked, 40);
+  clock += 600_000;
+  await run();
+  assert.equal(asked, 40, "ten minutes later the other ten wait");
+  clock += 6 * 3_600_000;
+  await run();
+  assert.equal(asked, 50);
 });
 
 test("a failed lookup waits a day, then a week, and keeps its old score", () => {

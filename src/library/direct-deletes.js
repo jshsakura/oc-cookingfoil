@@ -40,6 +40,7 @@ export const DIRECT_DELETES = Object.freeze({
   "src/meta/patch-info.js": { count: 1, why: "test reset of the store" },
   "src/meta/titledb-download.js": { count: 1, why: "a half-downloaded titledb file" },
   "src/meta/titledb-fetcher.js": { count: 2, why: "a download tombstone and a temporary download" },
+  "src/meta/titledb-merged.js": { count: 1, why: "a half-written merged titledb file" },
   "src/meta/titledb-versions.js": { count: 1, why: "a downloaded titledb file being replaced" },
   "src/retro/art/ratings.js": { count: 1, why: "a downloaded ratings file being replaced" },
   "src/retro/art/sync.js": { count: 1, why: "a picture the server fetched; a person's goes to the trash first" },
