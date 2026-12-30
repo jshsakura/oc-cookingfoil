@@ -78,7 +78,7 @@ for (const [dir, extra] of [
 // Invalid manifests must be ignored cleanly (oversized, missing chip, bootloader/partition).
 put("bad-big-wasm/big.wasm", Buffer.alloc(256 * 1024 + 1, 1));
 put("bad-big-wasm/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "wasm", file: "big.wasm" }));
-put("bad-big-fw/big.bin", Buffer.alloc(5 * 1024 * 1024 + 1, 1));
+put("bad-big-fw/big.bin", Buffer.alloc(16 * 1024 * 1024 + 1, 1));
 put("bad-big-fw/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", chip: "esp32s3", board: "ws-amoled-175c", file: "big.bin" }));
 put("bad-nochip/app.bin", FW_BIN);
 put("bad-nochip/.cookingfoil.json", JSON.stringify({ platform: "esp32", kind: "firmware", board: "ws-amoled-175c", file: "app.bin" }));

@@ -8,7 +8,7 @@
  *             folder. The title, the artist and the cover it shows are the file's own tags
  *   firmware: { platform: "esp32", kind: "firmware", chip: "esp32s3", board?: "ws-amoled-175c",
  *               file: "app.bin", data?: "assets.bin", name?, description?, version?, author?, icon?, source_url? }
- *             (app.bin <= 5 MB; bootloader and partition files are never accepted)
+ *             (app.bin <= 16 MB; bootloader and partition files are never accepted)
  *             systems?: ["gb", "nes"]: the consoles whose games this board plays, by the library's ids. Boards differ in
  *             buttons, memory and speed, so each firmware says its own
  *             changes?: [{ version: "0.2.42", ko?: "...", en?: "..." }]: what each version brought, the newest first, a line
@@ -30,7 +30,8 @@ export const WASM_MAX_BYTES = 256 * 1024;
 // The most a FAT32 card holds in one file. Whether a game fits is for the device to say: it has a card, or it has not.
 export const FOIL_MAX_BYTES = 0xffffffff;
 export const MUSIC_MAX_BYTES = 64 * 1024 * 1024;
-export const FIRMWARE_MAX_BYTES = 5 * 1024 * 1024;
+// What fits beside the storage of the largest board there is (32 MB); whether it fits its own is for that board to say.
+export const FIRMWARE_MAX_BYTES = 16 * 1024 * 1024;
 export const DATA_MAX_BYTES = 16 * 1024 * 1024;
 
 const MAX_BYTES = { wasm: WASM_MAX_BYTES, foil: FOIL_MAX_BYTES, music: MUSIC_MAX_BYTES, firmware: FIRMWARE_MAX_BYTES };
