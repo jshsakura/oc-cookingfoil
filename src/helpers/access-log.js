@@ -141,6 +141,9 @@ const accessLogger = createAccessLog();
 export function accessLog({ log = accessLogger, slowMs = SLOW_MS } = {}) {
   return (req, res, next) => {
     const start = process.hrtime.bigint();
+    // A download through the direct address has eleven listeners on its response, each there for a reason;
+    // Node warns from the eleventh on, once per request.
+    res.setMaxListeners(20);
     res.on("close", () => {
       try {
         const e = entryOf(req, res, Number((process.hrtime.bigint() - start) / 1_000_000n));

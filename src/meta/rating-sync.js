@@ -6,10 +6,12 @@
  *
  * A game is matched by name only when the best candidate is nearly the same
  * title (similarity ≥ 0.9 after normalizing), so a wrong game never lends its
- * score. Results, including "not found", are kept in titledb/ratings-own.json:
- * a found score is re-read weekly (reviews move), a miss is retried after two
- * weeks. The library is worked through in small paced batches every ten
- * minutes, new games first.
+ * score. Results, including "not found", are kept in titledb/ratings-own.json
+ * and served from there. Games never looked up go first, in small paced batches
+ * every ten minutes. Kept results are only refreshed, four batches a day: a found
+ * score after a month (reviews move slowly), a miss after a month too.
+ * A provider that turns us away (429, 403, a web page instead of JSON) is left
+ * alone for six hours, and no game is marked as failed for it.
  *
  * The IGDB query also brings the game's trailers (igdb-videos.js), kept as
  * `videos` on its IGDB entry for the web's admin view; a record saved before
@@ -27,9 +29,11 @@ import { activityText } from "./meta-messages.js";
 const STORE_FILE = "ratings-own.json";
 const STORE_VERSION = 1;
 const MATCH_MIN = 0.9;
-const HIT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const MISS_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+const HIT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const MISS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const FAIL_WAIT_MS = 24 * 60 * 60 * 1000;
+const REFRESH_EVERY_MS = 6 * 60 * 60 * 1000;
+const BLOCKED_MS = 6 * 60 * 60 * 1000;
 const BATCH = 40;
 const LOOP_MS = 10 * 60 * 1000;
 const FIRST_RUN_MS = 2 * 60 * 1000;
@@ -55,6 +59,8 @@ const ROMAN = { ii: "2", iii: "3", iv: "4", vi: "6", vii: "7", viii: "8", ix: "9
 let titles = {};          // TID → { steam?, igdb? }, each { at, percent, count, label?, confidence, id, name, videos? } or { at, miss: true, videos? }
 let wanted = new Map();   // TID → { names: [English names], year }
 let running = null;
+let refreshedAt = 0;        // when kept results were last refreshed
+let blockedUntil = {};      // provider → time before which it is not asked
 let onChangeFn = null;
 
 /** Lower-case Latin title without bracketed tags, marks or edition words. Pure. */
@@ -123,8 +129,15 @@ export function bestMatch(names, candidates, nameOf = (c) => c.name) {
 
 async function getJson(fetchImpl, url, init = {}) {
   const res = await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
-  return res.json();
+  const host = new URL(url).host;
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status} from ${host}`), { blocked: res.status === 429 || res.status === 403 });
+  try {
+    return await res.json();
+  } catch (err) {
+    // Steam answers 200 with a web page while it is down for maintenance or has had enough of us.
+    if (err instanceof SyntaxError) throw Object.assign(new Error(`a page instead of JSON from ${host}`), { blocked: true });
+    throw err;
+  }
 }
 
 /** Steam's review summary for a game, or { miss } when no near-exact store match exists. */
@@ -173,7 +186,7 @@ export async function igdbRating(names, year, { fetchImpl = fetch } = {}) {
   };
 }
 
-// A failed lookup waits a day, then a week, then the two-week miss wait.
+// A failed lookup waits a day, then a week, then the miss wait.
 const failWait = (fails) => Math.min(FAIL_WAIT_MS * 7 ** (Math.max(fails, 1) - 1), MISS_TTL_MS);
 
 const due = (entry, now) => {
@@ -182,13 +195,13 @@ const due = (entry, now) => {
   return !entry.at || now - entry.at >= (entry.miss ? MISS_TTL_MS : HIT_TTL_MS);
 };
 
-/** Titles that need a lookup now: never looked up first, then the oldest. Pure. */
-export function dueTitles(wantedMap, store, now = Date.now(), { providers = ["steam"], limit = BATCH } = {}) {
+/** Titles that need a lookup now: never looked up first, then the oldest. Without `refresh`, only those with no result yet. Pure. */
+export function dueTitles(wantedMap, store, now = Date.now(), { providers = ["steam"], limit = BATCH, refresh = true } = {}) {
   const list = [];
   for (const [tid, info] of wantedMap) {
     if (!info.names.length) continue;
     const entry = store[tid] ?? {};
-    const stale = providers.filter((p) => due(entry[p], now));
+    const stale = providers.filter((p) => due(entry[p], now) && (refresh || !entry[p]?.at));
     if (!stale.length) continue;
     const oldest = Math.min(...stale.map((p) => entry[p]?.at ?? 0));
     list.push({ tid, providers: stale, oldest });
@@ -269,19 +282,29 @@ export async function runBatch({ fetchImpl = fetch, now = Date.now, pauseMs = PA
   if (running) return running;
   running = (async () => {
     let changed = 0, failed = 0;
-    const due = dueTitles(wanted, titles, now(), { providers: providers() });
+    const open = providers().filter((p) => !(now() < blockedUntil[p]));
+    const refresh = now() - refreshedAt >= REFRESH_EVERY_MS;
+    // The list is empty until the library is read; that is no refresh.
+    if (refresh && wanted.size && open.length) refreshedAt = now();
+    const due = dueTitles(wanted, titles, now(), { providers: open, refresh });
     const job = due.length ? activity.begin("ratings", { title: activityText("act.ratings"), total: due.length }) : null;
     for (const [i, { tid, providers: todo }] of due.entries()) {
       if (job?.stopped) break;
       job?.step(i);
       const info = wanted.get(tid);
       for (const p of todo) {
+        if (now() < blockedUntil[p]) continue;
         try {
           const result = p === "steam" ? await steamRating(info.names, { fetchImpl }) : await igdbRating(info.names, info.year, { fetchImpl });
           const before = JSON.stringify(titles[tid]?.[p] && { ...titles[tid][p], at: 0 });
           titles[tid] = { ...titles[tid], [p]: { ...result, at: now() } };
           if (before !== JSON.stringify({ ...titles[tid][p], at: 0 })) changed++;
         } catch (err) {
+          if (err.blocked) {
+            blockedUntil[p] = now() + BLOCKED_MS;
+            debug.error("rating sync: %s: %s, not asked again for %d hours", p, err.message, BLOCKED_MS / 3_600_000);
+            continue;
+          }
           const prev = titles[tid]?.[p] ?? {};
           titles[tid] = { ...titles[tid], [p]: { ...prev, failAt: now(), fails: (prev.fails ?? 0) + 1 } };
           failed++;
@@ -332,5 +355,7 @@ export function reset(store = {}, wantedList = []) {
   titles = store;
   wanted = new Map();
   track(wantedList);
+  refreshedAt = 0;
+  blockedUntil = {};
   igdb.resetToken();
 }
