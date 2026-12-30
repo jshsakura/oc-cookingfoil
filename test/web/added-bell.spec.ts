@@ -51,9 +51,11 @@ test('one menu is open at a time, and the list stays inside the screen in every 
     await page.locator('#bell-btn').click();
     for (const width of [320, 360, 371, 393, 421, 640, 641, 1280]) {
       await page.setViewportSize({ width, height: 780 });
-      const box = (await page.locator('#bell-list').boundingBox())!;
-      expect(box.x, `${lang} ${width}`).toBeGreaterThanOrEqual(8);
-      expect(box.x + box.width, `${lang} ${width}`).toBeLessThanOrEqual(width - 8);
+      // The page moves the list on the resize event, which may come after the size is set.
+      await expect.poll(async () => {
+        const box = (await page.locator('#bell-list').boundingBox())!;
+        return box.x >= 8 && box.x + box.width <= width - 8;
+      }, `${lang} ${width}`).toBe(true);
       expect(await page.locator('#bell-items').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
       if (width === 641) continue; // the tabs share the row there and may push the buttons down
       // The brand, the language, the bell and the account share the first line.

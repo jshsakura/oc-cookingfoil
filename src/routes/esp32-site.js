@@ -7,7 +7,7 @@
  *   POST /api/esp32/upload     { id, picture?, name?, author?, shared? }   id and picture name finished chunk uploads. A song
  *                              becomes a small Opus file; the picture is its cover or the app's icon, cut square and made small.
  *                              201 { placed: [...], shared }
- *   GET  /api/esp32/:id        { id, kind, category?, name, author, version, description, shared }   category: "game" or "app", of an app
+ *   GET  /api/esp32/:id        { id, kind, category?, name, author, version, description, shared }   category: "play", "learn" or "tool", of an app
  *   POST /api/esp32/:id        only what is given of those changes (kind and id never do)
  *   POST /api/esp32/:id/icon   X-Chunk-Id names the picture, X-Crop the area of it { x, y, w, h }
  *

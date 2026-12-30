@@ -7,6 +7,7 @@
 import fsp from "fs/promises";
 import zlib from "zlib";
 import { promisify } from "util";
+import { appCategory } from "./homebrew-esp32.js";
 
 const inflate = promisify(zlib.inflate);
 const HEAD = 12;
@@ -21,7 +22,7 @@ const words = (v) => {
   return typeof s === "string" && s.trim() ? s.trim() : null;
 };
 
-/** { id, name, version, summary, category } of the pack (category "app" for one that says it is no game), each null when it does not say; null when the file is no whole .foil. */
+/** { id, name, version, summary, category } of the pack (category as homebrew-esp32.js reads it), each null when it does not say; null when the file is no whole .foil. */
 export async function readFoil(file) {
   const fh = await fsp.open(file, "r");
   try {
@@ -56,7 +57,7 @@ export async function readFoil(file) {
       return {
         id: typeof said.id === "string" && ID_RE.test(said.id) ? said.id : null,
         name: words(said.name), version: words(said.version), summary: words(said.summary),
-        category: said.category === "app" ? "app" : null,
+        category: appCategory(said.category),
       };
     } catch {
       return null;

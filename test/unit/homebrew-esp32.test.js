@@ -156,15 +156,15 @@ test("readEsp32Manifest enforces wasm <= 256KB, firmware <= 5MB + chip, and reje
   assert.equal(validWasm.kind, "wasm");
   assert.equal(validWasm.chip, null);
   assert.equal(validWasm.board, null);
-  assert.equal(validWasm.category, "game", "one that says nothing is a game");
+  assert.equal(validWasm.category, null, "a cartridge is a game, not an app of some kind");
 
   const file = () => ({ isFile: () => true, size: 2048, mtimeMs: 1 });
   const foilOf = (extra) => readEsp32Manifest({ platform: "esp32", kind: "foil", file: "a.foil", ...extra }, ["a.foil", "a.bin"], file);
-  assert.equal(foilOf({ category: "app" }).category, "app");
-  assert.equal(foilOf({ category: "game" }).category, "game");
-  assert.equal(foilOf({ category: "tool" }).error, "category");
+  for (const [said, is] of [["play", "play"], ["learn", "learn"], ["tool", "tool"], ["app", "tool"], ["game", "play"], [undefined, "play"]])
+    assert.equal(foilOf({ category: said }).category, is, `${said}`);
+  for (const said of ["toy", "constructor", 3]) assert.equal(foilOf({ category: said }).error, "category", `${said}`);
   assert.equal(foilOf({ category: "" }).error, "category");
-  assert.equal(readEsp32Manifest({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "a.bin", category: "app" }, ["a.bin"], file).error, "category", "only an app or a game has one");
+  assert.equal(readEsp32Manifest({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "a.bin", category: "app" }, ["a.bin"], file).error, "category", "only an app has one");
   assert.equal(readEsp32Manifest({ platform: "esp32", kind: "firmware", chip: "esp32s3", file: "a.bin" }, ["a.bin"], file).category, null);
 });
 
@@ -249,7 +249,7 @@ test("ESP32 icon returns small PNG when asked (WebP default intact) and files do
 test("webViews and landing template expose the ESP32 tab when ESP32 apps exist", async () => {
   assert.equal(esp32Enabled(), true);
   const views = await webViews();
-  assert.deepEqual(views.filter((v) => v.startsWith("esp32")), ["esp32", "esp32-home", "esp32-homebrew", "esp32-apps", "esp32-music"]);
+  assert.deepEqual(views.filter((v) => v.startsWith("esp32")), ["esp32", "esp32-home", "esp32-apps", "esp32-homebrew", "esp32-music"]);
   const tpl = fillTemplate((await import("node:fs")).readFileSync(path.join(import.meta.dirname, "../../src/views/landing.html"), "utf8"));
   const shown = pageForViews(tpl, views);
   const hidden = pageForViews(tpl, ["games", "preview"]);
