@@ -21,7 +21,7 @@ import { readFoil } from "../../meta/foil-pack.js";
 import * as descriptions from "../../meta/homebrew-descriptions.js";
 import * as media from "../../meta/homebrew-media.js";
 import * as names from "../../meta/homebrew-names.js";
-import { ESP32_CATEGORIES } from "../../meta/homebrew-esp32.js";
+import { appCategory } from "../../meta/homebrew-esp32.js";
 import { MANIFEST, idFor, noteManualHome, sha256File } from "../../meta/homebrew.js";
 import { UploadError } from "../../meta/library-upload.js";
 import { SONG_EXT_RE, SongError, coverJpeg, coverOf, nameFromFile, readSong, writeSong } from "../../meta/song.js";
@@ -223,7 +223,7 @@ export async function changeEsp32(id, fields, work, { owner = null } = {}) {
       manifest[key] = line(fields[key], LIMITS[key]) || undefined;
     }
     if (typeof fields.description === "string") manifest.description = fields.description.replace(/[^\P{Cc}\n]/gu, "").trim().slice(0, LIMITS.description) || undefined;
-    if (ESP32_CATEGORIES.includes(fields.category) && (app.kind === "foil" || app.kind === "wasm")) manifest.category = fields.category === "app" ? "app" : undefined;
+    if (appCategory(fields.category) && app.kind === "foil") manifest.category = appCategory(fields.category);
     if (!manifest.name) throw refuse("esp32.noName");
     if (fields.shared === true) manifest.accounts = undefined;
     else if (fields.shared === false && !before.accounts) {

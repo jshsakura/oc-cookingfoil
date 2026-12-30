@@ -99,8 +99,8 @@ test('an admin puts a song and an app up from the web page, a viewer sees no way
   await expect(page.locator('#esp32-music-list .lp', { hasText: '둘째 곡' }).locator('.lp-label img')).toBeVisible();
 
   // An app, from the button of its own tab.
-  await open(page, 'esp32-homebrew');
-  await page.locator('[data-tab-panel="esp32-homebrew"] .es-add').click();
+  await open(page, 'esp32-apps');
+  await page.locator('[data-tab-panel="esp32-apps"] .es-add').click();
   const apps = page.waitForEvent('filechooser');
   await box.locator('.eu-drop').click();
   await (await apps).setFiles(path.join(import.meta.dirname, '../fixtures/touch.foil'));
@@ -108,11 +108,11 @@ test('an admin puts a song and an app up from the web page, a viewer sees no way
   await box.locator('.eu-go').click();
   await expect(box.locator('.eu-item.ok')).toHaveCount(1, { timeout: 20000 });
   await box.getByRole('button', { name: '닫기' }).click();
-  await expect(page.locator('#esp32-homebrew-list .game', { hasText: '만져 보기' })).toBeVisible();
+  await expect(page.locator('#esp32-apps-list .game', { hasText: '만져 보기' })).toBeVisible();
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), String(width)).toBeLessThanOrEqual(0);
-    await shot(page, `site-homebrew-${width}`);
+    await shot(page, `site-apps-${width}`);
   }
 
   await login(page, VIEWER);

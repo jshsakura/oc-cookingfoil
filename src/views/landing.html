@@ -588,6 +588,9 @@
       }
       .chip:hover { color: var(--ink); }
       .chip.active { background: var(--ink); color: var(--ground); }
+      .es-kinds { margin: 14px 0 18px; }
+      .es-kinds:empty { display: none; }
+      .es-kinds .chip span { margin-left: 5px; opacity: .65; font-variant-numeric: tabular-nums; }
       .genre-chips { display: flex; gap: 6px; overflow-x: auto; padding: 12px 2px 2px; scrollbar-width: none; }
       .genre-chips[hidden] { display: none; }
       /* A row wider than the page: arrows at its ends while there is more that way, and the cut edge fades,
@@ -1732,10 +1735,9 @@
           <section class="panel stats-panel">
             <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
             <div class="stats" id="esp32-stats">
-              <button type="button" class="stat" data-view="esp32-homebrew"><span class="label" data-i18n="esp32.games"></span><span class="value sk" id="esp32-stat-homebrew">—</span></button>
               <button type="button" class="stat" data-view="esp32-apps"><span class="label" data-i18n="esp32.apps"></span><span class="value sk" id="esp32-stat-apps">—</span></button>
+              <button type="button" class="stat" data-view="esp32-homebrew"><span class="label" data-i18n="esp32.games"></span><span class="value sk" id="esp32-stat-homebrew">—</span></button>
               <button type="button" class="stat" data-view="esp32-music"><span class="label" data-i18n="esp32.music"></span><span class="value sk" id="esp32-stat-music">—</span></button>
-              <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
             </div>
           </section>
@@ -1748,16 +1750,16 @@
 
         <div data-tab-panel="esp32-homebrew" hidden>
           <h2><span data-i18n="esp32.games"></span><span class="rule"></span><span class="count" id="esp32-homebrew-count">0</span></h2>
-          <div class="toolbar"><input class="search" id="esp32-homebrew-search" type="search" autocomplete="off" />
+          <div class="toolbar" id="esp32-homebrew-tools"><input class="search" id="esp32-homebrew-search" type="search" autocomplete="off" />
           <select class="sort-select" id="esp32-homebrew-sort" data-xsort="esp32-homebrew">
             <option value="updated" data-i18n="sort.added_desc"></option>
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
-          <button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button>
           </div>
           <div class="note-row" id="esp32-to-retro" hidden><span data-i18n="esp32.retroNote"></span><button type="button" class="btn" data-icon="arrowright" data-i18n="esp32.openRetro"></button></div>
           <div class="games" id="esp32-homebrew-list" aria-busy="true"></div>
+          <div id="esp32-console-rows"></div>
           <p class="empty" id="esp32-homebrew-empty" hidden></p>
         </div>
 
@@ -1769,7 +1771,9 @@
             <option value="name" data-i18n="sort.name_asc"></option>
             <option value="size" data-i18n="sort.size_desc"></option>
           </select>
+          <button type="button" class="btn es-add" data-es-add="app" data-icon="upload" data-i18n="esp32.addApp"></button>
           </div>
+          <div class="chips es-kinds" id="esp32-apps-kinds" role="group"></div>
           <div class="games" id="esp32-apps-list" aria-busy="true"></div>
           <p class="empty" id="esp32-apps-empty" hidden></p>
         </div>
@@ -2016,7 +2020,11 @@
           "esp32.music": "음악",
           "esp32.games": "게임",
           "esp32.apps": "앱",
-          "esp32-apps.none": "<strong>아직 등록된 앱이 없습니다.</strong>홈브류의 정보 고치기에서 분류를 앱으로 바꾸면 여기에 나타납니다.",
+          "esp32-apps.none": "<strong>아직 등록된 앱이 없습니다.</strong>관리자가 .foil 앱을 업로드하면 여기에 나타납니다.",
+          "esp32.all": "전체",
+          "esp32.kind.play": "놀이",
+          "esp32.kind.learn": "배우기",
+          "esp32.kind.tool": "도구",
           "esp32.addMusic": "음악 업로드",
           "esp32.addApp": "앱 업로드",
           "esp32.songName": "제목",
@@ -2040,12 +2048,11 @@
           "esp32.flashWrongChip": (got, want) => `연결된 칩(${got})이 이 펌웨어(${want})와 다릅니다.`,
           "esp32.flashUnknownSize": (sz) => `지원하지 않는 플래시 용량(${sz})입니다.`,
           "esp32.none": "<strong>아직 등록된 펌웨어가 없습니다.</strong>관리자가 홈브류 폴더에 ESP32 펌웨어를 넣으면 여기에 나타납니다.",
-          "esp32-homebrew.none": "<strong>아직 등록된 홈브류가 없습니다.</strong>관리자가 홈브류 폴더에 .foil 또는 WASM-4 앱을 넣으면 여기에 나타납니다.",
+          "esp32-homebrew.none": "<strong>아직 게임이 없습니다.</strong>기기에서 되는 게임기의 게임이 레트로에 있으면 여기에 기종별로 나타납니다.",
           "esp32-music.none": "<strong>아직 등록된 음악이 없습니다.</strong>관리자가 홈브류 폴더에 음악을 넣으면 여기에서 듣고 기기로 받을 수 있습니다.",
           "esp32.install": "CookingFoil OS 설치",
           "esp32.installHint": "PC의 Chrome이나 Edge에서 USB로 한 번만 설치합니다. 다음 버전부터는 기기의 설정에서 Wi-Fi로 업데이트합니다.",
-          "esp32.retroStat": "기기에서 되는 레트로 게임",
-          "esp32.retroNote": "게임보이, 패미컴 같은 게임기의 게임은 레트로에 있습니다. 기기의 스토어에는 그 기기에서 되는 게임기만 나옵니다.",
+          "esp32.retroNote": "기기에서 되는 게임기의 게임을 기종별로 보여 줍니다. 전체 목록과 검색은 레트로에 있습니다.",
           "esp32.openRetro": "레트로 열기",
           "esp32.screenP4": "7인치 터치 화면 1024×600",
           "esp32.screenRound": "1.75인치 원형 AMOLED 466×466",
@@ -2445,7 +2452,11 @@
           "esp32.music": "Music",
           "esp32.games": "Games",
           "esp32.apps": "Apps",
-          "esp32-apps.none": "<strong>No apps yet.</strong>One shows up here once its category is set to App where its details are edited.",
+          "esp32-apps.none": "<strong>No apps yet.</strong>They show up here once the admin uploads .foil apps.",
+          "esp32.all": "All",
+          "esp32.kind.play": "Play",
+          "esp32.kind.learn": "Learn",
+          "esp32.kind.tool": "Tools",
           "esp32.addMusic": "Upload music",
           "esp32.addApp": "Upload apps",
           "esp32.songName": "Title",
@@ -2469,12 +2480,11 @@
           "esp32.flashWrongChip": (got, want) => `Connected chip (${got}) does not match this firmware (${want}).`,
           "esp32.flashUnknownSize": (sz) => `Unsupported flash size (${sz}).`,
           "esp32.none": "<strong>No firmware yet.</strong>It shows up here once the admin puts ESP32 firmware in the homebrew folder.",
-          "esp32-homebrew.none": "<strong>No homebrew yet.</strong>It shows up here once the admin puts .foil or WASM-4 apps in the homebrew folder.",
+          "esp32-homebrew.none": "<strong>No games yet.</strong>Games for the consoles a device plays show up here by console once they are in Retro.",
           "esp32-music.none": "<strong>No music yet.</strong>Once the admin puts songs in the homebrew folder, you can listen here and get them on the device.",
           "esp32.install": "Install CookingFoil OS",
           "esp32.installHint": "Install once over USB, in Chrome or Edge on a computer. After that the device updates itself over Wi-Fi from its settings.",
-          "esp32.retroStat": "Retro games the devices play",
-          "esp32.retroNote": "Games for consoles like the Game Boy and NES are under Retro. A device's store lists only the consoles that device plays.",
+          "esp32.retroNote": "Games for the consoles your devices play, by console. The full lists and search are under Retro.",
           "esp32.openRetro": "Open Retro",
           "esp32.screenP4": "7-inch touch screen, 1024×600",
           "esp32.screenRound": "1.75-inch round AMOLED, 466×466",
@@ -2873,7 +2883,11 @@
           "esp32.music": "音楽",
           "esp32.games": "ゲーム",
           "esp32.apps": "アプリ",
-          "esp32-apps.none": "<strong>アプリはまだありません。</strong>自作アプリの情報編集で分類をアプリにするとここに表示されます。",
+          "esp32-apps.none": "<strong>アプリはまだありません。</strong>管理者が .foil アプリをアップロードするとここに表示されます。",
+          "esp32.all": "すべて",
+          "esp32.kind.play": "あそび",
+          "esp32.kind.learn": "まなび",
+          "esp32.kind.tool": "ツール",
           "esp32.addMusic": "音楽をアップロード",
           "esp32.addApp": "アプリをアップロード",
           "esp32.songName": "タイトル",
@@ -2897,12 +2911,11 @@
           "esp32.flashWrongChip": (got, want) => `接続されたチップ(${got})がこのファームウェア(${want})と一致しません。`,
           "esp32.flashUnknownSize": (sz) => `未対応のフラッシュ容量(${sz})です。`,
           "esp32.none": "<strong>ファームウェアはまだありません。</strong>管理者が Homebrew フォルダーに ESP32 ファームウェアを入れるとここに表示されます。",
-          "esp32-homebrew.none": "<strong>自作アプリはまだありません。</strong>管理者が Homebrew フォルダーに .foil または WASM-4 のアプリを入れるとここに表示されます。",
+          "esp32-homebrew.none": "<strong>ゲームはまだありません。</strong>本体で遊べる機種のゲームがレトロにあると、機種ごとにここに表示されます。",
           "esp32-music.none": "<strong>音楽はまだありません。</strong>管理者が Homebrew フォルダーに曲を入れると、ここで聴いたり本体で受け取ったりできます。",
           "esp32.install": "CookingFoil OS のインストール",
           "esp32.installHint": "PC の Chrome または Edge から USB で一度だけインストールします。次のバージョンからは、本体の設定で Wi-Fi を使って更新できます。",
-          "esp32.retroStat": "本体で遊べるレトロゲーム",
-          "esp32.retroNote": "ゲームボーイやファミコンなどのゲームはレトロにあります。本体のストアには、その本体で遊べる機種だけが表示されます。",
+          "esp32.retroNote": "本体で遊べる機種のゲームを機種ごとに表示します。全リストと検索はレトロにあります。",
           "esp32.openRetro": "レトロを開く",
           "esp32.screenP4": "7 インチタッチ画面 1024×600",
           "esp32.screenRound": "1.75 インチ円形 AMOLED 466×466",
@@ -3301,7 +3314,11 @@
           "esp32.music": "音樂",
           "esp32.games": "遊戲",
           "esp32.apps": "應用程式",
-          "esp32-apps.none": "<strong>還沒有應用程式。</strong>在自製軟體的資訊編輯中把分類改為應用程式後，會顯示在這裡。",
+          "esp32-apps.none": "<strong>還沒有應用程式。</strong>管理員上傳 .foil 應用後，會顯示在這裡。",
+          "esp32.all": "全部",
+          "esp32.kind.play": "遊玩",
+          "esp32.kind.learn": "學習",
+          "esp32.kind.tool": "工具",
           "esp32.addMusic": "上傳音樂",
           "esp32.addApp": "上傳應用",
           "esp32.songName": "標題",
@@ -3325,12 +3342,11 @@
           "esp32.flashWrongChip": (got, want) => `連線的晶片 (${got}) 與此韌體 (${want}) 不符。`,
           "esp32.flashUnknownSize": (sz) => `不支援的快閃記憶體容量 (${sz})。`,
           "esp32.none": "<strong>還沒有韌體。</strong>管理員將 ESP32 韌體放入自製軟體資料夾後，會顯示在這裡。",
-          "esp32-homebrew.none": "<strong>還沒有自製軟體。</strong>管理員將 .foil 或 WASM-4 應用放入自製軟體資料夾後，會顯示在這裡。",
+          "esp32-homebrew.none": "<strong>還沒有遊戲。</strong>復古分頁中有裝置可玩的主機遊戲時，會依主機顯示在這裡。",
           "esp32-music.none": "<strong>還沒有音樂。</strong>管理員將歌曲放入自製軟體資料夾後，可以在這裡聆聽，也能下載到裝置。",
           "esp32.install": "安裝 CookingFoil OS",
           "esp32.installHint": "在電腦的 Chrome 或 Edge 上以 USB 安裝一次即可，之後的版本可在裝置的設定中透過 Wi-Fi 更新。",
-          "esp32.retroStat": "裝置可玩的復古遊戲",
-          "esp32.retroNote": "Game Boy、紅白機等主機的遊戲在復古分頁中。裝置的商店只會列出該裝置可玩的主機。",
+          "esp32.retroNote": "依主機顯示裝置可玩的遊戲。完整清單與搜尋在復古分頁中。",
           "esp32.openRetro": "開啟復古",
           "esp32.screenP4": "7 吋觸控螢幕 1024×600",
           "esp32.screenRound": "1.75 吋圓形 AMOLED 466×466",
@@ -5722,7 +5738,7 @@
             { name: "name", label: t(song ? "esp32.songName" : "edit.name"), value: was.name, wide: true },
             { name: "author", label: t(song ? "esp32.artist" : "edit.author"), value: was.author },
             ...(was.kind === "foil" || was.kind === "wasm" ? [{ name: "version", label: t("edit.version"), value: was.version }] : []),
-            ...(was.category ? [{ name: "category", label: t("edit.kind"), value: was.category, options: [["game", t("esp32.games")], ["app", t("esp32.apps")]], wide: true }] : []),
+            ...(was.category ? [{ name: "category", label: t("edit.kind"), value: was.category, options: ["play", "learn", "tool"].map((k) => [k, t("esp32.kind." + k)]), wide: true }] : []),
             ...(song ? [] : [{ name: "description", label: t("edit.desc"), value: was.description, area: true, wide: true }]),
             { name: "shared", label: t("esp32.shared"), note: t("esp32.sharedNote"), value: was.shared, check: true },
           ],
@@ -6789,10 +6805,24 @@
         const load = async () => (apps ??= ((await getJson(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`))?.homebrew ?? [])
           .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
         const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
-        const appsOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
-        // An app (a reader, a radio) says so; one that says nothing is a game.
-        const toolsOf = () => appsOf().filter((a) => a.category === "app");
-        const gamesOf = () => appsOf().filter((a) => a.category !== "app");
+        // Every .foil is an app, of one of three kinds. A game is what a console plays: a cartridge here, the rest in Retro.
+        const KINDS = ["play", "learn", "tool"];
+        let kindShown = null; // null is all of them
+        const kindOf = (a) => (KINDS.includes(a.category) ? a.category : "play");
+        const appsOf = (kind = null) => (apps ?? []).filter((a) => a.kind === "foil" && (!kind || kindOf(a) === kind));
+        const cartsOf = () => (apps ?? []).filter((a) => a.kind === "wasm");
+        const showKind = (kind) => { kindShown = kind; showTab("esp32-apps"); };
+        function kindChips() {
+          const kinds = KINDS.filter((k) => appsOf(k).length);
+          if (kindShown && !kinds.includes(kindShown)) kindShown = null;
+          $("esp32-apps-kinds").replaceChildren(...(kinds.length > 1 ? [null, ...kinds] : []).map((k) => {
+            const b = el("button", "chip" + (k === kindShown ? " active" : ""), t(k ? "esp32.kind." + k : "esp32.all")); b.type = "button";
+            b.setAttribute("aria-pressed", String(k === kindShown));
+            b.append(el("span", "", appsOf(k).length.toLocaleString()));
+            b.addEventListener("click", () => { kindShown = k; render("esp32-apps"); });
+            return b;
+          }));
+        }
         // What each board plays is its firmware's to say; the preview and the count take all of them together.
         const systemsOf = (list) => [...new Set(list.flatMap((a) => a.systems ?? []))];
         const consoleName = (id) => { const c = consoles?.get(id); return c?.names?.[lang] ?? c?.names?.en ?? id.toUpperCase(); };
@@ -6949,11 +6979,11 @@
           return c;
         }
 
-        function shelf(title, list, make, view) {
+        function shelf(title, list, make, view, go = () => showTab(view)) {
           const block = el("div", "home-row"), h = el("h2");
           h.append(document.createTextNode(title), el("span", "row-count", list.length.toLocaleString()));
           const row = el("div", "recent"); row.append(...newest(list).slice(0, SHELF_MAX).map(make));
-          const all = iconButton("", "arrowright", "", t("row.seeAll")); all.addEventListener("click", () => showTab(view));
+          const all = iconButton("", "arrowright", "", t("row.seeAll")); all.addEventListener("click", go);
           block.append(h, row);
           shelfControls(block, row, all);
           return block;
@@ -6970,23 +7000,32 @@
             $("esp32-boards").replaceChildren(...cards);
             $("esp32-boards").setAttribute("aria-busy", "false");
             $("esp32-empty").hidden = cards.length > 0; $("esp32-empty").innerHTML = t("esp32.none");
-            countUp("homebrew", gamesOf().length); countUp("apps", toolsOf().length); countUp("music", songsOf().length);
+            countUp("apps", appsOf().length); countUp("music", songsOf().length);
             $("esp32-stat-size").classList.remove("sk");
             $("esp32-stat-size").textContent = fmtBytes(apps.reduce((n, a) => n + (Number(a.size) || 0), 0));
           },
           "esp32-home"() {
             const rows = [];
-            if (gamesOf().length) rows.push(shelf(t("esp32.games"), gamesOf(), homebrew.shelfCard, "esp32-homebrew"));
-            if (toolsOf().length) rows.push(shelf(t("esp32.apps"), toolsOf(), homebrew.shelfCard, "esp32-apps"));
+            for (const k of KINDS) if (appsOf(k).length) rows.push(shelf(`${t("esp32.apps")} · ${t("esp32.kind." + k)}`, appsOf(k), homebrew.shelfCard, "esp32-apps", () => showKind(k)));
             if (songsOf().length) rows.push(shelf(t("esp32.music"), songsOf(), record, "esp32-music"));
             $("esp32-rows").replaceChildren(...rows, ...(retroShelves ?? []));
-            $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-homebrew.none");
+            $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-apps.none");
             $("esp32-rows").setAttribute("aria-busy", "false");
           },
-          "esp32-homebrew"() { homebrew.draw("esp32-homebrew", gamesOf(), homebrew.shelfCard); },
-          "esp32-apps"() { homebrew.draw("esp32-apps", toolsOf(), homebrew.shelfCard); },
+          "esp32-homebrew"() {
+            const carts = cartsOf();
+            homebrew.draw("esp32-homebrew", carts, homebrew.shelfCard);
+            // The search is for the cartridges alone: the consoles' lists are searched in Retro.
+            $("esp32-homebrew-tools").hidden = carts.length <= SHELF_MAX;
+            $("esp32-homebrew-list").hidden = !carts.length;
+            $("esp32-console-rows").replaceChildren(...(retroShelves ?? []));
+            $("esp32-homebrew-empty").hidden = carts.length > 0 || Boolean(retroShelves?.length);
+            $("esp32-homebrew-count").textContent = (carts.length + retroCount()).toLocaleString();
+          },
+          "esp32-apps"() { kindChips(); homebrew.draw("esp32-apps", appsOf(kindShown), homebrew.shelfCard); },
           "esp32-music"() { homebrew.draw("esp32-music", songsOf(), record); },
         };
+        const retroCount = () => systemsOf(apps ?? []).reduce((n, id) => n + (consoles?.get(id)?.romCount ?? 0), 0);
         function render(view) { DRAW[view](); player.sync(); }
         // What a view shows until its list is here.
         function waiting(view) {
@@ -6997,11 +7036,11 @@
         }
         async function open(view) {
           if (!apps) waiting(view);
-          await Promise.all([load(), view === "esp32" ? loadConsoles() : null]);
-          if (view === "esp32-home" && !retroShelves && available.has("retro")) retroShelves = await retro.shelvesOf(systemsOf(apps ?? []));
+          await Promise.all([load(), view === "esp32" || view === "esp32-homebrew" ? loadConsoles() : null]);
+          if ((view === "esp32-home" || view === "esp32-homebrew") && !retroShelves && available.has("retro")) retroShelves = await retro.shelvesOf(systemsOf(apps ?? []));
           if (current !== view) return;
           render(view);
-          if (view === "esp32") countUp("retro", systemsOf(apps).reduce((n, id) => n + (consoles.get(id)?.romCount ?? 0), 0));
+          if (view === "esp32") countUp("homebrew", cartsOf().length + retroCount());
         }
         for (const view of ["esp32-homebrew", "esp32-apps", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
         for (const b of document.querySelectorAll("#esp32-stats [data-view]")) {
@@ -7031,7 +7070,7 @@
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-homebrew", "esp32-apps", "esp32-music"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-apps", "esp32-homebrew", "esp32-music"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
         "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins",
         esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-homebrew": "esp32.games", "esp32-apps": "esp32.apps", "esp32-music": "esp32.music" };
