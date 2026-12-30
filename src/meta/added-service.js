@@ -13,6 +13,7 @@ import * as env from "../helpers/envs.js";
 import * as libraryCache from "./library-cache.js";
 import * as contentMeta from "./content-meta.js";
 import * as titledbStore from "./titledb-store.js";
+import { addedLog, safely } from "./added-log.js";
 import { titleDetail } from "./title-detail.js";
 import { normalizeSupportedLanguages } from "./supported-languages.js";
 import { alert, alertLang, gather } from "../helpers/alerts.js";
@@ -94,9 +95,10 @@ function messageText(t, games, fileCount) {
 
 /**
  * `catalog()` lists the library's files (library-cache files()), `stateFile` keeps what is known,
- * `onFresh(files)` hears of new files before their window ends.
+ * `onFresh(files)` hears of new files before their window ends, `onAdded(groups)` of the files told,
+ * by game, whether or not an alert goes out.
  */
-export function createAddedWatch({ catalog, stateFile, onFresh = () => {} }) {
+export function createAddedWatch({ catalog, stateFile, onFresh = () => {}, onAdded = () => {} }) {
   const store = jsonFile(stateFile, { indent: 0 });
   let known = null;
 
@@ -128,6 +130,7 @@ export function createAddedWatch({ catalog, stateFile, onFresh = () => {} }) {
     for (const key of arrived.keys()) known.add(key);
     save();
     const byGame = Map.groupBy(arrived.values(), (f) => f.baseTitleId ?? keyOf(f));
+    onAdded([...byGame.values()]);
     const lang = alertLang();
     const games = await Promise.all([...byGame.values()].map((files) => gameFacts(files, all, lang)));
     games.sort((a, b) => a.name.localeCompare(b.name, lang));
@@ -176,8 +179,13 @@ export function start() {
     catalog: () => libraryCache.files(),
     stateFile: path.join(env.dataDir, "added-known.json"),
     onFresh: readInsides,
+    onAdded: (groups) => safely("not kept", () => addedLog().add(groups)),
   });
-  libraryCache.onUpdate(() => watch.onLibraryUpdate());
+  const look = () => {
+    safely("not started", () => addedLog().seed());
+    watch.onLibraryUpdate();
+  };
+  libraryCache.onUpdate(look);
   // The first rebuild may have happened before this subscribed.
-  watch.onLibraryUpdate();
+  look();
 }

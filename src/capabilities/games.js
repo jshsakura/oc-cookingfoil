@@ -6,6 +6,7 @@ import { arr, bool, int, nullable, num, obj, str, titleId } from "./shape.js";
 import { findLibraryGames } from "../meta/library-games.js";
 import { MAX_LIMIT, SORTS } from "../meta/game-search.js";
 import { titleDetail } from "../meta/title-detail.js";
+import { LIST_MAX, addedLog } from "../meta/added-log.js";
 import * as libraryCache from "../meta/library-cache.js";
 import * as titledbStore from "../meta/titledb-store.js";
 import * as userPatches from "../meta/user-patches.js";
@@ -55,6 +56,26 @@ async function gameOf(input) {
 }
 
 export const gamesCapabilities = [
+  defineCapability({
+    id: "games_added",
+    area: "games",
+    title: "List newly added games",
+    description: "Lists what was added to the Switch library lately, newest first: one entry a game with the base, update and DLC files that arrived together. The web page's bell shows the same list.",
+    input: {
+      type: "object",
+      properties: { limit: { type: "integer", description: `How many entries to return, newest first; ${LIST_MAX} when left out, which is also the most` } },
+    },
+    output: obj({
+      items: arr(obj({
+        id: str(), at: int("ms since the epoch"), titleId: nullable(titleId()), name: str(),
+        files: arr(obj({ kind: str("base, update or dlc"), titleId: nullable(titleId()), version: int(), displayVersion: nullable(str("an update's shown version, such as 1.2.0")), name: str(), size: int("bytes") })),
+      })),
+    }),
+    safety: "read",
+    mcp: true,
+    http: { method: "GET", path: "/api/library/added" },
+    handler: async (_ctx, input) => ({ items: addedLog().list(input.limit) }),
+  }),
   defineCapability({
     id: "games_search",
     area: "games",

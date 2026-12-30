@@ -99,6 +99,7 @@ import * as userPatches from "./meta/user-patches.js";
 import nszQueue, { start as startNszQueue } from "./meta/nsz-service.js";
 import verifyQueue, { start as startVerifyQueue } from "./meta/verify-service.js";
 import { start as startAddedWatch } from "./meta/added-service.js";
+import { addedRoute } from "./meta/added-log.js";
 import * as ratingSync from "./meta/rating-sync.js";
 import { artFiller } from "./meta/art-filler.js";
 import * as securityStore from "./security/store.js";
@@ -357,6 +358,8 @@ expressApp.get("/api/library/banner/:titleId", bannerRoute);
 expressApp.get("/api/library/screenshot/:titleId/:idx", screenshotRoute);
 expressApp.get("/api/library/sections", sectionsRoute);
 expressApp.get("/api/library/info", libraryInfoRoute);
+// What was added lately, for the bell on the web page (meta/added-log.js).
+expressApp.get("/api/library/added", addedRoute);
 // The download options of up to 200 files at once, asked just before an install (plugins/variants.js).
 expressApp.post("/api/library/variants", sameOriginWrites(), ...libraryVariants({ root: romsDirPath, variants: pluginVariants }));
 // A plugin's own addresses, as its manifest declares them (plugins/routes.js). The server's auth runs ahead of it.

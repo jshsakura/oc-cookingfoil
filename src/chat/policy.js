@@ -22,7 +22,7 @@ export const AUTO_WRITES = Object.freeze({
 
 export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
   ...auto(
-    "help", "games_search", "game_get", "game_art_search", "retro_games_search", "retro_game_get", "retro_art_status",
+    "help", "games_search", "games_added", "game_get", "game_art_search", "retro_games_search", "retro_game_get", "retro_art_status",
     "retro_art_candidates", "retro_sgdb_search", "retro_sgdb_covers", "retro_ko_names", "retro_cores", "retro_core_files", "retro_config", "vita_library_list", "vita_plugin_list",
     "retro_requirements", "retro_rom_patches", "metadata_review", "library_storage_guide", "library_folder_guide", "library_suggestions", "library_variants", "files_list",
     "jobs_list", "server_status", "server_overview", "trash_list", "trash_journal", "plugin_list", "agent_list", "account_list", "backup_stats", "backup_games",
@@ -64,7 +64,7 @@ export const DEFAULT_TIERS = Object.freeze(Object.fromEntries([
  * (accounts, devices, integrations, settings, server, agents, plugins, trash, jobs, alerts, cores).
  */
 export const USER_READS = Object.freeze([
-  "help", "games_search", "game_get", "retro_games_search", "retro_game_get", "games_wishlist", "games_wishlist_set",
+  "help", "games_search", "games_added", "game_get", "retro_games_search", "retro_game_get", "games_wishlist", "games_wishlist_set",
   "games_show", "games_recommend", "my_send",
 ]);
 /** Each request with what approving it does (register, change), which picks the words the person is told. */
@@ -82,7 +82,7 @@ export const USER_TIERS = Object.freeze(Object.fromEntries([...auto(...USER_READ
  * request, since nobody at a console can wait for or settle one. Every entry must also be in
  * USER_READS, so a console never does what its owner could not do on the web page.
  */
-export const DEVICE_READS = Object.freeze(["help", "games_search", "game_get", "retro_games_search", "retro_game_get", "games_recommend"]);
+export const DEVICE_READS = Object.freeze(["help", "games_search", "games_added", "game_get", "retro_games_search", "retro_game_get", "games_recommend"]);
 
 export const DEVICE_TIERS = Object.freeze(Object.fromEntries(auto(...DEVICE_READS)));
 
