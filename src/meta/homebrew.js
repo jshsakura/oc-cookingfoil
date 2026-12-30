@@ -727,6 +727,7 @@ async function readManualEsp32(dir, folder, names, manifest, seen) {
     install_type: "esp32",
     platform: "esp32",
     kind: parsed.kind,
+    ...(parsed.category ? { category: parsed.category } : {}),
     ...(parsed.accounts ? { accounts: parsed.accounts } : {}),
     chip: parsed.chip,
     board: parsed.board,

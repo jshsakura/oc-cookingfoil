@@ -21,7 +21,7 @@ const words = (v) => {
   return typeof s === "string" && s.trim() ? s.trim() : null;
 };
 
-/** { id, name, version, summary } of the pack, each null when it does not say; null when the file is no whole .foil. */
+/** { id, name, version, summary, category } of the pack (category "app" for one that says it is no game), each null when it does not say; null when the file is no whole .foil. */
 export async function readFoil(file) {
   const fh = await fsp.open(file, "r");
   try {
@@ -46,7 +46,7 @@ export async function readFoil(file) {
       pieces.set(row.toString("utf8", 0, 20).replace(/\0.*$/s, ""), piece);
     }
     if (!pieces.has("app.wasm")) return null;
-    const none = { id: null, name: null, version: null, summary: null };
+    const none = { id: null, name: null, version: null, summary: null, category: null };
     const about = pieces.get("app.json");
     if (!about) return none;
     if (about.size > ABOUT_MAX || about.packed > ABOUT_MAX) return null;
@@ -56,6 +56,7 @@ export async function readFoil(file) {
       return {
         id: typeof said.id === "string" && ID_RE.test(said.id) ? said.id : null,
         name: words(said.name), version: words(said.version), summary: words(said.summary),
+        category: said.category === "app" ? "app" : null,
       };
     } catch {
       return null;

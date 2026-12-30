@@ -21,6 +21,7 @@ import { readFoil } from "../../meta/foil-pack.js";
 import * as descriptions from "../../meta/homebrew-descriptions.js";
 import * as media from "../../meta/homebrew-media.js";
 import * as names from "../../meta/homebrew-names.js";
+import { ESP32_CATEGORIES } from "../../meta/homebrew-esp32.js";
 import { MANIFEST, idFor, noteManualHome, sha256File } from "../../meta/homebrew.js";
 import { UploadError } from "../../meta/library-upload.js";
 import { SONG_EXT_RE, SongError, coverJpeg, coverOf, nameFromFile, readSong, writeSong } from "../../meta/song.js";
@@ -129,7 +130,7 @@ async function placeFoil(item, work, accounts, by) {
   await fsp.rename(item.abs, path.join(built, `${stem}.foil`));
   const name = (about.name ?? fileName.replace(FOIL_EXT_RE, "")).slice(0, LIMITS.name);
   await writeManifest(built, {
-    platform: "esp32", kind: "foil", file: `${stem}.foil`, name, ...(about.version ? { version: about.version.slice(0, LIMITS.version) } : {}),
+    platform: "esp32", kind: "foil", ...(about.category ? { category: about.category } : {}), file: `${stem}.foil`, name, ...(about.version ? { version: about.version.slice(0, LIMITS.version) } : {}),
     ...(about.summary ? { description: about.summary.slice(0, LIMITS.description) } : {}), ...accounts, own_metadata: false,
   });
   return { ...(await placeFolder(built, folder)), kind: "foil", name, size };
@@ -222,6 +223,7 @@ export async function changeEsp32(id, fields, work, { owner = null } = {}) {
       manifest[key] = line(fields[key], LIMITS[key]) || undefined;
     }
     if (typeof fields.description === "string") manifest.description = fields.description.replace(/[^\P{Cc}\n]/gu, "").trim().slice(0, LIMITS.description) || undefined;
+    if (ESP32_CATEGORIES.includes(fields.category) && (app.kind === "foil" || app.kind === "wasm")) manifest.category = fields.category === "app" ? "app" : undefined;
     if (!manifest.name) throw refuse("esp32.noName");
     if (fields.shared === true) manifest.accounts = undefined;
     else if (fields.shared === false && !before.accounts) {
@@ -261,7 +263,7 @@ export async function aboutEsp32(id) {
   const app = await esp32App(id);
   if (!app) return null;
   const { name, author, version, description, accounts } = await readManifest(path.dirname(app.path));
-  return { id: app.id, kind: app.kind, name: name ?? app.name, author: author ?? "", version: version ?? "", description: description ?? "", shared: !accounts };
+  return { id: app.id, kind: app.kind, ...(app.category ? { category: app.category } : {}), name: name ?? app.name, author: author ?? "", version: version ?? "", description: description ?? "", shared: !accounts };
 }
 
 /** Another picture: a song's cover, in its file too, or an app's icon. */
