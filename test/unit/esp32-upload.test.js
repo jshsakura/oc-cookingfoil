@@ -44,7 +44,7 @@ test("a .foil says its id, name and version, and one that is cut short or no pac
   const read = async (data) => { fs.writeFileSync(at, data); return readFoil(at); };
   assert.deepEqual(await read(app({ id: "clock", name: { ko: "시계", en: "Clock" }, version: "0.1.0", summary: "s".repeat(300) })), { id: "clock", name: "시계", version: "0.1.0", summary: "s".repeat(300), category: null });
   assert.equal((await read(app({ id: "reader", category: "learn" }))).category, "learn");
-  assert.equal((await read(app({ id: "reader", category: "app" }))).category, "tool");
+  assert.equal((await read(app({ id: "reader", category: "app" }))).category, "life");
   assert.equal((await read(app({ id: "reader", category: "toy" }))).category, null);
   assert.deepEqual(await read(app(null)), { id: null, name: null, version: null, summary: null, category: null });
   assert.equal((await read(app({ id: "../up" }))).id, null);
@@ -208,21 +208,21 @@ test("songs and .foil apps are placed, changed, shared and replaced from the adm
     assert.equal(r.status, 201, JSON.stringify(r));
     now = await listed(r.placed[0].id);
     assert.deepEqual([now.name, now.shared], ["점", true]);
-    // For play until it is said to be of another kind; the devices' list says which.
+    // For daily life until it is said to be of another kind; the devices' list says which.
     const dots = r.placed[0].id;
     const asListed = async () => (await (await fetch(`${BASE}/api/homebrew?platform=esp32`, { headers: alice })).json()).homebrew.find((a) => a.id === dots).category;
-    assert.equal((await site(alice, `/${dots}`)).category, "play");
-    assert.equal(await asListed(), "play");
+    assert.equal((await site(alice, `/${dots}`)).category, "life");
+    assert.equal(await asListed(), "life");
     assert.equal((await site(alice, `/${dots}`, { category: "learn" })).category, "learn");
     assert.equal(await asListed(), "learn");
     assert.equal((await site(alice, `/${dots}`, { category: "toy" })).category, "learn", "an unknown one changes nothing");
-    assert.equal((await site(alice, `/${dots}`, { category: "play" })).category, "play");
-    assert.equal(JSON.parse(fs.readFileSync(path.join(dirs.homebrew, "foil-dots", ".cookingfoil.json"), "utf8")).category, "play");
-    assert.equal((await site(alice, `/${tone.id}`, { category: "tool" })).category, undefined, "a song has none");
+    assert.equal((await site(alice, `/${dots}`, { category: "pet" })).category, "pet");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dirs.homebrew, "foil-dots", ".cookingfoil.json"), "utf8")).category, "pet");
+    assert.equal((await site(alice, `/${tone.id}`, { category: "media" })).category, undefined, "a song has none");
     // One that says itself what it is is that from the start.
-    r = await site(alice, "/upload", { id: await piece("Reader.foil", app({ id: "reader", name: "Reader", category: "tool" })), shared: true });
+    r = await site(alice, "/upload", { id: await piece("Reader.foil", app({ id: "reader", name: "Reader", category: "media" })), shared: true });
     assert.equal(r.status, 201, JSON.stringify(r));
-    assert.equal((await site(alice, `/${r.placed[0].id}`)).category, "tool");
+    assert.equal((await site(alice, `/${r.placed[0].id}`)).category, "media");
     assert.ok(fs.existsSync(path.join(dirs.homebrew, "foil-dots", "icon.webp")));
     assert.equal((await site(alice, "/upload", { id: await piece("a.nro", Buffer.from("x")) })).status, 400);
     // A picture that cannot be read leaves nothing behind.
