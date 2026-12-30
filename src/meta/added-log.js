@@ -38,11 +38,13 @@ export function createAddedLog({ file, catalog }) {
   /** Starts the log from the files' own dates. Does nothing once there is one, or while the library is empty. */
   function seed(now = Date.now()) {
     if (read()) return;
-    const files = catalog().filter((f) => f.baseTitleId && f.mtime > 0 && f.mtime <= now);
+    // The library keeps a file's date in seconds.
+    const dated = catalog().map((f) => ({ ...f, at: (f.mtime ?? 0) * 1000 }));
+    const files = dated.filter((f) => f.baseTitleId && f.at > 0 && f.at <= now);
     if (!files.length) return;
     const entries = [...Map.groupBy(files, (f) => f.baseTitleId).values()].map((group) => {
-      const at = Math.max(...group.map((f) => f.mtime));
-      return entryOf(group.filter((f) => at - f.mtime <= SEED_WINDOW_MS), at);
+      const at = Math.max(...group.map((f) => f.at));
+      return entryOf(group.filter((f) => at - f.at <= SEED_WINDOW_MS), at);
     });
     save(entries.sort((a, b) => b.at - a.at).slice(0, SEED_GAMES));
   }
