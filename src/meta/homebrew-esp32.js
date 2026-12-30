@@ -14,10 +14,14 @@
  *             changes?: [{ version: "0.2.42", ko?: "...", en?: "..." }]: what each version brought, the newest first, a line
  *             a thing. A device shows them before it updates, all those it has not had yet
  *
+ * A wasm or a foil may say category: "app" (a reader, a radio, a tool) or "game"; one that says nothing is a game. The
+ * page and the devices keep the two apart.
+ *
  * Any of them may carry accounts: ["alice", "google:<sub>"]: only those accounts, on the web and on the
  * consoles they hold, are shown it or can fetch it. A list that cannot be read leaves the app out for everyone.
  */
 export const ESP32_KINDS = ["wasm", "foil", "music", "firmware"];
+export const ESP32_CATEGORIES = ["game", "app"];
 export const WASM_MAX_BYTES = 256 * 1024;
 // The most a FAT32 card holds in one file. Whether a game fits is for the device to say: it has a card, or it has not.
 export const FOIL_MAX_BYTES = 0xffffffff;
@@ -174,6 +178,14 @@ export function readEsp32Manifest(manifest, names, statOf) {
     systems = [...new Set(manifest.systems)];
   }
 
+  let category = null;
+  if (kind === "wasm" || kind === "foil") {
+    category = manifest.category ?? "game";
+    if (!ESP32_CATEGORIES.includes(category)) return { error: "category" };
+  } else if (manifest.category != null) {
+    return { error: "category" };
+  }
+
   let accounts = null;
   if (manifest.accounts !== undefined) {
     const named = Array.isArray(manifest.accounts) ? manifest.accounts.map((a) => text(a, 128)) : [];
@@ -183,6 +195,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
 
   return {
     kind,
+    category,
     accounts,
     chip,
     board,

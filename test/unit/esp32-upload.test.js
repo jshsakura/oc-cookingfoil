@@ -205,6 +205,17 @@ test("songs and .foil apps are placed, changed, shared and replaced from the adm
     assert.equal(r.status, 201, JSON.stringify(r));
     now = await listed(r.placed[0].id);
     assert.deepEqual([now.name, now.shared], ["점", true]);
+    // A game until it is said to be an app; the devices' list says which.
+    const dots = r.placed[0].id;
+    const asListed = async () => (await (await fetch(`${BASE}/api/homebrew?platform=esp32`, { headers: alice })).json()).homebrew.find((a) => a.id === dots).category;
+    assert.equal((await site(alice, `/${dots}`)).category, "game");
+    assert.equal(await asListed(), "game");
+    assert.equal((await site(alice, `/${dots}`, { category: "app" })).category, "app");
+    assert.equal(await asListed(), "app");
+    assert.equal((await site(alice, `/${dots}`, { category: "toy" })).category, "app", "an unknown one changes nothing");
+    assert.equal((await site(alice, `/${dots}`, { category: "game" })).category, "game");
+    assert.equal(JSON.parse(fs.readFileSync(path.join(dirs.homebrew, "foil-dots", ".cookingfoil.json"), "utf8")).category, undefined);
+    assert.equal((await site(alice, `/${tone.id}`, { category: "app" })).category, undefined, "a song has none");
     assert.ok(fs.existsSync(path.join(dirs.homebrew, "foil-dots", "icon.webp")));
     assert.equal((await site(alice, "/upload", { id: await piece("a.nro", Buffer.from("x")) })).status, 400);
     // A picture that cannot be read leaves nothing behind.

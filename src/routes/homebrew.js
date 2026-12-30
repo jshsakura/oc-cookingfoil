@@ -161,7 +161,7 @@ const keep = (write) => {
 };
 // Which reading of the folder the kept list came from: raised whenever a scan lists something an older one
 // left out (a new kind of app), so the list kept by the older server is read again on start.
-export const MANUAL_FORMAT = 6;
+export const MANUAL_FORMAT = 7;
 const formatStore = catalogStore(appDb(), "homebrew-manual-format");
 let keptFormat = formatStore.load()?.items[0]?.v ?? 0;
 const kept = manualStore.load();

@@ -1685,7 +1685,8 @@
           <section class="panel stats-panel">
             <h3><span data-i18n="section.stats"></span><span class="rule"></span></h3>
             <div class="stats" id="esp32-stats">
-              <button type="button" class="stat" data-view="esp32-homebrew"><span class="label" data-i18n="tab.homebrew"></span><span class="value sk" id="esp32-stat-homebrew">—</span></button>
+              <button type="button" class="stat" data-view="esp32-homebrew"><span class="label" data-i18n="esp32.games"></span><span class="value sk" id="esp32-stat-homebrew">—</span></button>
+              <button type="button" class="stat" data-view="esp32-apps"><span class="label" data-i18n="esp32.apps"></span><span class="value sk" id="esp32-stat-apps">—</span></button>
               <button type="button" class="stat" data-view="esp32-music"><span class="label" data-i18n="esp32.music"></span><span class="value sk" id="esp32-stat-music">—</span></button>
               <button type="button" class="stat" data-view="retro"><span class="label" data-i18n="esp32.retroStat"></span><span class="value sk" id="esp32-stat-retro">—</span></button>
               <div class="stat"><div class="label" data-i18n="stat.size"></div><div class="value sk" id="esp32-stat-size">—</div></div>
@@ -1699,7 +1700,7 @@
         </div>
 
         <div data-tab-panel="esp32-homebrew" hidden>
-          <h2><span data-i18n="tab.homebrew"></span><span class="rule"></span><span class="count" id="esp32-homebrew-count">0</span></h2>
+          <h2><span data-i18n="esp32.games"></span><span class="rule"></span><span class="count" id="esp32-homebrew-count">0</span></h2>
           <div class="toolbar"><input class="search" id="esp32-homebrew-search" type="search" autocomplete="off" />
           <select class="sort-select" id="esp32-homebrew-sort" data-xsort="esp32-homebrew">
             <option value="updated" data-i18n="sort.added_desc"></option>
@@ -1711,6 +1712,19 @@
           <div class="note-row" id="esp32-to-retro" hidden><span data-i18n="esp32.retroNote"></span><button type="button" class="btn" data-icon="arrowright" data-i18n="esp32.openRetro"></button></div>
           <div class="games" id="esp32-homebrew-list" aria-busy="true"></div>
           <p class="empty" id="esp32-homebrew-empty" hidden></p>
+        </div>
+
+        <div data-tab-panel="esp32-apps" hidden>
+          <h2><span data-i18n="esp32.apps"></span><span class="rule"></span><span class="count" id="esp32-apps-count">0</span></h2>
+          <div class="toolbar"><input class="search" id="esp32-apps-search" type="search" autocomplete="off" />
+          <select class="sort-select" id="esp32-apps-sort" data-xsort="esp32-apps">
+            <option value="updated" data-i18n="sort.added_desc"></option>
+            <option value="name" data-i18n="sort.name_asc"></option>
+            <option value="size" data-i18n="sort.size_desc"></option>
+          </select>
+          </div>
+          <div class="games" id="esp32-apps-list" aria-busy="true"></div>
+          <p class="empty" id="esp32-apps-empty" hidden></p>
         </div>
 
         <div data-tab-panel="esp32-music" hidden>
@@ -1953,6 +1967,9 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "음악",
+          "esp32.games": "게임",
+          "esp32.apps": "앱",
+          "esp32-apps.none": "<strong>아직 등록된 앱이 없습니다.</strong>홈브류의 정보 고치기에서 분류를 앱으로 바꾸면 여기에 나타납니다.",
           "esp32.addMusic": "음악 업로드",
           "esp32.addApp": "앱 업로드",
           "esp32.songName": "제목",
@@ -2372,6 +2389,9 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "Music",
+          "esp32.games": "Games",
+          "esp32.apps": "Apps",
+          "esp32-apps.none": "<strong>No apps yet.</strong>One shows up here once its category is set to App where its details are edited.",
           "esp32.addMusic": "Upload music",
           "esp32.addApp": "Upload apps",
           "esp32.songName": "Title",
@@ -2790,6 +2810,9 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "音楽",
+          "esp32.games": "ゲーム",
+          "esp32.apps": "アプリ",
+          "esp32-apps.none": "<strong>アプリはまだありません。</strong>自作アプリの情報編集で分類をアプリにするとここに表示されます。",
           "esp32.addMusic": "音楽をアップロード",
           "esp32.addApp": "アプリをアップロード",
           "esp32.songName": "タイトル",
@@ -3208,6 +3231,9 @@
           "esp32.wasm": "WASM-4",
           "esp32.foil": ".foil",
           "esp32.music": "音樂",
+          "esp32.games": "遊戲",
+          "esp32.apps": "應用程式",
+          "esp32-apps.none": "<strong>還沒有應用程式。</strong>在自製軟體的資訊編輯中把分類改為應用程式後，會顯示在這裡。",
           "esp32.addMusic": "上傳音樂",
           "esp32.addApp": "上傳應用",
           "esp32.songName": "標題",
@@ -3645,7 +3671,7 @@
         $("ports-search").placeholder = t("homebrew.search");
         for (const v of ["vita-games", "vita-saves"]) $(v + "-search").placeholder = t("vita.search");
         for (const v of ["vita-homebrew", "vita-plugins"]) $(v + "-search").placeholder = t("homebrew.search");
-        for (const v of ["esp32-homebrew", "esp32-music"]) $(v + "-search").placeholder = t("homebrew.search");
+        for (const v of ["esp32-homebrew", "esp32-apps", "esp32-music"]) $(v + "-search").placeholder = t("homebrew.search");
         $("acct-btn").setAttribute("aria-label", t("action.menu"));
         $("acct-btn").title = t("action.menu");
         $("share-memo").placeholder = t("share.memo_ph");
@@ -5621,6 +5647,7 @@
             { name: "name", label: t(song ? "esp32.songName" : "edit.name"), value: was.name, wide: true },
             { name: "author", label: t(song ? "esp32.artist" : "edit.author"), value: was.author },
             ...(was.kind === "foil" || was.kind === "wasm" ? [{ name: "version", label: t("edit.version"), value: was.version }] : []),
+            ...(was.category ? [{ name: "category", label: t("edit.kind"), value: was.category, options: [["game", t("esp32.games")], ["app", t("esp32.apps")]], wide: true }] : []),
             ...(song ? [] : [{ name: "description", label: t("edit.desc"), value: was.description, area: true, wide: true }]),
             { name: "shared", label: t("esp32.shared"), note: t("esp32.sharedNote"), value: was.shared, check: true },
           ],
@@ -6688,6 +6715,9 @@
           .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
         const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
         const appsOf = () => (apps ?? []).filter((a) => a.kind === "wasm" || a.kind === "foil");
+        // An app (a reader, a radio) says so; one that says nothing is a game.
+        const toolsOf = () => appsOf().filter((a) => a.category === "app");
+        const gamesOf = () => appsOf().filter((a) => a.category !== "app");
         // What each board plays is its firmware's to say; the preview and the count take all of them together.
         const systemsOf = (list) => [...new Set(list.flatMap((a) => a.systems ?? []))];
         const consoleName = (id) => { const c = consoles?.get(id); return c?.names?.[lang] ?? c?.names?.en ?? id.toUpperCase(); };
@@ -6865,19 +6895,21 @@
             $("esp32-boards").replaceChildren(...cards);
             $("esp32-boards").setAttribute("aria-busy", "false");
             $("esp32-empty").hidden = cards.length > 0; $("esp32-empty").innerHTML = t("esp32.none");
-            countUp("homebrew", appsOf().length); countUp("music", songsOf().length);
+            countUp("homebrew", gamesOf().length); countUp("apps", toolsOf().length); countUp("music", songsOf().length);
             $("esp32-stat-size").classList.remove("sk");
             $("esp32-stat-size").textContent = fmtBytes(apps.reduce((n, a) => n + (Number(a.size) || 0), 0));
           },
           "esp32-home"() {
             const rows = [];
-            if (appsOf().length) rows.push(shelf(t("tab.homebrew"), appsOf(), homebrew.shelfCard, "esp32-homebrew"));
+            if (gamesOf().length) rows.push(shelf(t("esp32.games"), gamesOf(), homebrew.shelfCard, "esp32-homebrew"));
+            if (toolsOf().length) rows.push(shelf(t("esp32.apps"), toolsOf(), homebrew.shelfCard, "esp32-apps"));
             if (songsOf().length) rows.push(shelf(t("esp32.music"), songsOf(), record, "esp32-music"));
             $("esp32-rows").replaceChildren(...rows, ...(retroShelves ?? []));
             $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-homebrew.none");
             $("esp32-rows").setAttribute("aria-busy", "false");
           },
-          "esp32-homebrew"() { homebrew.draw("esp32-homebrew", appsOf(), homebrew.shelfCard); },
+          "esp32-homebrew"() { homebrew.draw("esp32-homebrew", gamesOf(), homebrew.shelfCard); },
+          "esp32-apps"() { homebrew.draw("esp32-apps", toolsOf(), homebrew.shelfCard); },
           "esp32-music"() { homebrew.draw("esp32-music", songsOf(), record); },
         };
         function render(view) { DRAW[view](); player.sync(); }
@@ -6896,7 +6928,7 @@
           render(view);
           if (view === "esp32") countUp("retro", systemsOf(apps).reduce((n, id) => n + (consoles.get(id)?.romCount ?? 0), 0));
         }
-        for (const view of ["esp32-homebrew", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
+        for (const view of ["esp32-homebrew", "esp32-apps", "esp32-music"]) $(view + "-search").addEventListener("input", debounce(() => { if (apps) render(view); }, 120));
         for (const b of document.querySelectorAll("#esp32-stats [data-view]")) {
           b.hidden = !available.has(b.dataset.view);
           b.addEventListener("click", () => showTab(b.dataset.view));
@@ -6924,13 +6956,13 @@
       // Top tabs open a group; the views inside a group are its sub-tabs.
       const TAB_KEY = "cookingfoil:tab";
       // One group a platform, as each console's client shows it; retro runs on RetroArch on both, so it is its own.
-      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-homebrew", "esp32-music"], retro: ["retro", "retro-home"] };
+      const GROUPS = { games: ["games", "preview", "patches", "saves", "tools", "ports"], vita: ["vita-games", "vita-saves", "vita-homebrew", "vita-plugins"], esp32: ["esp32", "esp32-home", "esp32-homebrew", "esp32-apps", "esp32-music"], retro: ["retro", "retro-home"] };
       const SUB_LABEL = { games: "tab.games", preview: "tab.preview", retro: "tab.list", "retro-home": "tab.preview", patches: "tab.patches", saves: "tab.saves", tools: "tab.tools", ports: "tab.ports",
         "vita-games": "tab.games", "vita-saves": "tab.saves", "vita-homebrew": "tab.homebrew", "vita-plugins": "tab.plugins",
-        esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-homebrew": "tab.homebrew", "esp32-music": "esp32.music" };
+        esp32: "esp32.firmware", "esp32-home": "tab.preview", "esp32-homebrew": "esp32.games", "esp32-apps": "esp32.apps", "esp32-music": "esp32.music" };
       const TAB_HASH = { games: "all", preview: "preview", retro: "retro", "retro-home": "retro-home", patches: "patches", saves: "saves", tools: "tools", ports: "ports",
         "vita-games": "vita", "vita-saves": "vita-saves", "vita-homebrew": "vita-homebrew", "vita-plugins": "vita-plugins",
-        esp32: "esp32", "esp32-home": "esp32-home", "esp32-homebrew": "esp32-homebrew", "esp32-music": "esp32-music" };
+        esp32: "esp32", "esp32-home": "esp32-home", "esp32-homebrew": "esp32-homebrew", "esp32-apps": "esp32-apps", "esp32-music": "esp32-music" };
       const groupOf = (name) => Object.keys(GROUPS).find((g) => GROUPS[g].includes(name));
       const tabFromHash = (h) => (h === "all" || h === "games" ? "games" : h === "vita" || h === "vita-home" ? "vita-games" : h); // vita-home: a view of its own before
       let current = null;

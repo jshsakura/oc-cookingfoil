@@ -48,7 +48,7 @@ const app = (id: string, kind: string, name: string, more = {}) => ({ id, instal
 const APPS = [
   app('m-000000000001', 'firmware', 'OS round', { chip: 'esp32s3', board: 'ws-amoled-175c', version: '0.2.0', systems: ['gb', 'nes'], flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, updater: { file: 'u.bin', offset: '0x520000' }, partitions: { offset: '0x8000', '16mb': { file: 'p16.bin' }, '32mb': { file: 'p32.bin' } } } }),
   app('m-000000000002', 'firmware', 'OS tablet', { chip: 'esp32p4', board: 'ws-p4-lcd-7b', version: '0.2.1', systems: ['gb', 'nes', 'gba'], flash: { app_offset: '0x20000', bootloader: { file: 'b.bin', offset: '0x0' }, ota_data: { file: 'o.bin', offset: '0xf000' }, partitions: { offset: '0x8000', '32mb': { file: 'p32.bin' } } } }),
-  app('m-000000000003', 'foil', 'A Game'), app('m-000000000004', 'wasm', 'A Cart'),
+  app('m-000000000003', 'foil', 'A Game'), app('m-000000000004', 'wasm', 'A Cart'), app('m-000000000007', 'foil', 'A Reader', { category: 'app' }),
   app('m-000000000005', 'music', 'First Song', { released_at: '2026-11-03T00:00:00Z' }), app('m-000000000006', 'music', 'Second Song', { released_at: '2026-11-02T00:00:00Z' }),
 ];
 // Half a second of a tone, as Ogg Opus.
@@ -62,7 +62,7 @@ test('ESP32 opens on a card for each board, and its games and records have views
   const firmware = ['m-000000000001', 'm-000000000002'];
   await page.route('**/api/homebrew/m-*/download', (r) => { const id = r.request().url().split('/').at(-2)!; if (firmware.includes(id)) return r.fulfill({ body: Buffer.alloc(64, 1) }); heard.push(id); return r.fulfill({ contentType: 'audio/ogg', body: SONG }); });
   await page.goto('/#esp32');
-  await expect(page.locator('#subtabs [data-view]')).toHaveText(['펌웨어', '미리보기', '홈브류', '음악']);
+  await expect(page.locator('#subtabs [data-view]')).toHaveText(['펌웨어', '미리보기', '게임', '앱', '음악']);
   await expect(page.locator('#esp32-boards .board-text b')).toHaveText(['ESP32-P4 7\u2033', 'ESP32-S3 1.75 · 1.75C']);
   await expect(page.locator('#esp32-boards .board-ver')).toContainText(['0.2.1', '0.2.0']);
   // Each board names its own consoles.
@@ -83,6 +83,11 @@ test('ESP32 opens on a card for each board, and its games and records have views
   await page.locator('#esp32-stats [data-view="esp32-homebrew"]').click();
   await expect(page).toHaveURL(/#esp32-homebrew$/);
   await expect(page.locator('#esp32-homebrew-list .name')).toHaveText(['A Cart', 'A Game']);
+  // An app is not among the games: it has a view of its own.
+  await expect(page.locator('#esp32-stat-apps')).toHaveText('1');
+  await page.locator('#subtabs [data-view="esp32-apps"]').click();
+  await expect(page).toHaveURL(/#esp32-apps$/);
+  await expect(page.locator('#esp32-apps-list .name')).toHaveText(['A Reader']);
   // Another platform's games are not here: they are Retro's.
   await page.locator('#subtabs [data-view="esp32-home"]').click();
   await expect(page.locator('#esp32-rows .lp')).toHaveCount(2);
