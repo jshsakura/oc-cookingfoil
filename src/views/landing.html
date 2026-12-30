@@ -2022,9 +2022,11 @@
           "esp32.apps": "앱",
           "esp32-apps.none": "<strong>아직 등록된 앱이 없습니다.</strong>관리자가 .foil 앱을 업로드하면 여기에 나타납니다.",
           "esp32.all": "전체",
-          "esp32.kind.play": "놀이",
-          "esp32.kind.learn": "배우기",
-          "esp32.kind.tool": "도구",
+          "esp32.kind.learn": "교육",
+          "esp32.kind.pet": "키우기",
+          "esp32.kind.explore": "탐험",
+          "esp32.kind.media": "미디어",
+          "esp32.kind.life": "생활",
           "esp32.addMusic": "음악 업로드",
           "esp32.addApp": "앱 업로드",
           "esp32.songName": "제목",
@@ -2454,9 +2456,11 @@
           "esp32.apps": "Apps",
           "esp32-apps.none": "<strong>No apps yet.</strong>They show up here once the admin uploads .foil apps.",
           "esp32.all": "All",
-          "esp32.kind.play": "Play",
-          "esp32.kind.learn": "Learn",
-          "esp32.kind.tool": "Tools",
+          "esp32.kind.learn": "Education",
+          "esp32.kind.pet": "Pets",
+          "esp32.kind.explore": "Explore",
+          "esp32.kind.media": "Media",
+          "esp32.kind.life": "Daily life",
           "esp32.addMusic": "Upload music",
           "esp32.addApp": "Upload apps",
           "esp32.songName": "Title",
@@ -2885,9 +2889,11 @@
           "esp32.apps": "アプリ",
           "esp32-apps.none": "<strong>アプリはまだありません。</strong>管理者が .foil アプリをアップロードするとここに表示されます。",
           "esp32.all": "すべて",
-          "esp32.kind.play": "あそび",
-          "esp32.kind.learn": "まなび",
-          "esp32.kind.tool": "ツール",
+          "esp32.kind.learn": "学習",
+          "esp32.kind.pet": "育成",
+          "esp32.kind.explore": "探検",
+          "esp32.kind.media": "メディア",
+          "esp32.kind.life": "生活",
           "esp32.addMusic": "音楽をアップロード",
           "esp32.addApp": "アプリをアップロード",
           "esp32.songName": "タイトル",
@@ -3316,9 +3322,11 @@
           "esp32.apps": "應用程式",
           "esp32-apps.none": "<strong>還沒有應用程式。</strong>管理員上傳 .foil 應用後，會顯示在這裡。",
           "esp32.all": "全部",
-          "esp32.kind.play": "遊玩",
-          "esp32.kind.learn": "學習",
-          "esp32.kind.tool": "工具",
+          "esp32.kind.learn": "教育",
+          "esp32.kind.pet": "養成",
+          "esp32.kind.explore": "探索",
+          "esp32.kind.media": "媒體",
+          "esp32.kind.life": "生活",
           "esp32.addMusic": "上傳音樂",
           "esp32.addApp": "上傳應用",
           "esp32.songName": "標題",
@@ -5729,6 +5737,8 @@
         if (!r.ok) throw new Error(d.error || t("edit.failed"));
         return d;
       }
+      // What an app of an ESP32 console is for, in the order they are shown.
+      const APP_KINDS = ["learn", "pet", "explore", "media", "life"];
       async function esp32Facts(id, changed) {
         let was = await esp32Json(encodeURIComponent(id));
         const song = was.kind === "music";
@@ -5738,7 +5748,7 @@
             { name: "name", label: t(song ? "esp32.songName" : "edit.name"), value: was.name, wide: true },
             { name: "author", label: t(song ? "esp32.artist" : "edit.author"), value: was.author },
             ...(was.kind === "foil" || was.kind === "wasm" ? [{ name: "version", label: t("edit.version"), value: was.version }] : []),
-            ...(was.category ? [{ name: "category", label: t("edit.kind"), value: was.category, options: ["play", "learn", "tool"].map((k) => [k, t("esp32.kind." + k)]), wide: true }] : []),
+            ...(was.category ? [{ name: "category", label: t("edit.kind"), value: was.category, options: APP_KINDS.map((k) => [k, t("esp32.kind." + k)]), wide: true }] : []),
             ...(song ? [] : [{ name: "description", label: t("edit.desc"), value: was.description, area: true, wide: true }]),
             { name: "shared", label: t("esp32.shared"), note: t("esp32.sharedNote"), value: was.shared, check: true },
           ],
@@ -6805,15 +6815,15 @@
         const load = async () => (apps ??= ((await getJson(`/api/homebrew?platform=esp32&lang=${encodeURIComponent(lang)}`))?.homebrew ?? [])
           .map((a) => ({ ...a, icon_url: a.icon_url?.replace("size=xs", "size=lg") ?? null })));
         const songsOf = () => (apps ?? []).filter((a) => a.kind === "music");
-        // Every .foil is an app, of one of three kinds. A game is what a console plays: a cartridge here, the rest in Retro.
-        const KINDS = ["play", "learn", "tool"];
+        // Every .foil is an app, of one of the APP_KINDS. A game is what a console plays: a cartridge here, the rest in Retro.
+        
         let kindShown = null; // null is all of them
-        const kindOf = (a) => (KINDS.includes(a.category) ? a.category : "play");
+        const kindOf = (a) => (APP_KINDS.includes(a.category) ? a.category : "life");
         const appsOf = (kind = null) => (apps ?? []).filter((a) => a.kind === "foil" && (!kind || kindOf(a) === kind));
         const cartsOf = () => (apps ?? []).filter((a) => a.kind === "wasm");
         const showKind = (kind) => { kindShown = kind; showTab("esp32-apps"); };
         function kindChips() {
-          const kinds = KINDS.filter((k) => appsOf(k).length);
+          const kinds = APP_KINDS.filter((k) => appsOf(k).length);
           if (kindShown && !kinds.includes(kindShown)) kindShown = null;
           $("esp32-apps-kinds").replaceChildren(...(kinds.length > 1 ? [null, ...kinds] : []).map((k) => {
             const b = el("button", "chip" + (k === kindShown ? " active" : ""), t(k ? "esp32.kind." + k : "esp32.all")); b.type = "button";
@@ -7006,7 +7016,7 @@
           },
           "esp32-home"() {
             const rows = [];
-            for (const k of KINDS) if (appsOf(k).length) rows.push(shelf(`${t("esp32.apps")} · ${t("esp32.kind." + k)}`, appsOf(k), homebrew.shelfCard, "esp32-apps", () => showKind(k)));
+            for (const k of APP_KINDS) if (appsOf(k).length) rows.push(shelf(`${t("esp32.apps")} · ${t("esp32.kind." + k)}`, appsOf(k), homebrew.shelfCard, "esp32-apps", () => showKind(k)));
             if (songsOf().length) rows.push(shelf(t("esp32.music"), songsOf(), record, "esp32-music"));
             $("esp32-rows").replaceChildren(...rows, ...(retroShelves ?? []));
             $("esp32-home-empty").hidden = $("esp32-rows").childElementCount > 0; $("esp32-home-empty").innerHTML = t("esp32-apps.none");

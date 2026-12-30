@@ -160,7 +160,7 @@ test("readEsp32Manifest enforces wasm <= 256KB, firmware <= 5MB + chip, and reje
 
   const file = () => ({ isFile: () => true, size: 2048, mtimeMs: 1 });
   const foilOf = (extra) => readEsp32Manifest({ platform: "esp32", kind: "foil", file: "a.foil", ...extra }, ["a.foil", "a.bin"], file);
-  for (const [said, is] of [["play", "play"], ["learn", "learn"], ["tool", "tool"], ["app", "tool"], ["game", "play"], [undefined, "play"]])
+  for (const [said, is] of [["learn", "learn"], ["pet", "pet"], ["explore", "explore"], ["media", "media"], ["life", "life"], ["tool", "life"], ["app", "life"], ["play", "explore"], ["game", "explore"], [undefined, "life"]])
     assert.equal(foilOf({ category: said }).category, is, `${said}`);
   for (const said of ["toy", "constructor", 3]) assert.equal(foilOf({ category: said }).error, "category", `${said}`);
   assert.equal(foilOf({ category: "" }).error, "category");

@@ -14,16 +14,17 @@
  *             changes?: [{ version: "0.2.42", ko?: "...", en?: "..." }]: what each version brought, the newest first, a line
  *             a thing. A device shows them before it updates, all those it has not had yet
  *
- * Every foil is an app, and says which kind: category "play", "learn" or "tool" (a reader, a radio, a clock). One that
- * says nothing is for play. "app" and "game", from before there were three, are read as tool and play. A game is what a
+ * Every foil is an app, and says which kind: category "learn", "pet" (something to raise), "explore" (maps, radars,
+ * scopes), "media" (music, radio, books) or "life" (a timer, a diary). One that says nothing is for daily life. Words
+ * from before there were five are still read: "tool" and "app" as life, "play" and "game" as explore. A game is what a
  * console plays, listed by its console: a wasm (a WASM-4 cartridge) is one of those and has no category.
  *
  * Any of them may carry accounts: ["alice", "google:<sub>"]: only those accounts, on the web and on the
  * consoles they hold, are shown it or can fetch it. A list that cannot be read leaves the app out for everyone.
  */
 export const ESP32_KINDS = ["wasm", "foil", "music", "firmware"];
-export const ESP32_CATEGORIES = ["play", "learn", "tool"];
-const OLD_CATEGORIES = { app: "tool", game: "play" };
+export const ESP32_CATEGORIES = ["learn", "pet", "explore", "media", "life"];
+const OLD_CATEGORIES = { app: "life", tool: "life", game: "explore", play: "explore" };
 /** The kind of app `said` names, or null when it names none. */
 export const appCategory = (said) => (Object.hasOwn(OLD_CATEGORIES, said) ? OLD_CATEGORIES[said] : ESP32_CATEGORIES.includes(said) ? said : null);
 export const WASM_MAX_BYTES = 256 * 1024;
@@ -185,7 +186,7 @@ export function readEsp32Manifest(manifest, names, statOf) {
 
   let category = null;
   if (kind === "foil") {
-    category = appCategory(manifest.category ?? "play");
+    category = appCategory(manifest.category ?? "life");
     if (!category) return { error: "category" };
   } else if (manifest.category != null && kind !== "wasm") {
     return { error: "category" };
