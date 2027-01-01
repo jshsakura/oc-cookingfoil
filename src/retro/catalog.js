@@ -434,7 +434,7 @@ export async function scanDir(dir) {
     const listedGames = bestFormats(await groupDiscs(own, { systemId, system, romsDir, art }));
     games.push(...listedGames);
   }
-  games.sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name));
+  games.sort((a, b) => a.system.localeCompare(b.system) || a.name.localeCompare(b.name, "en"));
   await addExtras(dir, games);
   await assignSdNames(games);
   return { systems, games, present, groups: buildGroups(games) };

@@ -180,13 +180,14 @@ const ID_RE = /^[a-z0-9_-]{1,24}-[0-9a-f]{10}$/;
 const PAGE_MAX = 200;
 const MANIFEST_STALE_MS = 60_000;
 const FIRST_HASH_WAIT_MS = 3000;
-const byName = (a, b) => a.name.localeCompare(b.name);
+// A fixed language: the order must not follow the one the server runs in.
+const byName = (a, b) => a.name.localeCompare(b.name, "en");
 const SORTS = {
   name: byName,
   // Rated games first, best first; the unrated after them by name.
   rating: (a, b) => (b.rating ?? -1) - (a.rating ?? -1) || (b.ratingCount ?? 0) - (a.ratingCount ?? 0) || byName(a, b),
-  added: (a, b) => b.addedAt - a.addedAt || a.name.localeCompare(b.name),
-  size: (a, b) => b.size - a.size || a.name.localeCompare(b.name),
+  added: (a, b) => b.addedAt - a.addedAt || byName(a, b),
+  size: (a, b) => b.size - a.size || byName(a, b),
 };
 
 export const retroEnabled = () => fs.existsSync(retroDir);

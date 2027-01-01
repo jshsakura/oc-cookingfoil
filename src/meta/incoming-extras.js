@@ -161,7 +161,7 @@ export function planExtras({ items = [], refs = new Map(), sniffed = new Map(), 
   }
   const m3us = new Map(); // key → { root path, lines: [{ n, name, after }] }
 
-  for (const { rel } of [...items].sort((a, b) => a.rel.localeCompare(b.rel))) {
+  for (const { rel } of [...items].sort((a, b) => a.rel.localeCompare(b.rel, "en"))) {
     if (claimed.has(rel) && !refs.has(rel)) continue; // goes with its list
     const ext = path.posix.extname(rel).toLowerCase();
     const name = path.posix.basename(rel);
