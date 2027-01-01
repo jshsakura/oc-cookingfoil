@@ -122,6 +122,8 @@ import { ART_PIPELINE } from "../meta/artwork-version.js";
 import { IMMUTABLE, UNVERSIONED } from "../meta/image-cache.js";
 import { mountPictures } from "../helpers/send-picture.js";
 import { approverName } from "../security/link-identity.js";
+import { devicePace } from "../helpers/device-pace.js";
+import { requesterOf } from "../helpers/transfer-track.js";
 import { requestPlatform } from "../platforms/switch-only.js";
 import { vpkIcon } from "../meta/homebrew-vpk.js";
 
@@ -667,7 +669,9 @@ const pluginRow = (e, link, voter) => ({
 export function homebrewRouter({ service = defaultService, platformOf = requestPlatform } = {}) {
   const router = express.Router();
 
+  const notePace = devicePace();
   router.get("/", wrap(async (req, res) => {
+    if (req.pairedDevice) notePace(req, requesterOf(req, req.ip).label);
     const link = forRequest(req);
     // An app the admin turned off is left out. Installable titles (.nsp) go only to a client that
     // asks for them (?with=titles): an older one would copy the file to sdmc:/switch/ instead.
